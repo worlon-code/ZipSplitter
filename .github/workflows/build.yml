@@ -109,7 +109,9 @@ jobs:
           done
           tail -40 emulator.log; exit 1
       - name: Use the app like a person would
-        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots old.apk ${{ contains(github.event.head_commit.message, '[device test: update]') && 'update' || '' }}
+        env:
+          PARTS: "${{ contains(github.event.head_commit.message, '[device test: update]') && 'update' || '' }}"
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots old.apk $PARTS
       - uses: actions/upload-artifact@v4
         if: always()
         with:

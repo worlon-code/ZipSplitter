@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.app.DownloadManager;
+import android.Manifest;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
@@ -94,7 +95,15 @@ public final class MainActivity extends Activity implements View.OnClickListener
 
     @Override public void onClick(View v) {
         int id = v.getId();
-        if (v.getTag() != null && id == R.id.key) { size.setText(String.valueOf(v.getTag())); hideKeyboard(); }
+        if (v.getTag() != null && id == R.id.key) {
+            int app = v.getParent() == keys ? -1 : (Integer) v.getTag();
+            String mb = String.valueOf(app < 0 ? v.getTag() : Prefs.APP_SIZES[app]);
+            size.setText(mb);
+            if (app < 0) Prefs.size(this, mb); else Prefs.app(this, app);
+            SizeWidget.refresh(this);
+            drawKeys();
+            hideKeyboard();
+        }
         else if (id == R.id.p_share) share(Collections.singletonList(work.saved.get((Integer) v.getTag())));
         else if (id == R.id.choose) pick(ZIP);
         else if (id == R.id.rejoin) pick(PIECES);
@@ -110,7 +119,14 @@ public final class MainActivity extends Activity implements View.OnClickListener
     /** Saves with the size on the screen: a size typed a moment ago is worked out first. */
     private void save() {
         size.removeCallbacks(replan);
-        if (Prefs.size(this).equals(work.plannedFor)) work.save(); else work.plan();
+        if (Prefs.size(this).equals(work.plannedFor)) { work.save(); askToShow(); } else work.plan();
+    }
+
+    /** Asks once to show notifications. Saving goes on meanwhile, and goes on in the background whatever the answer is. */
+    private void askToShow() {
+        if (Build.VERSION.SDK_INT < 33 || !work.busy || Prefs.asked(this) || Saver.mayShow(this)) return;
+        Prefs.asked(this, true);
+        requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); }
@@ -128,6 +144,7 @@ public final class MainActivity extends Activity implements View.OnClickListener
 
     @Override protected void onStart() {
         super.onStart();
+        Saver.seen(this);
         work.watcher = new Runnable() { @Override public void run() { draw(); } };
         String now = Prefs.size(this); // the widget may have changed it
         if (!size.getText().toString().equals(now)) size.setText(now);
@@ -236,6 +253,18 @@ public final class MainActivity extends Activity implements View.OnClickListener
             k.setOnClickListener(this);
             keys.addView(k);
         }
+        for (int i = 0; i < Prefs.APPS.length; i++) {
+            LinearLayout row = findViewById(i < 2 ? R.id.names1 : R.id.names2);
+            if (i % 2 == 0) row.removeAllViews();
+            boolean on = Prefs.app(this) == i;
+            TextView k = (TextView) getLayoutInflater().inflate(on ? R.layout.name_on : R.layout.name_off, row, false);
+            k.setText(Prefs.appName(i));
+            k.setSelected(on);
+            k.setEnabled(!work.busy);
+            k.setTag(i);
+            k.setOnClickListener(this);
+            row.addView(k);
+        }
     }
 
     private void show(int id, boolean on) { findViewById(id).setVisibility(on ? View.VISIBLE : View.GONE); }
@@ -251,7 +280,7 @@ public final class MainActivity extends Activity implements View.OnClickListener
         }
         busyDrawn = now;
         findViewById(R.id.fresh_go).setEnabled(!busy);
-        if (busy) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (busy && !work.away) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         drawKeys();
         size.setEnabled(!busy);
         for (int id : new int[] {R.id.choose, R.id.rejoin, R.id.mode_order, R.id.mode_few, R.id.big_cut, R.id.big_whole}) {
@@ -268,7 +297,7 @@ public final class MainActivity extends Activity implements View.OnClickListener
 
         show(R.id.busy, busy);
         if (busy) {
-            text(R.id.busy_text, work.busyText + (work.busyText.startsWith("Saving") ? ". Keep the app open." : ""));
+            text(R.id.busy_text, work.busyText + (work.away ? ". You can leave the app." : work.busyText.startsWith("Reading") ? "" : ". Keep the app open."));
             ((ProgressBar) findViewById(R.id.busy_bar)).setProgress(work.share);
         }
         show(R.id.result, ready);

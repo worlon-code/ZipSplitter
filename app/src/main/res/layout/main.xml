@@ -8,6 +8,9 @@
             <TextView style="@style/Text" android:layout_width="wrap_content" android:layout_marginStart="10dp" android:text="@string/mb" android:textColor="@color/on_field" android:textSize="32sp" android:textStyle="bold" />
         </LinearLayout>
         <LinearLayout android:id="@+id/keys" android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:layout_marginTop="14dp" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp" />
+        <LinearLayout android:id="@+id/names1" android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:layout_marginTop="6dp" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp" />
+        <LinearLayout android:id="@+id/names2" android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:layout_marginTop="6dp" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp" />
+        <TextView style="@style/Text" android:layout_marginTop="8dp" android:text="@string/names_text" android:textColor="@color/on_field" android:textSize="14sp" />
         <Button android:id="@+id/choose" style="@style/Btn.Main" android:layout_marginTop="16dp" android:text="@string/choose" />
         <TextView style="@style/Text" android:layout_marginTop="20dp" android:text="@string/how_fill" android:textColor="@color/on_field" android:textStyle="bold" />
         <RadioGroup android:id="@+id/modes" android:layout_width="match_parent" android:layout_height="wrap_content">

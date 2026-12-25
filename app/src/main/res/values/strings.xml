@@ -5,6 +5,7 @@
     <string name="mb">MB</string>
     <string name="choose">Choose a zip</string>
     <string name="choose_other">Choose another zip</string>
+    <string name="names_text">These are the limits for free accounts. Send one zip in each email.</string>
     <string name="how_fill">How to fill them</string>
     <string name="mode_order">Keep the zip’s order\n<small>Files from one folder mostly stay together.</small></string>
     <string name="mode_few">Make as few zips as possible\n<small>Files go wherever they fit.</small></string>
@@ -24,6 +25,8 @@
     <string name="widget_about">Set the size and choose a zip to split</string>
     <string name="widget_choose">Choose a zip</string>
     <string name="widget_under">Zips under</string>
+    <string name="note_running">Saving now</string>
+    <string name="note_done">Finished saving</string>
     <string name="update_head">Updates</string>
     <string name="update_text">The app asks GitHub for a newer version once a day when you open it. Nothing about your zips is sent.</string>
     <string name="update_check">Check for updates</string>

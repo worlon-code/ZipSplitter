@@ -143,6 +143,17 @@ sh('settings put global hide_error_dialogs 1; settings put system screen_off_tim
 def offline(): sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc wifi disable; svc data disable', check=False); time.sleep(3)
 
 
+def save():
+    """Press Save, and allow notifications the first time Android asks."""
+    tap(seek(r'Save (all|the other) \d+ zips'))
+    if sdk >= 33 and 'POST_NOTIFICATIONS: granted=true' not in sh('dumpsys package app.zipsplitter'):
+        n = find('Allow', 6, optional=True)
+        if n: shot('may-notify'); tap(n)
+
+
+def notes(): return sh('dumpsys notification --noredact')
+
+
 def split():
     print('1. Split Trip.zip at 3 MB, with no internet')
     offline()
@@ -152,7 +163,7 @@ def split():
     tap(find('Choose a zip')); time.sleep(2); shot('picker'); choose('Trip.zip')
     find('Choose another zip'); shot('split-top')
     seek(r'Trip\.zip becomes \d+ zips'); shot('split')
-    tap(seek(r'Save all \d+ zips'))
+    save()
     find(r'Saved in Download/Zip splitter/Trip', 60); shot('saved')
     compare('Trip.zip', pull('Trip'), 3_000_000)
     tap(find('Share all')); time.sleep(3); shot('share'); back()
@@ -204,10 +215,29 @@ def big():
     if not find(r'Backup\.zip.*', 5, optional=True): # the widget part didn't get this far
         sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
     find('Choose another zip', 60); shot('backup-top')
-    tap(find('30 MB|30')); time.sleep(1)
+    tap(find('Gmail 25 MB')); time.sleep(1); shot('gmail'); seek(r'Backup\.zip becomes \d+ zips')
+    for _ in range(6): scroll(up=True)
+    tap(find('30')); time.sleep(1)
     seek(r'Backup\.zip becomes \d+ zips'); t = time.time()
-    tap(seek(r'Save all \d+ zips')); time.sleep(4); shot('saving')
-    find(r'Saved in Download/Zip splitter/Backup', 400); print(f'Saved in about {time.time() - t:.0f} s')
+    save(); shot('saving')
+    sh('input keyevent 3'); time.sleep(1)
+    said = notes(); assert re.search(r'Saving zip \d+ of 40', said), 'no notification while saving'
+    assert 'isForeground=true' in sh('dumpsys activity services app.zipsplitter'), 'not saving as a foreground service'
+    sh('cmd statusbar expand-notifications'); time.sleep(2); shot('notification'); sh('cmd statusbar collapse')
+    task = re.search(r'(?:taskId=|Task\{\w+ #|#)(\d+)[^\n]*app\.zipsplitter', sh('dumpsys activity recents'))
+    stack = re.search(r'Stack #(\d+)[^\n]*\n(?:(?!Stack #).*\n)*?.*app\.zipsplitter', sh('dumpsys activity activities')) if sdk < 31 else None
+    gone = (stack if sdk < 31 else task)
+    if gone: sh(f'am stack remove {gone[1]}', check=False); time.sleep(1)
+    print('Swiped away while it saves:', 'app.zipsplitter/.MainActivity' not in sh('dumpsys activity activities | grep -E "Hist|ActivityRecord"', check=False))
+    sh('input keyevent 223'); end = time.time() + 400 # the screen is off from here
+    while 'All 40 zips are saved' not in notes():
+        assert time.time() < end, 'no notification at the end'
+        time.sleep(2)
+    print(f'Saved in the background, with the screen off, in about {time.time() - t:.0f} s')
+    sh('input keyevent 224; wm dismiss-keyguard'); time.sleep(2)
+    assert 'isForeground=true' not in sh('dumpsys activity services app.zipsplitter'), 'the service stayed'
+    sh('cmd statusbar expand-notifications'); time.sleep(2); shot('notification-done')
+    tap(find('All 40 zips are saved')); seek('Saved in Download/Zip splitter/Backup'); shot('back-in-app'); print('The notification opens the result')
     print(sh('dumpsys meminfo app.zipsplitter | grep -E "TOTAL PSS|TOTAL "', check=False).strip()[:120])
     compare('Backup.zip', pull('Backup'), 30_000_000)
 
@@ -221,7 +251,7 @@ def trouble():
     sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Bad.zip')
     seek('This isn’t a complete zip.*'); shot('bad')
     sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
-    seek(r'Backup\.zip becomes \d+ zips'); tap(seek(r'Save all \d+ zips')); press_stop()
+    seek(r'Backup\.zip becomes \d+ zips'); save(); press_stop()
     find('Stopped.', 20); left = seek(r'Save the other \d+ zips|Save all \d+ zips'); shot('stopped'); print('Stopped, then:', left['text'])
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('turned')
     sh('settings put system user_rotation 0; settings put system font_scale 1.5; cmd uimode night no'); time.sleep(3)
@@ -234,8 +264,9 @@ def update():
     import functools, http.server, json, threading
     data = open(APK, 'rb').read()
     os.makedirs('site', exist_ok=True); open('site/app.apk', 'wb').write(data)
-    json.dump({'tag_name': 'v1.1', 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + '0' * 64}]}, open('site/latest.json', 'w'))
+    json.dump({'tag_name': 'v' + new, 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + '0' * 64}]}, open('site/latest.json', 'w'))
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory='site')).serve_forever, daemon=True).start()
+    new = re.search(r"versionName '(.*)'", open('app/build.gradle').read())[1]
     version = lambda: re.search(r'versionName=(\S+)', sh('dumpsys package app.zipsplitter'))[1]
     adb('uninstall', 'app.zipsplitter'); adb('install', OLD); assert version() == '0.9'; offline()
     sh('am start -W -n app.zipsplitter/.MainActivity')
@@ -246,20 +277,20 @@ def update():
         time.sleep(3)
     else: print('The phone has no network:', sh('ip route; dumpsys connectivity | grep -m3 NetworkAgentInfo', check=False)[:600])
     time.sleep(5)
-    tap(seek('Check for updates')); find('.*Version 1.1 is ready above.*', 40)
+    tap(seek('Check for updates')); find(f'.*Version {new} is ready above.*', 40)
     for _ in range(6): scroll(up=True)
-    shot('update-ready'); tap(find('Update to 1.1')); time.sleep(2); shot('allow')
+    shot('update-ready'); tap(find(f'Update to {new}')); time.sleep(2); shot('allow')
     tap(find('(?i)allow from this source|allow app installs|.*allow.*source.*')); time.sleep(1); back()
     find('The update didn’t download.*', 60); shot('wrong-file'); print('It refused a file that differs from the release')
-    json.dump({'tag_name': 'v1.1', 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}]}, open('site/latest.json', 'w'))
-    tap(seek('Check for updates')); find('.*Version 1.1 is ready above.*', 40)
+    json.dump({'tag_name': 'v' + new, 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}]}, open('site/latest.json', 'w'))
+    tap(seek('Check for updates')); find(f'.*Version {new} is ready above.*', 40)
     for _ in range(6): scroll(up=True)
-    tap(find('Update to 1.1')); n = find('(?i)cancel', 60); shot('android-asks'); tap(n); time.sleep(2)
-    assert version() == '0.9'; tap(find('Update to 1.1')); print('Cancel leaves the app as it was')
+    tap(find(f'Update to {new}')); n = find('(?i)cancel', 60); shot('android-asks'); tap(n); time.sleep(2)
+    assert version() == '0.9'; tap(find(f'Update to {new}')); print('Cancel leaves the app as it was')
     tap(find('(?i)update|install', 60)); end = time.time() + 90
-    while version() != '1.1' and time.time() < end: time.sleep(2)
-    shot('updated'); assert version() == '1.1', version()
-    print('UPDATED from 0.9 to', version()); sh('am start -W -n app.zipsplitter/.MainActivity'); seek('You have version 1.1.*'); shot('new-version')
+    while version() != new and time.time() < end: time.sleep(2)
+    shot('updated'); assert version() == new, version()
+    print('UPDATED from 0.9 to', version()); sh('am start -W -n app.zipsplitter/.MainActivity'); seek(f'You have version {new}.*'); shot('new-version')
 
 
 failed = []

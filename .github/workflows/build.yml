@@ -33,7 +33,7 @@ jobs:
           cat app/build/reports/lint-results-release.txt
           cp app/build/outputs/apk/release/app-release.apk zip-splitter.apk
           # The same app as version 0.9 that asks the test's own computer for updates, to try an update on the emulators
-          sed -i "s/versionCode 2/versionCode 1/;s/versionName '.*'/versionName '0.9'/" app/build.gradle; sed -i 's|https://api.github.com[^<]*|http://10.0.2.2:8000/latest.json|' app/src/main/res/values/strings.xml
+          sed -i "s/versionCode .*/versionCode 1/;s/versionName '.*'/versionName '0.9'/" app/build.gradle; sed -i 's|https://api.github.com[^<]*|http://10.0.2.2:8000/latest.json|' app/src/main/res/values/strings.xml
           sed -i 's|<application|<application android:usesCleartextTraffic="true"|' app/src/main/AndroidManifest.xml
           grep -q usesCleartextTraffic app/src/main/AndroidManifest.xml && grep -q 10.0.2.2 app/src/main/res/values/strings.xml
           ./gradlew --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk old.apk; git checkout -q app

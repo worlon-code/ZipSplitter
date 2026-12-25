@@ -5,6 +5,8 @@ Splits a big zip into smaller, ordinary zips that each stay under a size you set
 - Splits with no internet. Your zips never leave the phone.
 - Looks for a newer version in this repository's releases once a day when you open it, and installs it after you say yes. That is the only thing it uses the internet for.
 - Copies the files inside as they are, so passwords, dates and names stay the same.
+- Has keys for the limits of Gmail, Outlook, Discord and WhatsApp.
+- Goes on saving while you use other apps or turn the screen off, and shows how far it is in a notification.
 - Cuts a single file that is over your size into pieces, and can rejoin them.
 - Saves to `Download/Zip splitter`. Needs Android 10 or later.
 
@@ -33,7 +35,7 @@ It asks for a password of your choice, which stays hidden as you type. Open `key
    $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
    .\gradlew.bat assembleRelease
    ```
-3. On GitHub open **Releases**, then **Draft a new release**. Make a tag that matches `versionName`, such as `v1.1`, add the `.apk` and publish.
+3. On GitHub open **Releases**, then **Draft a new release**. Make a tag that matches `versionName`, such as `v1.2`, add the `.apk` and publish.
 
 The app offers the newest release whose tag is higher than its own version and that holds an `.apk`. It can only see releases while this repository is public.
 
@@ -48,6 +50,7 @@ Each push runs the tests and builds the app in GitHub Actions. That build is sig
 - `Zip.java`: reads, plans, writes and rejoins zips. It uses no Android code.
 - `Files.java`: the file picker's files and Downloads.
 - `Work.java`: the job in hand, on its own thread.
+- `Saver.java`: keeps a save going in the background, with its notification.
 - `Update.java`: finds, downloads and installs a new release.
 - `MainActivity.java` and `SizeWidget.java`: the screen and the widget.
 - `test/device.py`: uses the app on an emulator and compares what it saved with the original.

@@ -31,7 +31,7 @@ android {
             signingConfig keyFile ? signingConfigs.release : signingConfigs.debug
         }
     }
-    lint { abortOnError true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion' }
+    lint { abortOnError true; textReport true; disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion' }
 }
 
 dependencies { testImplementation 'junit:junit:4.13.2' }

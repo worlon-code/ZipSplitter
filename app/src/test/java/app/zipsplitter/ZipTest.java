@@ -23,6 +23,14 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 public class ZipTest {
+    @Test public void newerVersions() {
+        for (String[] v : new String[][] {{"v1.1", "1.0"}, {"1.10", "1.9"}, {"2", "1.9.9"}, {"1.0.1", "1.0"}}) {
+            assertTrue(v[0], Update.newer(v[0], v[1]));
+            assertTrue(v[1], !Update.newer(v[1], v[0]));
+        }
+        for (String same : new String[] {"1.1", "v1.1", "1.1.0", "1.1-beta", "", "nightly"}) assertTrue(same, !Update.newer(same, "1.1"));
+    }
+
     private static Zip.Source source(final byte[] b) {
         return new Zip.Source() {
             @Override public long size() { return b.length; }

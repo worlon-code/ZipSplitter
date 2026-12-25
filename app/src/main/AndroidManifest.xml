@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No permissions: files come from the system file picker, and saved zips go to the app's own folder in Downloads. -->
+<!-- Files come from the system file picker, and saved zips go to the app's own folder in Downloads, so no storage permission. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Both only for updates from GitHub releases -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- For saving while another app is open, with a notification that shows how far it is -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -29,6 +37,8 @@
                 <data android:mimeType="application/x-zip-compressed" />
             </intent-filter>
         </activity>
+        <service android:name=".Saver" android:exported="false" android:foregroundServiceType="dataSync" />
+        <receiver android:name=".Update$Result" android:exported="false" />
         <receiver android:name=".SizeWidget" android:exported="false" android:label="@string/app_name">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />

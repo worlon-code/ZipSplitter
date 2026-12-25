@@ -3,5 +3,5 @@
     <color name="field">#B8F5D0</color><color name="on_field">#000000</color>
     <color name="soft">#595959</color><color name="track">#E6E6E6</color>
     <color name="fill">#000000</color><color name="on_fill">#FFFFFF</color><color name="bad">#B3001B</color>
-    <color name="ripple">#33888888</color><color name="icon_ground">#B8F5D0</color>
+    <color name="note">#1B7A45</color><color name="ripple">#33888888</color><color name="icon_ground">#B8F5D0</color>
 </resources>

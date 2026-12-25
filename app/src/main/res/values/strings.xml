@@ -2,16 +2,16 @@
     <string name="app_name">Zip splitter</string>
     <string name="split_zip">Split this zip</string>
     <string name="keep_under">Keep every zip under</string>
-    <string name="size_mb">Size in MB</string>
     <string name="mb">MB</string>
     <string name="choose">Choose a zip</string>
     <string name="choose_other">Choose another zip</string>
+    <string name="names_text">These are the limits for free accounts. Send one zip in each email.</string>
     <string name="how_fill">How to fill them</string>
     <string name="mode_order">Keep the zip’s order\n<small>Files from one folder mostly stay together.</small></string>
     <string name="mode_few">Make as few zips as possible\n<small>Files go wherever they fit.</small></string>
     <string name="big_cut">Cut into pieces\n<small>Every zip stays under your size. Rejoin the pieces before you open the file.</small></string>
     <string name="big_whole">Keep whole\n<small>The file opens straight away, but its zip is over your size.</small></string>
-    <string name="stays">Your zip stays on this phone, and the app works with no internet.</string>
+    <string name="stays">Your zip stays on this phone, and splitting works with no internet.</string>
     <string name="stop">Stop</string>
     <string name="share">Share</string>
     <string name="share_all">Share all</string>
@@ -25,4 +25,10 @@
     <string name="widget_about">Set the size and choose a zip to split</string>
     <string name="widget_choose">Choose a zip</string>
     <string name="widget_under">Zips under</string>
+    <string name="note_running">Saving now</string>
+    <string name="note_done">Finished saving</string>
+    <string name="update_head">Updates</string>
+    <string name="update_text">The app asks GitHub for a newer version once a day when you open it. Nothing about your zips is sent.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_url" translatable="false">https://api.github.com/repos/worlon-code/ZipSplitter/releases/latest</string>
 </resources>

@@ -32,6 +32,7 @@ final class Work {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Files.Picked source; // only the worker touches it
     private volatile boolean stop;
+    private boolean late;        // Android ended the job after its 6 hours
     private int planned;
 
     Runnable watcher;            // told of each change
@@ -42,7 +43,8 @@ final class Work {
     String folder;               // where the parts went, once all are saved
     Uri joined;                  // a file that was put back together
     boolean busy, planning, bad; // bad: the message is about a problem
-    String busyText, message;
+    boolean away;                // the job goes on while another app is open
+    String busyText, busyName, message;
     int share;                   // 0 to 1000
     String plannedFor;           // the size, as typed, that the parts are for
 
@@ -51,14 +53,22 @@ final class Work {
         worker.execute(new Runnable() { @Override public void run() { Files.clearCache(Work.this.app); } });
     }
 
-    private void changed() { if (watcher != null) watcher.run(); }
+    private void changed() { if (watcher != null) watcher.run(); Saver.moved(app, this); }
 
     private abstract class Task implements Runnable, Zip.Progress {
         private long last;
         abstract void work() throws IOException;
         void after(boolean ok) {}
+        /** For a job that can take long: it goes on in the background, and says so when it is done. */
+        void startAway(String text, String name) {
+            busy = true; busyText = text; busyName = name; share = 0;
+            away = Saver.start(app);
+            start(text);
+        }
+        String doneTitle() { return null; }
+        String doneText() { return null; }
         void start(String text) {
-            busy = true; stop = false; busyText = text; share = 0; message = null; bad = false;
+            busy = true; stop = false; late = false; busyText = text; share = 0; message = null; bad = false;
             changed();
             worker.execute(this);
         }
@@ -89,8 +99,14 @@ final class Work {
                 @Override public void run() {
                     busy = false;
                     if (text != null) { message = text; bad = true; }
-                    if (stopped) message = "Stopped.";
+                    if (stopped) message = late ? "Android ends a job after 6 hours. Start it again to go on." : "Stopped.";
                     after(ok);
+                    if (away) {
+                        boolean looking = watcher != null, quiet = stopped && !late; // a person who stopped it knows
+                        String title = looking || quiet ? null : ok && !bad ? doneTitle() : "Not finished";
+                        Saver.end(app, title, ok && !bad ? doneText() : message);
+                        away = false;
+                    }
                     changed();
                 }
             });
@@ -106,6 +122,7 @@ final class Work {
     }
 
     void stop() { stop = true; }
+    void timeUp() { late = true; stop = true; }
 
     void open(final Uri uri) {
         if (busy) return;
@@ -204,7 +221,9 @@ final class Work {
                     main.post(new Runnable() { @Override public void run() { if (parts == list) saved.set(k, uri); } });
                 }
             }
-        }.start("Saving");
+            @Override String doneTitle() { return list.size() == 1 ? "Your zip is saved" : "All " + list.size() + " zips are saved"; }
+            @Override String doneText() { return (list.size() == 1 ? "It is in " : "They are in ") + folder.substring(0, folder.length() - 1); }
+        }.startAway("Saving", title);
     }
 
     void rejoin(final List<Uri> files) {
@@ -242,7 +261,9 @@ final class Work {
                     message = "“" + j.name + "” is whole again. It is in Download/Zip splitter as “" + Files.base(j.name) + " rejoined.zip”.";
                 }
             }
-        }.start("Rejoining the pieces");
+            @Override String doneTitle() { return "Your file is whole again"; }
+            @Override String doneText() { return message; }
+        }.startAway("Rejoining the pieces", files.size() + " zips");
     }
 
     /** A size in words. It rounds down, so a zip just under the limit never reads as the limit. */

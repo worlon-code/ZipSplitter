@@ -60,13 +60,14 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export JAVA_HOME="$JAVA_HOME_17_X64"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
           B="$ANDROID_HOME/cmdline-tools/latest/bin"
           I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           "$B/sdkmanager" --install emulator platform-tools "$I" < /dev/null | tail -3
           echo no | "$B/avdmanager" create avd -n phone -k "$I" -d pixel_6
-          CFG=$(find ~ -name config.ini -path '*phone.avd*' | head -1); echo "disk.dataPartition.size=8G" >> "$CFG"; echo "hw.keyboard=no" >> "$CFG"
+          printf 'disk.dataPartition.size=8G\nhw.keyboard=no\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 emulator.log; exit 1; }
       - name: Use the app like a person would
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots
       - uses: actions/upload-artifact@v4

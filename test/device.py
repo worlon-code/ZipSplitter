@@ -261,6 +261,7 @@ def update():
 
 failed = []
 for part in (split, rejoin, widget, big, trouble, update):
+    if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:
         failed.append(part.__name__); print(f'FAILED in {part.__name__}: {type(e).__name__} {e}')

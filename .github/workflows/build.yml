@@ -32,7 +32,8 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk zip-splitter.apk
           # The same app as version 0.9 that asks the test's own computer for updates, to try an update on the emulators
           sed -i "s/versionCode 2/versionCode 1/;s/versionName '.*'/versionName '0.9'/" app/build.gradle; sed -i 's|https://api.github.com[^<]*|http://10.0.2.2:8000/latest.json|' app/src/main/res/values/strings.xml
-          sed -i 's|<application |<application android:usesCleartextTraffic="true" |' app/src/main/AndroidManifest.xml
+          sed -i 's|<application|<application android:usesCleartextTraffic="true"|' app/src/main/AndroidManifest.xml
+          grep -q usesCleartextTraffic app/src/main/AndroidManifest.xml && grep -q 10.0.2.2 app/src/main/res/values/strings.xml
           ./gradlew --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk old.apk; git checkout -q app
           "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)"/apksigner verify --print-certs zip-splitter.apk
       - uses: actions/upload-artifact@v4
@@ -72,10 +73,10 @@ jobs:
           grep -q "versionName '${GITHUB_REF_NAME#v}'" app/build.gradle || { echo "::error::The tag and versionName in app/build.gradle differ."; exit 1; }
           gh release create "$GITHUB_REF_NAME" zip-splitter.apk --verify-tag --title "Zip splitter ${GITHUB_REF_NAME#v}" --generate-notes
 
-  # Runs the finished app on two emulators. Start it by hand (Run workflow), or put [device test] in a commit message.
+  # Runs the finished app on two emulators. Start it by hand (Run workflow), or put [device test] in a commit message ([device test: update] tries only an update).
   device:
     needs: build
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[device test]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[device test')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -108,7 +109,7 @@ jobs:
           done
           tail -40 emulator.log; exit 1
       - name: Use the app like a person would
-        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots old.apk
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots old.apk ${{ contains(github.event.head_commit.message, '[device test: update]') && 'update' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

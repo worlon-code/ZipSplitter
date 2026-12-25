@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -68,7 +69,8 @@ public final class Share extends BroadcastReceiver {
         for (int k = 0; k < ids.length; k++) ids[k] = id(all.get(k));
         PendingIntent picked = PendingIntent.getBroadcast(a, 0, new Intent(a, Share.class).putExtra("ids", ids), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
         try {
-            a.startActivity(Intent.createChooser(i, null, picked.getIntentSender()));
+            a.startActivity(Intent.createChooser(i, null, picked.getIntentSender())
+                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {new ComponentName(a, MainActivity.class)})); // no use to share with itself
         } catch (RuntimeException e) { // too many files for one message between apps
             Toast.makeText(a, "That is too many to share at once. Share them one by one.", Toast.LENGTH_LONG).show();
         }

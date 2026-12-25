@@ -211,13 +211,16 @@ def names():
     tap(seek('See past splits')); find('They take up .* MB.'); shot('past')
     tap(find('Trip')); n = find(r'Share zip 1 of \d+'); shot('past-open'); tap(n); time.sleep(3); shot('share-one')
     apps = [n for n in nodes() if n.get('text') and n.get('package') != 'app.zipsplitter']
-    print('To share with:', [n['text'] for n in apps])
+    print('To share with:', [n['text'] for n in apps]); assert not any(n['text'] == 'Split this zip' for n in apps), 'it offers itself'
     tap(next(n for n in apps if re.fullmatch(r'Bluetooth|Messages|Messaging|Gmail|Drive|Save to Drive|Quick Share|Nearby Share|Chrome|Print', n['text']))); time.sleep(3); shot('app-picked')
     if not find(r'Share zip 2 of \d+', 3, optional=True): back()
     find(r'Share zip 2 of \d+'); find('Shared'); shot('one-shared'); print('The first zip is marked as shared, and the button goes on to the second')
+    tap(find(r'Share zip 2 of \d+')); time.sleep(6); shot('share-second'); print('The second time:', [n['text'] for n in nodes() if n.get('text')][:4]); back(); find(r'Share zip 2 of \d+')
     sh('input keyevent 4'); find(r'Open Trip, .* 1 shared')
     tap(find(re.escape('Trip (2)'))); tap(find('Delete')); find('Delete this zip\\?'); shot('delete'); tap(find('(?i)delete')); find('They take up .* MB.'); time.sleep(1)
-    left = sh('ls "/sdcard/Download/Zip splitter"').split('\n'); assert 'Trip' in left and 'Trip (2)' not in left, left
+    left = sh('ls "/sdcard/Download/Zip splitter"').split('\n'); assert 'Trip' in left, left
+    if sdk == 29: assert not sh('ls "/sdcard/Download/Zip splitter/Trip (2)"').strip(); print('Android 10 keeps the empty folder') # an app can't delete a folder there
+    else: assert 'Trip (2)' not in left, left
     assert not find('Open Trip .2.,.*', 2, optional=True); shot('deleted'); print('Deleted from the phone:', left)
     sh('input keyevent 4'); find('Save the zip'); shot('after-delete')
 

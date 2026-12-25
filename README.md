@@ -8,17 +8,40 @@ Splits a big zip into smaller, ordinary zips that each stay under a size you set
 - Cuts a single file that is over your size into pieces, and can rejoin them.
 - Saves to `Download/Zip splitter`. Needs Android 10 or later.
 
-## Build
+## Build on your computer
 
-Each push builds the app in GitHub Actions. Open the newest run under **Actions** and download `zip-splitter-apk`. Put `[device test]` in the commit message, or press **Run workflow**, to also try the app on emulated Android 10 and 15 phones.
+1. Open this folder in Android Studio and let it finish loading. It downloads what it needs.
+2. Press **Run** to try the app on a phone or an emulator.
 
-To let these builds update an app that is already installed, add the release key to the repository's Actions secrets: the base64 of `signing-key.jks` as `KEYSTORE_BASE64`, and its password as `KEYSTORE_PASSWORD`. Without them a build is signed with a debug key and can't replace the installed app. Never commit the key.
+## Your signing key
+
+Phones accept an update only when it is signed with the same key as the installed app, so you make one key and keep it. Do this once, in Android Studio's **Terminal** on Windows:
+
+```
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -keystore signing-key.jks -alias zipsplitter -keyalg RSA -keysize 4096 -validity 18250 -dname "CN=Zip splitter"
+copy keystore.properties.example keystore.properties
+```
+
+It asks for a password of your choice, which stays hidden as you type. Open `keystore.properties` and put the same password after `password=`. Git ignores both files. Never commit or share them, and back them up somewhere private.
 
 ## Release
 
-Raise `versionCode` and `versionName` in `app/build.gradle`, then push a tag with the same name, such as `v1.2`. With the two secrets in place, GitHub Actions builds the app, signs it and creates the release. The app offers any release whose tag is higher than its own version and that holds an `.apk`. Android accepts an update only when it is signed with the same key as the installed app, so keep that key safe.
+1. Raise `versionCode` and `versionName` in `app/build.gradle`.
+2. Build the signed app in the same Terminal. It lands in `app/build/outputs/apk/release/app-release.apk`.
 
-On a computer, open the folder in Android Studio, or run `./gradlew assembleRelease`.
+   ```
+   $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+   .\gradlew.bat assembleRelease
+   ```
+3. On GitHub open **Releases**, then **Draft a new release**. Make a tag that matches `versionName`, such as `v1.1`, add the `.apk` and publish.
+
+The app offers the newest release whose tag is higher than its own version and that holds an `.apk`. It can only see releases while this repository is public.
+
+GitHub Actions can do steps 2 and 3 instead: push the tag, with these two Actions secrets in place. `KEYSTORE_BASE64` is the base64 of `signing-key.jks`, and `KEYSTORE_PASSWORD` is its password.
+
+## Tests
+
+Each push runs the tests and builds the app in GitHub Actions. That build is signed with a key made for it alone unless the secrets are there, so it can't replace the installed app. Put `[device test]` in the commit message, or press **Run workflow**, to also try the app on emulated Android 10 and 15 phones.
 
 ## Code
 

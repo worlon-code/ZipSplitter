@@ -14,17 +14,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Put the release key in place
+      - name: Put the release key in place, or make one for this test build alone
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "$KEYSTORE_BASE64" | base64 -d > signing-key.jks
+          else
+            KEYSTORE_PASSWORD=$(openssl rand -hex 16); export KEYSTORE_PASSWORD
+            keytool -genkeypair -keystore signing-key.jks -storepass:env KEYSTORE_PASSWORD -alias zipsplitter -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Test build"
           fi
+          printf 'file=signing-key.jks\npassword=%s\n' "$KEYSTORE_PASSWORD" > keystore.properties
       - name: Test, check and build
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease || { cat app/build/reports/lint-results-release.txt; exit 1; }

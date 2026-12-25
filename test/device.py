@@ -140,9 +140,12 @@ print('Permissions asked for:', [l.strip() for l in sh('dumpsys package app.zips
 sh('settings put system screen_off_timeout 1800000; svc power stayon true')
 
 
+def offline(): sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc wifi disable; svc data disable', check=False); time.sleep(3)
+
+
 def split():
     print('1. Split Trip.zip at 3 MB, with no internet')
-    sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc wifi disable; svc data disable', check=False)
+    offline()
     sh('am start -W -n app.zipsplitter/.MainActivity')
     find('Choose a zip'); shot('first')
     tap(find(r'.*:id/size', by='resource-id')); sh('input text 3'); shot('typing'); sh('input keyevent 66')
@@ -234,7 +237,7 @@ def update():
     json.dump({'tag_name': 'v1.1', 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + '0' * 64}]}, open('site/latest.json', 'w'))
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory='site')).serve_forever, daemon=True).start()
     version = lambda: re.search(r'versionName=(\S+)', sh('dumpsys package app.zipsplitter'))[1]
-    adb('uninstall', 'app.zipsplitter'); adb('install', OLD); assert version() == '0.9'
+    adb('uninstall', 'app.zipsplitter'); adb('install', OLD); assert version() == '0.9'; offline()
     sh('am start -W -n app.zipsplitter/.MainActivity')
     tap(seek('Check for updates')); find('Couldn’t check for updates.*', 40); shot('no-internet'); print('With no internet it says so')
     sh('cmd connectivity airplane-mode disable' if sdk >= 30 else 'svc wifi enable; svc data enable', check=False)

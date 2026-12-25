@@ -218,7 +218,7 @@ public final class MainActivity extends Activity implements View.OnClickListener
         text(R.id.fresh_go, "Update to " + update.version);
         String mine = "You have version " + update.installed();
         text(R.id.update_state, s == Update.State.CHECKING ? "Checking for updates" : s == Update.State.FAILED ? update.problem
-                : update.version != null ? mine + ". Version " + update.version + " is ready at the top of this screen." : s == Update.State.NEWEST ? mine + ", the newest." : mine + ".");
+                : update.version != null ? mine + ". Version " + update.version + " is ready above." : s == Update.State.NEWEST ? mine + ", the newest." : mine + ".");
         findViewById(R.id.update_check).setEnabled(!moving && s != Update.State.CHECKING);
     }
 

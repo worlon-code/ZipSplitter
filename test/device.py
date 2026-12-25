@@ -129,6 +129,9 @@ make('Trip.zip', [('Trip/', b''), ('Trip/empty.txt', b'')] + [(f'Trip/फ़ो�
      + [('Trip/తిరుపతి video.mp4', rnd.randbytes(8_000_000)), ('Trip/notes.txt', b'hello ' * 90_000)])
 with zipfile.ZipFile('Backup.zip', 'w', zipfile.ZIP_STORED) as z:
     for i in range(120): z.writestr(f'Backup/video {i}.mp4', rnd.randbytes(9_990_000 + i))
+for _ in range(60): # storage can come up a little after the phone does
+    if 'ok' in sh('echo ok > /sdcard/Download/ready.txt && cat /sdcard/Download/ready.txt && rm /sdcard/Download/ready.txt', check=False): break
+    time.sleep(2)
 for f in ('Trip.zip', 'Backup.zip'):
     adb('push', f, '/sdcard/Download/' + f)
     sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}')
@@ -234,14 +237,19 @@ def update():
     adb('uninstall', 'app.zipsplitter'); adb('install', OLD); assert version() == '0.9'
     sh('am start -W -n app.zipsplitter/.MainActivity')
     tap(seek('Check for updates')); find('Couldn’t check for updates.*', 40); shot('no-internet'); print('With no internet it says so')
-    sh('cmd connectivity airplane-mode disable' if sdk >= 30 else 'svc wifi enable; svc data enable', check=False); time.sleep(12)
-    tap(seek('Check for updates')); find('.*Version 1.1 is ready at the top.*', 40)
+    sh('cmd connectivity airplane-mode disable' if sdk >= 30 else 'svc wifi enable; svc data enable', check=False)
+    for _ in range(40):
+        if ' 0% packet loss' in sh('ping -c 1 -W 2 10.0.2.2', check=False): break
+        time.sleep(3)
+    else: print('The phone has no network:', sh('ip route; dumpsys connectivity | grep -m3 NetworkAgentInfo', check=False)[:600])
+    time.sleep(5)
+    tap(seek('Check for updates')); find('.*Version 1.1 is ready above.*', 40)
     for _ in range(6): scroll(up=True)
     shot('update-ready'); tap(find('Update to 1.1')); time.sleep(2); shot('allow')
     tap(find('(?i)allow from this source|allow app installs|.*allow.*source.*')); time.sleep(1); back()
     find('The update didn’t download.*', 60); shot('wrong-file'); print('It refused a file that differs from the release')
     json.dump({'tag_name': 'v1.1', 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}]}, open('site/latest.json', 'w'))
-    tap(seek('Check for updates')); find('.*Version 1.1 is ready at the top.*', 40)
+    tap(seek('Check for updates')); find('.*Version 1.1 is ready above.*', 40)
     for _ in range(6): scroll(up=True)
     tap(find('Update to 1.1')); n = find('(?i)cancel', 60); shot('android-asks'); tap(n); time.sleep(2)
     assert version() == '0.9'; tap(find('Update to 1.1')); print('Cancel leaves the app as it was')
@@ -257,6 +265,7 @@ for part in (split, rejoin, widget, big, trouble, update):
     except (SystemExit, Exception) as e:
         failed.append(part.__name__); print(f'FAILED in {part.__name__}: {type(e).__name__} {e}')
         shot('FAILED-' + part.__name__)
+        print('\n'.join(l[:220] for l in adb('logcat', '-d', '-t', '4000').splitlines() if 'ZipSplitter' in l and '\tat ' not in l)[-2500:])
         for _ in range(6): sh('input keyevent 4')
         sh('am start -W -n app.zipsplitter/.MainActivity'); time.sleep(2)
         for _ in range(6): scroll(up=True)

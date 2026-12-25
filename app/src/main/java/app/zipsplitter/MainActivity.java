@@ -77,6 +77,13 @@ public final class MainActivity extends Activity implements View.OnClickListener
             @Override public boolean onEditorAction(TextView v, int id, KeyEvent e) { hideKeyboard(); return true; }
         });
 
+        ((TextView) findViewById(R.id.own_mb)).setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override public boolean onEditorAction(TextView v, int id, KeyEvent e) {
+                if (e == null || e.getAction() == KeyEvent.ACTION_DOWN) keepOwn();
+                return true;
+            }
+        });
+
         RadioGroup modes = findViewById(R.id.modes), bigs = findViewById(R.id.big_modes);
         modes.check(Prefs.few(this) ? R.id.mode_few : R.id.mode_order);
         bigs.check(Prefs.whole(this) ? R.id.big_whole : R.id.big_cut);

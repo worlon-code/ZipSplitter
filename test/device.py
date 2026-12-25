@@ -57,10 +57,13 @@ def scroll(up=False): sh('input swipe 500 %d 500 %d 400' % ((700, 1700) if up el
 
 
 def seek(what, up=False):
+    """Scroll until it shows, whole and clear of the phone's own buttons at the bottom."""
+    last = None
     for _ in range(14):
         n = find(what, 1, optional=True)
-        if n and n['box'][3] - n['box'][1] > 40: return n
-        scroll(up)
+        if n and n['box'][3] - n['box'][1] > 40 and (n['box'][3] < tall - 170 or n['box'] == last): return n
+        last = n and n['box']
+        scroll(up and not n)
     return find(what, 1)
 
 
@@ -124,6 +127,7 @@ def choose(name):
 
 
 sdk = int(sh('getprop ro.build.version.sdk'))
+tall = int(re.findall(r'\d+x(\d+)', sh('wm size'))[-1])
 rnd = random.Random(7)
 make('Trip.zip', [('Trip/', b''), ('Trip/empty.txt', b'')] + [(f'Trip/फ़ोटो {i}.jpg', rnd.randbytes(rnd.randint(50_000, 400_000))) for i in range(50)]
      + [('Trip/తిరుపతి video.mp4', rnd.randbytes(8_000_000)), ('Trip/notes.txt', b'hello ' * 90_000)])
@@ -166,8 +170,8 @@ def split():
     save()
     find(r'Saved in Download/Zip splitter/Trip', 60); shot('saved')
     compare('Trip.zip', pull('Trip'), 3_000_000)
-    tap(find('Share all')); time.sleep(3); shot('share'); back()
-    tap(find('Show the folder')); time.sleep(3); shot('folder'); back()
+    tap(seek('Share all')); time.sleep(3); shot('share'); back()
+    tap(seek('Show the folder')); time.sleep(3); shot('folder'); back()
     scroll(); shot('list')
 
 
@@ -241,8 +245,9 @@ def big():
     print('5. A 1.2 GB zip at 30 MB')
     if not find(r'Backup\.zip.*', 5, optional=True): # the widget part didn't get this far
         sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
-    find('Choose another zip', 60); shot('backup-top')
+    find(r'Backup\.zip becomes \d+ zips', 60); shot('backup-top')
     for _ in range(6): scroll(up=True)
+    find('Choose another zip')
     tap(find('Gmail.18.MB')); time.sleep(1); shot('gmail'); seek(r'Backup\.zip becomes \d+ zips')
     for _ in range(6): scroll(up=True)
     tap(find('30')); time.sleep(1)

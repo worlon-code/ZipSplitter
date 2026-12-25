@@ -18,6 +18,10 @@ final class Prefs {
     static boolean whole(Context c) { return of(c).getBoolean("whole", false); }
     static void whole(Context c, boolean on) { of(c).edit().putBoolean("whole", on).apply(); }
 
+    /** When the app last heard from GitHub about updates. */
+    static long checked(Context c) { return of(c).getLong("checked", 0); }
+    static void checked(Context c, long at) { of(c).edit().putLong("checked", at).apply(); }
+
     /** The limit in bytes, 1 MB being 1,000,000, or 0 when the text is no usable size. */
     static long limit(String s) {
         try {

@@ -1,7 +1,7 @@
 """Uses the finished app on a running emulator the way a person would, then compares what it saved with the original zip."""
 import collections, hashlib, html, os, random, re, subprocess, sys, time, zipfile
 
-APK, OUT = sys.argv[1:3]
+APK, OUT, OLD = sys.argv[1:4]
 os.makedirs(OUT, exist_ok=True)
 shots = 0
 
@@ -178,7 +178,7 @@ def widget():
     print('3. The widget')
     tap(seek('Add the widget')); time.sleep(3); shot('pin')
     print('Asked to place it:', [n['text'] for n in nodes() if n.get('text')])
-    n = find('(?i)add( automatically| to home screen)?', 15, optional=True)
+    n = find('(?i)add automatically|add', 6, optional=True) or find('(?i)add to home screen', 6, optional=True)
     if n: tap(n)
     time.sleep(3); sh('input keyevent 3'); time.sleep(3); shot('home')
     print('Home screen:', [n['text'] or n['content-desc'] for n in nodes() if n.get('text') or n.get('content-desc')])
@@ -223,8 +223,36 @@ def trouble():
     shot('large-text'); sh('input keyevent 3'); time.sleep(3); shot('home-large-text'); sh('settings put system font_scale 1.0')
 
 
+def update():
+    print('6. An update from version 0.9, offered by a release')
+    import functools, http.server, json, threading
+    data = open(APK, 'rb').read()
+    os.makedirs('site', exist_ok=True); open('site/app.apk', 'wb').write(data)
+    json.dump({'tag_name': 'v1.1', 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + '0' * 64}]}, open('site/latest.json', 'w'))
+    threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory='site')).serve_forever, daemon=True).start()
+    version = lambda: re.search(r'versionName=(\S+)', sh('dumpsys package app.zipsplitter'))[1]
+    adb('uninstall', 'app.zipsplitter'); adb('install', OLD); assert version() == '0.9'
+    sh('am start -W -n app.zipsplitter/.MainActivity')
+    tap(seek('Check for updates')); find('Couldn’t check for updates.*', 40); shot('no-internet'); print('With no internet it says so')
+    sh('cmd connectivity airplane-mode disable' if sdk >= 30 else 'svc wifi enable; svc data enable', check=False); time.sleep(12)
+    tap(seek('Check for updates')); find('.*Version 1.1 is ready at the top.*', 40)
+    for _ in range(6): scroll(up=True)
+    shot('update-ready'); tap(find('Update to 1.1')); time.sleep(2); shot('allow')
+    tap(find('(?i)allow from this source|allow app installs|.*allow.*source.*')); time.sleep(1); back()
+    find('The update didn’t download.*', 60); shot('wrong-file'); print('It refused a file that differs from the release')
+    json.dump({'tag_name': 'v1.1', 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}]}, open('site/latest.json', 'w'))
+    tap(seek('Check for updates')); find('.*Version 1.1 is ready at the top.*', 40)
+    for _ in range(6): scroll(up=True)
+    tap(find('Update to 1.1')); n = find('(?i)cancel', 60); shot('android-asks'); tap(n); time.sleep(2)
+    assert version() == '0.9'; tap(find('Update to 1.1')); print('Cancel leaves the app as it was')
+    tap(find('(?i)update|install', 60)); end = time.time() + 90
+    while version() != '1.1' and time.time() < end: time.sleep(2)
+    shot('updated'); assert version() == '1.1', version()
+    print('UPDATED from 0.9 to', version()); sh('am start -W -n app.zipsplitter/.MainActivity'); seek('You have version 1.1.*'); shot('new-version')
+
+
 failed = []
-for part in (split, rejoin, widget, big, trouble):
+for part in (split, rejoin, widget, big, trouble, update):
     try: part()
     except (SystemExit, Exception) as e:
         failed.append(part.__name__); print(f'FAILED in {part.__name__}: {type(e).__name__} {e}')

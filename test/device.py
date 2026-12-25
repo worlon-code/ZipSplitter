@@ -99,6 +99,16 @@ def back():
     raise SystemExit('Back never returned to the app')
 
 
+def press_stop():
+    """The screen can't be read while the progress bar moves, so go to Stop with the Tab key and press Enter."""
+    end = time.time() + 25
+    while time.time() < end:
+        line = next((l for l in sh('dumpsys activity app.zipsplitter').splitlines() if ':id/stop' in l), '')
+        if re.search(r'\{\w+ \S+ .F', line): sh('input keyevent 66'); return
+        sh('input keyevent 61')
+    raise SystemExit('Tab never reached Stop')
+
+
 def pull(name):
     adb('pull', f'/sdcard/Download/Zip splitter/{name}', '.')
     return name
@@ -167,9 +177,11 @@ def rejoin():
 def widget():
     print('3. The widget')
     tap(seek('Add the widget')); time.sleep(3); shot('pin')
+    print('Asked to place it:', [n['text'] for n in nodes() if n.get('text')])
     n = find('(?i)add( automatically| to home screen)?', 15, optional=True)
     if n: tap(n)
     time.sleep(3); sh('input keyevent 3'); time.sleep(3); shot('home')
+    print('Home screen:', [n['text'] or n['content-desc'] for n in nodes() if n.get('text') or n.get('content-desc')])
     if find('Zips under.*', 5, optional=True):
         tap(find('50|50 MB|Zips under .*change to 50 MB')); time.sleep(2)
         find('Zips under 50 MB|50 MB'); shot('home-50')
@@ -203,7 +215,7 @@ def trouble():
     sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Bad.zip')
     seek('This isn’t a complete zip.*'); shot('bad')
     sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
-    seek(r'Backup\.zip becomes \d+ zips'); tap(seek(r'Save all \d+ zips')); tap(find('Stop'))
+    seek(r'Backup\.zip becomes \d+ zips'); tap(seek(r'Save all \d+ zips')); press_stop()
     find('Stopped.', 20); left = seek(r'Save the other \d+ zips|Save all \d+ zips'); shot('stopped'); print('Stopped, then:', left['text'])
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('turned')
     sh('settings put system user_rotation 0; settings put system font_scale 1.5; cmd uimode night no'); time.sleep(3)

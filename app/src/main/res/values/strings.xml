@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Zip splitter</string>
+    <string name="split_zip">Split this zip</string>
+    <string name="keep_under">Keep every zip under</string>
+    <string name="size_mb">Size in MB</string>
+    <string name="mb">MB</string>
+    <string name="choose">Choose a zip</string>
+    <string name="choose_other">Choose another zip</string>
+    <string name="how_fill">How to fill them</string>
+    <string name="mode_order">Keep the zip’s order\n<small>Files from one folder mostly stay together.</small></string>
+    <string name="mode_few">Make as few zips as possible\n<small>Files go wherever they fit.</small></string>
+    <string name="big_cut">Cut into pieces\n<small>Every zip stays under your size. Rejoin the pieces before you open the file.</small></string>
+    <string name="big_whole">Keep whole\n<small>The file opens straight away, but its zip is over your size.</small></string>
+    <string name="stays">Your zip stays on this phone, and the app works with no internet.</string>
+    <string name="stop">Stop</string>
+    <string name="share">Share</string>
+    <string name="share_all">Share all</string>
+    <string name="show_folder">Show the folder</string>
+    <string name="rejoin_head">Rejoin a cut file</string>
+    <string name="rejoin_text">Only for a file that was cut into pieces here. Choose all the zips that hold its pieces.</string>
+    <string name="rejoin_pick">Choose the pieces</string>
+    <string name="widget_head">Home screen widget</string>
+    <string name="widget_text">Set the size and start from your Home screen.</string>
+    <string name="widget_add">Add the widget</string>
+    <string name="widget_about">Set the size and choose a zip to split</string>
+    <string name="widget_choose">Choose a zip</string>
+    <string name="widget_under">Zips under</string>
+</resources>

@@ -1,0 +1,195 @@
+"""Uses the finished app on a running emulator the way a person would, then compares what it saved with the original zip."""
+import collections, hashlib, html, os, random, re, subprocess, sys, time, zipfile
+
+APK, OUT = sys.argv[1:3]
+os.makedirs(OUT, exist_ok=True)
+shots = 0
+
+
+def adb(*a, check=True, binary=False):
+    r = subprocess.run(['adb', *a], capture_output=True, timeout=600)
+    if check and r.returncode: raise SystemExit(f'adb {a} failed: {r.stdout[-500:]!r} {r.stderr[-500:]!r}')
+    return r.stdout if binary else r.stdout.decode(errors='replace')
+
+
+def sh(cmd, **k): return adb('shell', cmd, **k)
+
+
+def nodes():
+    for _ in range(8):
+        out = sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && cat /sdcard/ui.xml', check=False)
+        if '<node' in out: break
+        time.sleep(1)
+    found = []
+    for m in re.finditer(r'<node [^>]*>', out):
+        a = {k: html.unescape(v) for k, v in re.findall(r'([\w-]+)="([^"]*)"', m[0])}
+        a['box'] = list(map(int, re.findall(r'\d+', a.get('bounds', '0 0 0 0'))))[:4]
+        found.append(a)
+    return found
+
+
+def shot(name):
+    global shots
+    shots += 1
+    open(f'{OUT}/{shots:02}-{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p', binary=True))
+
+
+def find(what, wait=20, by='text', optional=False):
+    end = time.time() + wait
+    while True:
+        for n in nodes():
+            if re.fullmatch(what, n.get(by, ''), re.S) or (by == 'text' and re.fullmatch(what, n.get('content-desc', ''), re.S)): return n
+        if time.time() > end:
+            if optional: return None
+            shot('FAILED')
+            open(f'{OUT}/ui.txt', 'w').write('\n'.join(str(n) for n in nodes()))
+            open(f'{OUT}/log.txt', 'w').write(adb('logcat', '-d', '-t', '3000'))
+            raise SystemExit(f'Never saw {what!r}. On screen: {[n["text"] for n in nodes() if n.get("text")]}')
+
+
+def tap(n, long=False):
+    x, y = (n['box'][0] + n['box'][2]) // 2, (n['box'][1] + n['box'][3]) // 2
+    sh(f'input swipe {x} {y} {x} {y} 900' if long else f'input tap {x} {y}')
+    time.sleep(1)
+
+
+def scroll(up=False): sh('input swipe 500 %d 500 %d 400' % ((700, 1700) if up else (1700, 700))); time.sleep(1)
+
+
+def seek(what, up=False):
+    for _ in range(14):
+        n = find(what, 1, optional=True)
+        if n and n['box'][3] - n['box'][1] > 40: return n
+        scroll(up)
+    return find(what, 1)
+
+
+def digest(z):
+    return [(i.filename, hashlib.sha256(z.read(i)).hexdigest(), i.date_time, i.compress_type) for i in z.infolist()]
+
+
+def make(path, files):
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+        for n, b in files: z.writestr(n, b)
+
+
+def compare(src, folder, limit):
+    want, got, pieces, sizes = collections.Counter(digest(zipfile.ZipFile(src))), collections.Counter(), {}, []
+    for f in sorted(os.listdir(folder)):
+        p = f'{folder}/{f}'
+        sizes.append(os.path.getsize(p))
+        z = zipfile.ZipFile(p)
+        assert z.testzip() is None and sizes[-1] < limit, f
+        for n in z.namelist():
+            m = re.match(r'(.*)\.zip\.(\d+)$', n)
+            if m: pieces.setdefault(m[1], []).append((m[2], z.read(n)))
+        if not re.search(rb'zip-splitter piece', z.comment): got.update(digest(z))
+    for name, l in pieces.items():
+        open('joined.zip', 'wb').write(b''.join(b for _, b in sorted(l)))
+        got.update(digest(zipfile.ZipFile('joined.zip')))
+    assert got == want, (len(want - got), len(got - want))
+    print(f'MATCH: {sum(want.values())} files in {len(sizes)} zips, biggest {max(sizes)}, pieces { {k: len(v) for k, v in pieces.items()} }')
+
+
+def pull(name):
+    adb('pull', f'/sdcard/Download/Zip splitter/{name}', '.')
+    return name
+
+
+def choose(name):
+    n = find(re.escape(name), 12, optional=True)
+    if not n: # go to Downloads by the side menu
+        tap(find('Show roots'))
+        tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
+        n = find(re.escape(name))
+    tap(n)
+
+
+sdk = int(sh('getprop ro.build.version.sdk'))
+rnd = random.Random(7)
+make('Trip.zip', [('Trip/', b''), ('Trip/empty.txt', b'')] + [(f'Trip/फ़ोटो {i}.jpg', rnd.randbytes(rnd.randint(50_000, 400_000))) for i in range(50)]
+     + [('Trip/తిరుపతి video.mp4', rnd.randbytes(8_000_000)), ('Trip/notes.txt', b'hello ' * 90_000)])
+with zipfile.ZipFile('Backup.zip', 'w', zipfile.ZIP_STORED) as z:
+    for i in range(120): z.writestr(f'Backup/video {i}.mp4', rnd.randbytes(9_990_000 + i))
+for f in ('Trip.zip', 'Backup.zip'):
+    adb('push', f, '/sdcard/Download/' + f)
+    sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}')
+adb('install', APK)
+print('Permissions asked for:', [l.strip() for l in sh('dumpsys package app.zipsplitter').splitlines() if 'android.permission' in l] or 'none')
+sh('settings put system screen_off_timeout 1800000; svc power stayon true')
+
+print('1. Split Trip.zip at 3 MB, with no internet')
+sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc wifi disable; svc data disable', check=False)
+sh('am start -W -n app.zipsplitter/.MainActivity')
+find('Choose a zip'); shot('first')
+tap(find(r'.*:id/size', by='resource-id')); sh('input text 3'); shot('typing'); sh('input keyevent 66')
+tap(find('Choose a zip')); time.sleep(2); shot('picker'); choose('Trip.zip')
+find('Choose another zip'); shot('split-top')
+seek(r'Trip\.zip becomes \d+ zips'); shot('split')
+tap(seek(r'Save all \d+ zips'))
+find(r'Saved in Download/Zip splitter/Trip', 60); shot('saved')
+compare('Trip.zip', pull('Trip'), 3_000_000)
+tap(find('Share all')); time.sleep(3); shot('share'); sh('input keyevent 4')
+tap(find('Show the folder')); time.sleep(3); shot('folder'); sh('input keyevent 4')
+scroll(); shot('list')
+
+print('2. Rejoin the cut file')
+tap(seek('Choose the pieces')); time.sleep(3); shot('pieces-picker')
+if not find(r'Trip-part\d+\.zip', 3, optional=True):
+    tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
+    for d in ('Zip splitter', 'Trip'):
+        n = find(d, 6, optional=True)
+        if n: tap(n)
+holds = [f for f in sorted(os.listdir('Trip')) if b'piece' in zipfile.ZipFile('Trip/' + f).comment]
+for k, f in enumerate(holds): tap(seek(re.escape(f)), long=k == 0)
+shot('pieces-chosen')
+tap(find('(?i)select|open'))
+for _ in range(3): scroll(up=True)
+seek('“.* video.mp4” is whole again.*'); shot('rejoined')
+adb('pull', '/sdcard/Download/Zip splitter/', 'all')
+j = [f'{d}/{f}' for d, _, fs in os.walk('all') for f in fs if 'rejoined' in f]
+assert digest(zipfile.ZipFile(j[0]))[0] == [d for d in digest(zipfile.ZipFile('Trip.zip')) if d[0].endswith('.mp4')][0]
+print('MATCH: the rejoined file')
+
+print('3. The widget')
+tap(seek('Add the widget')); time.sleep(3); shot('pin')
+n = find('(?i)add( automatically| to home screen)?', 15, optional=True)
+if n: tap(n)
+time.sleep(3); sh('input keyevent 3'); time.sleep(3); shot('home')
+if find('Zips under.*', 5, optional=True):
+    tap(find('50|50 MB|Zips under .*change to 50 MB')); time.sleep(2)
+    find('Zips under 50 MB|50 MB'); shot('home-50')
+    tap(find('Choose a zip')); time.sleep(3); shot('widget-picker')
+    choose('Backup.zip')
+    print('The widget set 50 MB and opened the picker')
+else:
+    print('NOT TESTED: this launcher did not place the widget by itself')
+    sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); choose('Backup.zip')
+
+print('4. A 1.2 GB zip at 30 MB')
+find('Choose another zip', 60)
+if not find('Zips under 50', 0, optional=True): shot('backup-top')
+tap(find('30 MB|30')); time.sleep(1)
+seek(r'Backup\.zip becomes 60 zips'); t = time.time()
+tap(seek(r'Save all 60 zips')); time.sleep(4); shot('saving')
+find(r'Saved in Download/Zip splitter/Backup', 400); print(f'Saved in about {time.time() - t:.0f} s')
+print(sh('dumpsys meminfo app.zipsplitter | grep -E "TOTAL PSS|TOTAL "', check=False).strip()[:120])
+compare('Backup.zip', pull('Backup'), 30_000_000)
+
+print('5. A file that is no zip, stopping, turning, large text and dark mode')
+open('Bad.zip', 'wb').write(b'x' * 5000); adb('push', 'Bad.zip', '/sdcard/Download/Bad.zip')
+sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Bad.zip')
+sh('cmd uimode night yes'); time.sleep(2)
+seek('Choose another zip', up=True); shot('dark')
+sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Bad.zip')
+seek('This isn’t a complete zip.*'); shot('bad')
+sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
+seek(r'Backup\.zip becomes 60 zips'); tap(seek('Save all 60 zips')); tap(find('Stop'))
+find('Stopped.', 20); left = seek(r'Save the other \d+ zips|Save all 60 zips'); shot('stopped'); print('Stopped, then:', left['text'])
+sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('turned')
+sh('settings put system user_rotation 0; settings put system font_scale 1.5; cmd uimode night no'); time.sleep(3)
+for _ in range(6): scroll(up=True)
+shot('large-text'); sh('input keyevent 3'); time.sleep(3); shot('home-large-text'); sh('settings put system font_scale 1.0')
+crash = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or 'ANR in app.zipsplitter' in l]
+assert not crash, crash
+print('All done, with no crash')

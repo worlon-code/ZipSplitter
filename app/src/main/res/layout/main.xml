@@ -1,0 +1,55 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:clipToPadding="false" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:focusableInTouchMode="true">
+    <LinearLayout android:id="@+id/field" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@color/field" android:padding="20dp">
+        <TextView style="@style/Text" android:text="@string/app_name" android:textColor="@color/on_field" android:textSize="20sp" android:textStyle="bold" android:accessibilityHeading="true" />
+        <TextView style="@style/Text" android:layout_marginTop="16dp" android:labelFor="@id/size" android:text="@string/keep_under" android:textColor="@color/on_field" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="true">
+            <EditText android:id="@+id/size" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="96dp" android:background="@drawable/size_line" android:autofillHints="" android:hint="0" android:imeOptions="actionDone|flagNoExtractUi" android:inputType="numberDecimal" android:maxLength="7" android:padding="0dp" android:selectAllOnFocus="true" android:textColor="@color/on_field" android:textColorHint="@color/soft" android:textSize="84sp" android:textStyle="bold" />
+            <TextView style="@style/Text" android:layout_width="wrap_content" android:layout_marginStart="10dp" android:text="@string/mb" android:textColor="@color/on_field" android:textSize="32sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/keys" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="14dp" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp" />
+        <Button android:id="@+id/choose" style="@style/Btn.Main" android:layout_marginTop="16dp" android:text="@string/choose" />
+        <TextView style="@style/Text" android:layout_marginTop="20dp" android:text="@string/how_fill" android:textColor="@color/on_field" android:textStyle="bold" />
+        <RadioGroup android:id="@+id/modes" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <RadioButton android:id="@+id/mode_order" style="@style/Radio" android:buttonTint="@color/on_field" android:text="@string/mode_order" android:textColor="@color/on_field" />
+            <RadioButton android:id="@+id/mode_few" style="@style/Radio" android:buttonTint="@color/on_field" android:text="@string/mode_few" android:textColor="@color/on_field" />
+        </RadioGroup>
+        <TextView style="@style/Text" android:layout_marginTop="8dp" android:text="@string/stays" android:textColor="@color/on_field" android:textSize="14sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <TextView android:id="@+id/message" style="@style/Text" android:accessibilityLiveRegion="polite" android:textStyle="bold" android:layout_marginBottom="16dp" android:visibility="gone" />
+        <LinearLayout android:id="@+id/busy" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="20dp" android:visibility="gone">
+            <TextView android:id="@+id/busy_text" style="@style/Text" android:textStyle="bold" />
+            <ProgressBar android:id="@+id/busy_bar" style="@android:style/Widget.DeviceDefault.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="12dp" android:layout_marginTop="10dp" android:layout_marginBottom="12dp" android:max="1000" android:progressDrawable="@drawable/bar" />
+            <Button android:id="@+id/stop" style="@style/Btn" android:text="@string/stop" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/result" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="28dp" android:visibility="gone">
+            <TextView android:id="@+id/head" style="@style/Text.Head" />
+            <TextView android:id="@+id/sub" style="@style/Text.Soft" android:textSize="16sp" />
+            <LinearLayout android:id="@+id/bigs" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical">
+                <TextView android:id="@+id/big_text" style="@style/Text" android:textStyle="bold" />
+                <RadioGroup android:id="@+id/big_modes" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <RadioButton android:id="@+id/big_cut" style="@style/Radio" android:buttonTint="@color/ink" android:text="@string/big_cut" />
+                    <RadioButton android:id="@+id/big_whole" style="@style/Radio" android:buttonTint="@color/ink" android:text="@string/big_whole" />
+                </RadioGroup>
+            </LinearLayout>
+            <Button android:id="@+id/save" style="@style/Btn.Main" android:layout_marginTop="16dp" />
+            <TextView android:id="@+id/where" style="@style/Text.Soft" android:layout_marginTop="8dp" />
+            <LinearLayout android:id="@+id/after" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+                <Button android:id="@+id/share_all" style="@style/Btn.Main" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="10dp" android:text="@string/share_all" />
+                <Button android:id="@+id/show" style="@style/Btn" android:layout_width="0dp" android:layout_weight="1.3" android:text="@string/show_folder" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle" />
+            <TextView android:id="@+id/more" style="@style/Text.Soft" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/widget_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="28dp">
+            <TextView style="@style/Text.Head" android:text="@string/widget_head" />
+            <TextView style="@style/Text.Soft" android:textSize="16sp" android:text="@string/widget_text" />
+            <Button android:id="@+id/pin" style="@style/Btn" android:layout_marginTop="12dp" android:text="@string/widget_add" />
+        </LinearLayout>
+        <TextView style="@style/Text.Head" android:text="@string/rejoin_head" />
+        <TextView style="@style/Text.Soft" android:textSize="16sp" android:text="@string/rejoin_text" />
+        <Button android:id="@+id/rejoin" style="@style/Btn" android:layout_marginTop="12dp" android:text="@string/rejoin_pick" />
+    </LinearLayout>
+</LinearLayout>
+</ScrollView>

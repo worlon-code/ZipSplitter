@@ -225,11 +225,13 @@ def big():
     said = notes(); assert re.search(r'Saving zip \d+ of 40', said), 'no notification while saving'
     assert 'isForeground=true' in sh('dumpsys activity services app.zipsplitter'), 'not saving as a foreground service'
     sh('cmd statusbar expand-notifications'); time.sleep(2); shot('notification'); sh('cmd statusbar collapse')
-    task = re.search(r'(?:taskId=|Task\{\w+ #|#)(\d+)[^\n]*app\.zipsplitter', sh('dumpsys activity recents'))
-    stack = re.search(r'Stack #(\d+)[^\n]*\n(?:(?!Stack #).*\n)*?.*app\.zipsplitter', sh('dumpsys activity activities')) if sdk < 31 else None
-    gone = (stack if sdk < 31 else task)
-    if gone: sh(f'am stack remove {gone[1]}', check=False); time.sleep(1)
-    print('Swiped away while it saves:', 'app.zipsplitter/.MainActivity' not in sh('dumpsys activity activities | grep -E "Hist|ActivityRecord"', check=False))
+    where = lambda: [
+        (m[1], t[1]) for m in re.finditer(r'(?:Stack|RootTask) id=(\d+)[^\n]*\n((?:(?!Stack id=|RootTask id=)[^\n]*\n?)*)', sh('am stack list') + '\n')
+        for t in [re.search(r'taskId=(\d+): app\.zipsplitter/', m[2])] if t]
+    before = where(); assert before, 'the app is not among the open apps'
+    sh(f'am stack remove {before[0][0] if sdk < 31 else before[0][1]}'); time.sleep(1)
+    assert not where(), 'the app is still among the open apps'
+    print('Taken off the list of open apps while it saves')
     sh('input keyevent 223'); end = time.time() + 400 # the screen is off from here
     while 'All 40 zips are saved' not in notes():
         assert time.time() < end, 'no notification at the end'

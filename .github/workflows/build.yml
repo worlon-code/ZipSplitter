@@ -65,9 +65,15 @@ jobs:
           I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           "$B/sdkmanager" --install emulator platform-tools "$I" < /dev/null | tail -3
           echo no | "$B/avdmanager" create avd -n phone -k "$I" -d pixel_6
-          printf 'disk.dataPartition.size=8G\nhw.keyboard=no\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 emulator.log; exit 1; }
+          printf 'disk.dataPartition.size=5G\nhw.keyboard=no\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          P=$!
+          for i in $(seq 200); do
+            [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0
+            kill -0 $P 2>/dev/null || break
+            sleep 2
+          done
+          tail -40 emulator.log; exit 1
       - name: Use the app like a person would
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots
       - uses: actions/upload-artifact@v4

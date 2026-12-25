@@ -75,7 +75,7 @@ jobs:
           grep -q "versionName '${GITHUB_REF_NAME#v}'" app/build.gradle || { echo "::error::The tag and versionName in app/build.gradle differ."; exit 1; }
           gh release create "$GITHUB_REF_NAME" zip-splitter.apk --verify-tag --title "Zip splitter ${GITHUB_REF_NAME#v}" --generate-notes
 
-  # Runs the finished app on two emulators. Start it by hand (Run workflow), or put [device test] in a commit message ([device test: update] tries only an update).
+  # Runs the finished app on two emulators. Start it by hand (Run workflow), or put [device test] in a commit message (add part names from test/device.py, as in [device test: big update], to try only those).
   device:
     needs: build
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[device test')
@@ -112,8 +112,10 @@ jobs:
           tail -40 emulator.log; exit 1
       - name: Use the app like a person would
         env:
-          PARTS: "${{ contains(github.event.head_commit.message, '[device test: update]') && 'update' || '' }}"
-        run: PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots old.apk $PARTS
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          PARTS=$(printf '%s' "$MESSAGE" | grep -oP '\[device test: \K[a-z ]+' | head -1 || true)
+          PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots old.apk $PARTS
       - uses: actions/upload-artifact@v4
         if: always()
         with:

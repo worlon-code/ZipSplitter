@@ -215,6 +215,7 @@ def big():
     if not find(r'Backup\.zip.*', 5, optional=True): # the widget part didn't get this far
         sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
     find('Choose another zip', 60); shot('backup-top')
+    for _ in range(6): scroll(up=True)
     tap(find('Gmail 25 MB')); time.sleep(1); shot('gmail'); seek(r'Backup\.zip becomes \d+ zips')
     for _ in range(6): scroll(up=True)
     tap(find('30')); time.sleep(1)
@@ -262,11 +263,11 @@ def trouble():
 def update():
     print('6. An update from version 0.9, offered by a release')
     import functools, http.server, json, threading
+    new = re.search(r"versionName '(.*)'", open('app/build.gradle').read())[1]
     data = open(APK, 'rb').read()
     os.makedirs('site', exist_ok=True); open('site/app.apk', 'wb').write(data)
     json.dump({'tag_name': 'v' + new, 'assets': [{'name': 'zip-splitter.apk', 'browser_download_url': 'http://10.0.2.2:8000/app.apk', 'digest': 'sha256:' + '0' * 64}]}, open('site/latest.json', 'w'))
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory='site')).serve_forever, daemon=True).start()
-    new = re.search(r"versionName '(.*)'", open('app/build.gradle').read())[1]
     version = lambda: re.search(r'versionName=(\S+)', sh('dumpsys package app.zipsplitter'))[1]
     adb('uninstall', 'app.zipsplitter'); adb('install', OLD); assert version() == '0.9'; offline()
     sh('am start -W -n app.zipsplitter/.MainActivity')

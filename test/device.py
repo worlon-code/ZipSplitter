@@ -91,6 +91,14 @@ def compare(src, folder, limit):
     print(f'MATCH: {sum(want.values())} files in {len(sizes)} zips, biggest {max(sizes)}, pieces { {k: len(v) for k, v in pieces.items()} }')
 
 
+def back():
+    """Back out of another app until the zip splitter is in front again."""
+    for _ in range(6):
+        sh('input keyevent 4'); time.sleep(1.5)
+        if any(n.get('package') == 'app.zipsplitter' for n in nodes()): return
+    raise SystemExit('Back never returned to the app')
+
+
 def pull(name):
     adb('pull', f'/sdcard/Download/Zip splitter/{name}', '.')
     return name
@@ -118,78 +126,102 @@ adb('install', APK)
 print('Permissions asked for:', [l.strip() for l in sh('dumpsys package app.zipsplitter').splitlines() if 'android.permission' in l] or 'none')
 sh('settings put system screen_off_timeout 1800000; svc power stayon true')
 
-print('1. Split Trip.zip at 3 MB, with no internet')
-sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc wifi disable; svc data disable', check=False)
-sh('am start -W -n app.zipsplitter/.MainActivity')
-find('Choose a zip'); shot('first')
-tap(find(r'.*:id/size', by='resource-id')); sh('input text 3'); shot('typing'); sh('input keyevent 66')
-tap(find('Choose a zip')); time.sleep(2); shot('picker'); choose('Trip.zip')
-find('Choose another zip'); shot('split-top')
-seek(r'Trip\.zip becomes \d+ zips'); shot('split')
-tap(seek(r'Save all \d+ zips'))
-find(r'Saved in Download/Zip splitter/Trip', 60); shot('saved')
-compare('Trip.zip', pull('Trip'), 3_000_000)
-tap(find('Share all')); time.sleep(3); shot('share'); sh('input keyevent 4')
-tap(find('Show the folder')); time.sleep(3); shot('folder'); sh('input keyevent 4')
-scroll(); shot('list')
 
-print('2. Rejoin the cut file')
-tap(seek('Choose the pieces')); time.sleep(3); shot('pieces-picker')
-if not find(r'Trip-part\d+\.zip', 3, optional=True):
-    tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
-    for d in ('Zip splitter', 'Trip'):
-        n = find(d, 6, optional=True)
-        if n: tap(n)
-holds = [f for f in sorted(os.listdir('Trip')) if b'piece' in zipfile.ZipFile('Trip/' + f).comment]
-for k, f in enumerate(holds): tap(seek(re.escape(f)), long=k == 0)
-shot('pieces-chosen')
-tap(find('(?i)select|open'))
-for _ in range(3): scroll(up=True)
-seek('“.* video.mp4” is whole again.*'); shot('rejoined')
-adb('pull', '/sdcard/Download/Zip splitter/', 'all')
-j = [f'{d}/{f}' for d, _, fs in os.walk('all') for f in fs if 'rejoined' in f]
-assert digest(zipfile.ZipFile(j[0]))[0] == [d for d in digest(zipfile.ZipFile('Trip.zip')) if d[0].endswith('.mp4')][0]
-print('MATCH: the rejoined file')
+def split():
+    print('1. Split Trip.zip at 3 MB, with no internet')
+    sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc wifi disable; svc data disable', check=False)
+    sh('am start -W -n app.zipsplitter/.MainActivity')
+    find('Choose a zip'); shot('first')
+    tap(find(r'.*:id/size', by='resource-id')); sh('input text 3'); shot('typing'); sh('input keyevent 66')
+    tap(find('Choose a zip')); time.sleep(2); shot('picker'); choose('Trip.zip')
+    find('Choose another zip'); shot('split-top')
+    seek(r'Trip\.zip becomes \d+ zips'); shot('split')
+    tap(seek(r'Save all \d+ zips'))
+    find(r'Saved in Download/Zip splitter/Trip', 60); shot('saved')
+    compare('Trip.zip', pull('Trip'), 3_000_000)
+    tap(find('Share all')); time.sleep(3); shot('share'); back()
+    tap(find('Show the folder')); time.sleep(3); shot('folder'); back()
+    scroll(); shot('list')
 
-print('3. The widget')
-tap(seek('Add the widget')); time.sleep(3); shot('pin')
-n = find('(?i)add( automatically| to home screen)?', 15, optional=True)
-if n: tap(n)
-time.sleep(3); sh('input keyevent 3'); time.sleep(3); shot('home')
-if find('Zips under.*', 5, optional=True):
-    tap(find('50|50 MB|Zips under .*change to 50 MB')); time.sleep(2)
-    find('Zips under 50 MB|50 MB'); shot('home-50')
-    tap(find('Choose a zip')); time.sleep(3); shot('widget-picker')
-    choose('Backup.zip')
-    print('The widget set 50 MB and opened the picker')
-else:
-    print('NOT TESTED: this launcher did not place the widget by itself')
-    sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); choose('Backup.zip')
 
-print('4. A 1.2 GB zip at 30 MB')
-find('Choose another zip', 60)
-if not find('Zips under 50', 0, optional=True): shot('backup-top')
-tap(find('30 MB|30')); time.sleep(1)
-seek(r'Backup\.zip becomes 60 zips'); t = time.time()
-tap(seek(r'Save all 60 zips')); time.sleep(4); shot('saving')
-find(r'Saved in Download/Zip splitter/Backup', 400); print(f'Saved in about {time.time() - t:.0f} s')
-print(sh('dumpsys meminfo app.zipsplitter | grep -E "TOTAL PSS|TOTAL "', check=False).strip()[:120])
-compare('Backup.zip', pull('Backup'), 30_000_000)
+def rejoin():
+    print('2. Rejoin the cut file')
+    tap(seek('Choose the pieces')); time.sleep(3); shot('pieces-picker')
+    if not find(r'Trip-part\d+\.zip', 3, optional=True):
+        tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
+        for d in ('Zip splitter', 'Trip'):
+            n = find(d, 6, optional=True)
+            if n: tap(n)
+    holds = [f for f in sorted(os.listdir('Trip')) if b'piece' in zipfile.ZipFile('Trip/' + f).comment]
+    for k, f in enumerate(holds): tap(seek(re.escape(f)), long=k == 0)
+    shot('pieces-chosen')
+    tap(find('(?i)select|open'))
+    for _ in range(3): scroll(up=True)
+    seek('“.* video.mp4” is whole again.*'); shot('rejoined')
+    adb('pull', '/sdcard/Download/Zip splitter/', 'all')
+    j = [f'{d}/{f}' for d, _, fs in os.walk('all') for f in fs if 'rejoined' in f]
+    assert digest(zipfile.ZipFile(j[0]))[0] == [d for d in digest(zipfile.ZipFile('Trip.zip')) if d[0].endswith('.mp4')][0]
+    print('MATCH: the rejoined file')
 
-print('5. A file that is no zip, stopping, turning, large text and dark mode')
-open('Bad.zip', 'wb').write(b'x' * 5000); adb('push', 'Bad.zip', '/sdcard/Download/Bad.zip')
-sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Bad.zip')
-sh('cmd uimode night yes'); time.sleep(2)
-seek('Choose another zip', up=True); shot('dark')
-sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Bad.zip')
-seek('This isn’t a complete zip.*'); shot('bad')
-sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
-seek(r'Backup\.zip becomes 60 zips'); tap(seek('Save all 60 zips')); tap(find('Stop'))
-find('Stopped.', 20); left = seek(r'Save the other \d+ zips|Save all 60 zips'); shot('stopped'); print('Stopped, then:', left['text'])
-sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('turned')
-sh('settings put system user_rotation 0; settings put system font_scale 1.5; cmd uimode night no'); time.sleep(3)
-for _ in range(6): scroll(up=True)
-shot('large-text'); sh('input keyevent 3'); time.sleep(3); shot('home-large-text'); sh('settings put system font_scale 1.0')
-crash = [l for l in adb('logcat', '-d').splitlines() if 'FATAL EXCEPTION' in l or 'ANR in app.zipsplitter' in l]
+
+def widget():
+    print('3. The widget')
+    tap(seek('Add the widget')); time.sleep(3); shot('pin')
+    n = find('(?i)add( automatically| to home screen)?', 15, optional=True)
+    if n: tap(n)
+    time.sleep(3); sh('input keyevent 3'); time.sleep(3); shot('home')
+    if find('Zips under.*', 5, optional=True):
+        tap(find('50|50 MB|Zips under .*change to 50 MB')); time.sleep(2)
+        find('Zips under 50 MB|50 MB'); shot('home-50')
+        tap(find('Choose a zip')); time.sleep(3); shot('widget-picker')
+        choose('Backup.zip')
+        print('The widget set 50 MB and opened the picker')
+    else:
+        print('NOT TESTED: this launcher did not place the widget by itself')
+        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); choose('Backup.zip')
+
+
+def big():
+    print('4. A 1.2 GB zip at 30 MB')
+    if not find(r'Backup\.zip.*', 5, optional=True): # the widget part didn't get this far
+        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
+    find('Choose another zip', 60); shot('backup-top')
+    tap(find('30 MB|30')); time.sleep(1)
+    seek(r'Backup\.zip becomes \d+ zips'); t = time.time()
+    tap(seek(r'Save all \d+ zips')); time.sleep(4); shot('saving')
+    find(r'Saved in Download/Zip splitter/Backup', 400); print(f'Saved in about {time.time() - t:.0f} s')
+    print(sh('dumpsys meminfo app.zipsplitter | grep -E "TOTAL PSS|TOTAL "', check=False).strip()[:120])
+    compare('Backup.zip', pull('Backup'), 30_000_000)
+
+
+def trouble():
+    print('5. A file that is no zip, stopping, turning, large text and dark mode')
+    open('Bad.zip', 'wb').write(b'x' * 5000); adb('push', 'Bad.zip', '/sdcard/Download/Bad.zip')
+    sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Bad.zip')
+    sh('cmd uimode night yes'); time.sleep(2)
+    seek('Choose another zip', up=True); shot('dark')
+    sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Bad.zip')
+    seek('This isn’t a complete zip.*'); shot('bad')
+    sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
+    seek(r'Backup\.zip becomes \d+ zips'); tap(seek(r'Save all \d+ zips')); tap(find('Stop'))
+    find('Stopped.', 20); left = seek(r'Save the other \d+ zips|Save all \d+ zips'); shot('stopped'); print('Stopped, then:', left['text'])
+    sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('turned')
+    sh('settings put system user_rotation 0; settings put system font_scale 1.5; cmd uimode night no'); time.sleep(3)
+    for _ in range(6): scroll(up=True)
+    shot('large-text'); sh('input keyevent 3'); time.sleep(3); shot('home-large-text'); sh('settings put system font_scale 1.0')
+
+
+failed = []
+for part in (split, rejoin, widget, big, trouble):
+    try: part()
+    except (SystemExit, Exception) as e:
+        failed.append(part.__name__); print(f'FAILED in {part.__name__}: {type(e).__name__} {e}')
+        shot('FAILED-' + part.__name__)
+        for _ in range(6): sh('input keyevent 4')
+        sh('am start -W -n app.zipsplitter/.MainActivity'); time.sleep(2)
+        for _ in range(6): scroll(up=True)
+    sys.stdout.flush()
+crash = [l for l in adb('logcat', '-d').splitlines() if re.search(r'Process: app\.zipsplitter|ANR in app\.zipsplitter', l)]
 assert not crash, crash
-print('All done, with no crash')
+print('No crash')
+sys.exit(f'Failed: {failed}' if failed else 0)

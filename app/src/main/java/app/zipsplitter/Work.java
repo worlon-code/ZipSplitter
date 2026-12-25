@@ -11,6 +11,7 @@ import android.util.Log;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -38,6 +39,9 @@ final class Work {
     Runnable watcher;            // told of each change
     String base = "", title;     // of the zip that is open
     Zip.Archive zip;
+    BitSet out = new BitSet();   // the files that stay behind, by their place in the zip
+    Tree tree;                   // the ticks while the person chooses files
+    Tree.Node at;                // the folder that is open there
     List<Zip.Part> parts = new ArrayList<>();
     List<Uri> saved = new ArrayList<>();
     String folder;               // where the parts went, once all are saved
@@ -126,7 +130,7 @@ final class Work {
 
     void open(final Uri uri) {
         if (busy) return;
-        zip = null; joined = null;
+        zip = null; joined = null; tree = null; out = new BitSet();
         forget();
         new Task() {
             String name;
@@ -148,6 +152,28 @@ final class Work {
 
     private void forget() { parts = new ArrayList<>(); saved = new ArrayList<>(); folder = null; planned++; }
 
+    private List<Zip.Entry> chosen() {
+        if (out.isEmpty()) return zip.entries;
+        List<Zip.Entry> in = new ArrayList<>();
+        for (Zip.Entry e : zip.entries) if (!out.get(e.i)) in.add(e);
+        return in;
+    }
+
+    /** Leaves some files behind, and works out the parts again if that is a change. */
+    void leaveOut(BitSet files) {
+        if (busy || zip == null || files.equals(out)) return;
+        out = files;
+        plan();
+    }
+
+    /** Some saved zips were deleted. They can be saved again. */
+    void gone(List<Uri> uris) {
+        if (busy) return;
+        boolean any = false;
+        for (int i = 0; i < saved.size(); i++) if (saved.get(i) != null && uris.contains(saved.get(i))) { saved.set(i, null); any = true; }
+        if (any) { if (java.util.Collections.frequency(saved, null) == saved.size()) folder = null; changed(); }
+    }
+
     /** Works out the parts again, after the size or a choice changed. */
     void plan() {
         if (zip == null || busy) return;
@@ -155,6 +181,7 @@ final class Work {
         final long limit = Prefs.limit(plannedFor);
         final boolean few = Prefs.few(app), whole = Prefs.whole(app);
         final Zip.Archive z = zip;
+        final List<Zip.Entry> in = chosen();
         forget();
         final int turn = planned;
         message = null; bad = false;
@@ -165,7 +192,7 @@ final class Work {
             @Override public void run() {
                 List<Zip.Part> p = new ArrayList<>();
                 String problem = null;
-                try { p = Zip.plan(z, limit, few, whole); } catch (Zip.Problem e) { problem = e.getMessage(); }
+                try { p = Zip.plan(z, in, limit, few, whole); } catch (Zip.Problem e) { problem = e.getMessage(); }
                 final List<Zip.Part> list = p;
                 final String text = problem;
                 main.post(new Runnable() {

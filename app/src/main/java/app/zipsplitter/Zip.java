@@ -302,11 +302,12 @@ public final class Zip {
      * Decides what goes where. Every zip is smaller than limit, but for a file kept whole.
      * few: make as few zips as it can, else keep the zip's own order. whole: do not cut a file that is too big.
      */
-    public static List<Part> plan(Archive zip, long limit, boolean few, boolean whole) throws Problem {
+    public static List<Part> plan(Archive zip, long limit, boolean few, boolean whole) throws Problem { return plan(zip, zip.entries, limit, few, whole); }
+    public static List<Part> plan(Archive zip, List<Entry> entries, long limit, boolean few, boolean whole) throws Problem {
         long max = limit - 1;
         final boolean far = max >= M32;
         byte[] comment = zip.comment.length < limit / 20 ? zip.comment : NONE;
-        List<Entry> todo = zip.entries;
+        List<Entry> todo = entries;
         if (few) {
             todo = new ArrayList<>(todo);
             Collections.sort(todo, new Comparator<Entry>() {

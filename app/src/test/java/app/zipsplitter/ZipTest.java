@@ -13,6 +13,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -109,6 +110,56 @@ public class ZipTest {
     @Test public void cutsABigFile() throws IOException { split(false, false, 100000); split(true, false, 60000); }
     @Test public void keepsABigFileWhole() throws IOException { split(false, true, 100000); split(true, true, 60000); }
     @Test public void needsNoCut() throws IOException { split(false, false, 400000); split(true, false, 5000000); }
+
+    private static Tree.Node named(List<Tree.Node> rows, String name) {
+        for (Tree.Node n : rows) if (n.name.equals(name)) return n;
+        throw new AssertionError(name);
+    }
+
+    @Test public void leavesFilesOut() throws IOException {
+        Zip.Source s = source(zip(files()));
+        Zip.Archive z = Zip.read(s, null);
+        Tree t = new Tree(z.entries, new BitSet());
+        assertEquals(43, t.root.files);
+        assertTrue(t.out().isEmpty() && t.start == t.root);
+        Tree.Node photos = named(t.root.rows(), "फ़ोटो");
+        t.tick(photos, false);
+        t.tick(photos.rows().get(3), true);
+        t.tick(named(t.root.rows(), "notes.txt"), false);
+        t.tick(named(t.root.rows(), "empty folder"), false);
+        assertEquals(1, photos.on);
+        assertTrue(!photos.all() && !t.none());
+        BitSet out = t.out();
+        assertEquals(41, out.cardinality());
+        assertEquals(3, new Tree(z.entries, out).root.on); // the ticks come back
+        List<Zip.Entry> in = new ArrayList<>();
+        for (Zip.Entry e : z.entries) if (!out.get(e.i)) in.add(e);
+        Map<String, byte[]> got = new LinkedHashMap<>();
+        for (Zip.Part p : Zip.plan(z, in, 300000, true, true)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            Zip.write(s, p, o, null);
+            Zip.check(source(o.toByteArray()), p);
+            got.putAll(unzip(o.toByteArray()));
+        }
+        assertEquals(new java.util.HashSet<>(Arrays.asList("empty.txt", "फ़ोटो/तस्वीर 3.jpg", "ఫోటోలు/big.mp4")), got.keySet());
+        t.tick(t.root, false);
+        assertTrue(t.none());
+    }
+
+    @Test public void opensTheFolderThatHoldsAll() throws IOException {
+        Map<String, byte[]> m = new LinkedHashMap<>();
+        m.put("Trip/", new byte[0]);
+        m.put("Trip/a/1.txt", new byte[5]);
+        m.put("Trip/b\\2.txt", new byte[5]);
+        m.put("Trip/b/", new byte[0]);
+        List<Zip.Entry> all = Zip.read(source(zip(m)), null).entries;
+        Tree t = new Tree(all, new BitSet());
+        assertEquals("Trip", t.start.name);
+        assertEquals(2, t.start.folders.size());
+        t.tick(named(t.start.folders, "b"), false);
+        BitSet out = t.out();
+        assertTrue(!out.get(0) && !out.get(1) && out.get(2) && out.get(3)); // Trip stays, for the file still in it
+    }
 
     @Test public void refusesWhatIsNoWholeZip() throws IOException {
         byte[] b = zip(files());

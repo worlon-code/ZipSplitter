@@ -6,7 +6,6 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,7 +19,6 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -40,12 +38,16 @@ public final class MainActivity extends Activity implements View.OnClickListener
     static final String PICK = "app.zipsplitter.PICK";
     private static final int ZIP = 1, PIECES = 2, ALLOW = 3, ROWS = 100;
 
+    private static final int OWN = 100; // the tag of the key that adds a size
+
     private Work work;
     private Update update;
     private EditText size;
     private LinearLayout list, keys;
     private List<Zip.Part> shown; // the parts that the list shows
     private String busyDrawn; // what the screen shows of the running job, besides its progress
+    private int editing = -2; // the own size in the form: its place, -1 for a new one, -2 when the form is closed
+    private final Runnable watcher = new Runnable() { @Override public void run() { draw(); } };
     private final Runnable replan = new Runnable() { @Override public void run() { work.plan(); } };
 
     @Override protected void onCreate(Bundle old) {
@@ -56,7 +58,7 @@ public final class MainActivity extends Activity implements View.OnClickListener
         size = findViewById(R.id.size);
         list = findViewById(R.id.list);
         keys = findViewById(R.id.keys);
-        padForBars();
+        Ui.pad(findViewById(R.id.scroll), findViewById(R.id.field));
 
         size.setText(Prefs.size(this));
         size.addTextChangedListener(new TextWatcher() {
@@ -87,34 +89,76 @@ public final class MainActivity extends Activity implements View.OnClickListener
         modes.setOnCheckedChangeListener(chosen);
         bigs.setOnCheckedChangeListener(chosen);
 
-        for (int id : new int[] {R.id.choose, R.id.rejoin, R.id.stop, R.id.save, R.id.share_all, R.id.show, R.id.pin, R.id.fresh_go, R.id.update_check}) findViewById(id).setOnClickListener(this);
+        for (int id : new int[] {R.id.choose, R.id.rejoin, R.id.stop, R.id.save, R.id.share_all, R.id.show, R.id.pin, R.id.fresh_go, R.id.update_check, R.id.files, R.id.share_next, R.id.past, R.id.own_edit, R.id.own_save, R.id.own_cancel, R.id.own_remove}) findViewById(id).setOnClickListener(this);
         AppWidgetManager m = getSystemService(AppWidgetManager.class);
         if (m == null || !m.isRequestPinAppWidgetSupported()) findViewById(R.id.widget_box).setVisibility(View.GONE);
-        if (old == null) take(getIntent());
+        if (old == null) take(getIntent()); else form(old.getInt("editing", -2), false);
     }
 
     @Override public void onClick(View v) {
         int id = v.getId();
         if (v.getTag() != null && id == R.id.key) {
-            int app = v.getParent() == keys ? -1 : (Integer) v.getTag();
-            String mb = String.valueOf(app < 0 ? v.getTag() : Prefs.APP_SIZES[app]);
-            size.setText(mb);
-            if (app < 0) Prefs.size(this, mb); else Prefs.app(this, app);
-            SizeWidget.refresh(this);
-            drawKeys();
-            hideKeyboard();
+            int n = (Integer) v.getTag();
+            if (n == OWN) { form(-1, true); return; }
+            if (v.getParent() == keys) Prefs.size(this, String.valueOf(n)); else Prefs.app(this, n);
+            form(-2, false);
+            sized();
         }
-        else if (id == R.id.p_share) share(Collections.singletonList(work.saved.get((Integer) v.getTag())));
+        else if (id == R.id.p_share) Share.send(this, Collections.singletonList(work.saved.get((Integer) v.getTag())));
         else if (id == R.id.choose) pick(ZIP);
         else if (id == R.id.rejoin) pick(PIECES);
         else if (id == R.id.stop) work.stop();
         else if (id == R.id.save) save();
-        else if (id == R.id.share_all) share(work.saved);
+        else if (id == R.id.share_all) Share.send(this, work.saved);
+        else if (id == R.id.share_next) Share.one(this, work.saved);
         else if (id == R.id.show) showFolder();
+        else if (id == R.id.files) startActivity(new Intent(this, FilesActivity.class));
+        else if (id == R.id.past) startActivity(new Intent(this, PastActivity.class));
+        else if (id == R.id.own_edit) form(Prefs.app(this) - Prefs.APPS.length, true);
+        else if (id == R.id.own_cancel) form(-2, false);
+        else if (id == R.id.own_save) keepOwn();
+        else if (id == R.id.own_remove) { Prefs.drop(this, editing); form(-2, false); sized(); }
         else if (id == R.id.pin) pin();
         else if (id == R.id.update_check) update.check(false);
         else if (id == R.id.fresh_go) update();
     }
+
+    /** A key, or the form for an own size, has set another size. */
+    private void sized() {
+        size.setText(Prefs.size(this));
+        size.removeCallbacks(replan);
+        SizeWidget.refresh(this);
+        drawKeys();
+        hideKeyboard();
+        if (!Prefs.size(this).equals(work.plannedFor)) work.plan();
+    }
+
+    /** Opens the form for an own size, new or there already, or closes it. fill: with what is known, and not after a turn. */
+    private void form(int which, boolean fill) {
+        editing = which;
+        show(R.id.own_form, which != -2);
+        show(R.id.own_remove, which >= 0);
+        if (fill) {
+            String[] o = which >= 0 ? Prefs.own(this).get(which) : new String[] {"", Prefs.limit(Prefs.size(this)) > 0 ? Prefs.size(this) : ""};
+            EditText name = findViewById(R.id.own_name), mb = findViewById(R.id.own_mb);
+            name.setText(o[0]); mb.setText(o[1]);
+            name.setError(null); mb.setError(null);
+            name.requestFocus();
+        }
+        drawKeys();
+    }
+
+    private void keepOwn() {
+        EditText name = findViewById(R.id.own_name), mb = findViewById(R.id.own_mb);
+        String n = name.getText().toString().trim().replaceAll("\\s+", " "), s = mb.getText().toString().trim();
+        if (n.isEmpty()) { name.setError("Type a name, such as Work mail"); name.requestFocus(); return; }
+        if (Prefs.limit(s) == 0) { mb.setError("Type a size of 0.1 MB or more"); mb.requestFocus(); return; }
+        Prefs.own(this, editing, n, s);
+        form(-2, false);
+        sized();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("editing", editing); }
 
     /** Saves with the size on the screen: a size typed a moment ago is worked out first. */
     private void save() {
@@ -145,7 +189,8 @@ public final class MainActivity extends Activity implements View.OnClickListener
     @Override protected void onStart() {
         super.onStart();
         Saver.seen(this);
-        work.watcher = new Runnable() { @Override public void run() { draw(); } };
+        work.watcher = watcher;
+        Share.watcher = watcher;
         String now = Prefs.size(this); // the widget may have changed it
         if (!size.getText().toString().equals(now)) size.setText(now);
         if (!now.equals(work.plannedFor)) work.plan();
@@ -158,26 +203,7 @@ public final class MainActivity extends Activity implements View.OnClickListener
         update.checkQuietly();
     }
 
-    @Override protected void onStop() { super.onStop(); work.watcher = null; update.watcher = null; }
-
-    private void padForBars() {
-        final View field = findViewById(R.id.field), scroll = findViewById(R.id.scroll);
-        final int pad = field.getPaddingTop();
-        scroll.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
-            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
-            int l, t, r, b;
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets s = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                l = s.left; t = s.top; r = s.right; b = s.bottom;
-            } else {
-                l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); b = in.getSystemWindowInsetBottom();
-            }
-            field.setPadding(pad, pad + t, pad, pad);
-            v.setPadding(l, 0, r, b);
-            return in;
-            }
-        });
-    }
+    @Override protected void onStop() { super.onStop(); work.watcher = null; update.watcher = null; if (Share.watcher == watcher) Share.watcher = null; }
 
     private void hideKeyboard() {
         size.clearFocus();
@@ -243,7 +269,7 @@ public final class MainActivity extends Activity implements View.OnClickListener
         keys.removeAllViews();
         long limit = Prefs.limit(Prefs.size(this));
         for (final int mb : Prefs.SIZES) {
-            boolean on = limit == mb * 1000000L;
+            boolean on = Prefs.app(this) < 0 && limit == mb * 1000000L; // else the key with the name is the chosen one
             TextView k = (TextView) LayoutInflater.from(this).inflate(on ? R.layout.key_on : R.layout.key_off, keys, false);
             k.setText(String.valueOf(mb));
             k.setContentDescription(mb + " MB");
@@ -253,23 +279,29 @@ public final class MainActivity extends Activity implements View.OnClickListener
             k.setOnClickListener(this);
             keys.addView(k);
         }
-        for (int i = 0; i < Prefs.APPS.length; i++) {
-            LinearLayout row = findViewById(i < 2 ? R.id.names1 : R.id.names2);
-            if (i % 2 == 0) row.removeAllViews();
-            boolean on = Prefs.app(this) == i;
+        LinearLayout names = findViewById(R.id.names), row = null;
+        names.removeAllViews();
+        int all = Prefs.names(this), chosen = Prefs.app(this);
+        boolean more = all - Prefs.APPS.length < Prefs.MOST;
+        for (int i = 0; i < all + (more ? 1 : 0); i++) {
+            if (i % 2 == 0) { row = (LinearLayout) getLayoutInflater().inflate(R.layout.names_row, names, false); names.addView(row); }
+            boolean add = i == all, on = chosen == i && !add;
             TextView k = (TextView) getLayoutInflater().inflate(on ? R.layout.name_on : R.layout.name_off, row, false);
-            k.setText(Prefs.appName(i));
+            k.setText(add ? getString(R.string.own_add) : Prefs.appName(this, i));
             k.setSelected(on);
             k.setEnabled(!work.busy);
-            k.setTag(i);
+            k.setTag(add ? OWN : i);
             k.setOnClickListener(this);
             row.addView(k);
         }
+        boolean own = chosen >= Prefs.APPS.length && editing == -2;
+        show(R.id.own_edit, own);
+        if (own) text(R.id.own_edit, "Change “" + Prefs.own(this).get(chosen - Prefs.APPS.length)[0] + "”");
+        for (int id : new int[] {R.id.own_edit, R.id.own_save, R.id.own_remove}) findViewById(id).setEnabled(!work.busy);
     }
 
     private void show(int id, boolean on) { findViewById(id).setVisibility(on ? View.VISIBLE : View.GONE); }
     private void text(int id, String s) { ((TextView) findViewById(id)).setText(s); }
-    private static String many(long n, String word) { return String.format("%,d ", n) + word + (n == 1 ? "" : "s"); }
 
     private void draw() {
         boolean busy = work.busy, ready = work.zip != null && !work.parts.isEmpty();
@@ -304,15 +336,24 @@ public final class MainActivity extends Activity implements View.OnClickListener
         if (!ready) { shown = null; return; }
 
         List<Zip.Part> parts = work.parts;
-        int files = 0, big = 0;
-        for (Zip.Entry e : work.zip.entries) if (!e.folder) files++;
+        int files = 0, in = 0, big;
+        for (Zip.Entry e : work.zip.entries) if (!e.folder) { files++; if (!work.out.get(e.i)) in++; }
+        boolean some = !work.out.isEmpty(); // the person left some files out
+        long size = 0;
+        for (Zip.Part p : parts) size += p.size;
         java.util.HashSet<Zip.Entry> cut = new java.util.HashSet<>();
         for (Zip.Part p : parts) if (p.kind != Zip.Kind.ZIP) cut.add(p.list.get(0));
         big = cut.size();
         String limit = work.plannedFor + " MB";
         boolean fits = parts.size() == 1 && big == 0;
-        text(R.id.head, fits ? work.title + " fits in one zip" : work.title + " becomes " + many(parts.size(), "zip"));
-        text(R.id.sub, Work.mb(work.zip.size) + ", " + many(files, "file") + (fits ? ". It is already under " + limit + ", or close to it." : ""));
+        String what = some && in > 0 ? Ui.many(in, "file") : work.title;
+        boolean plural = some && in > 1;
+        text(R.id.head, what + (fits ? (plural ? " fit" : " fits") + " in one zip" : (plural ? " become " : " becomes ") + Ui.many(parts.size(), "zip")));
+        show(R.id.files, work.zip.entries.size() > 1);
+        findViewById(R.id.files).setEnabled(!busy);
+        findViewById(R.id.files).setAlpha(busy ? 0.45f : 1);
+        if (some) text(R.id.sub, Work.mb(size) + ". You left out " + Ui.many(files - in, "file") + " of " + work.title + ".");
+        else text(R.id.sub, Work.mb(work.zip.size) + ", " + Ui.many(files, "file") + (fits ? ". It is already under " + limit + ", or close to it." : ""));
         show(R.id.bigs, big > 0);
         text(R.id.big_text, big == 1 ? "1 file is too big on its own for a zip under " + limit + "." : big + " files are too big on their own for a zip under " + limit + ".");
 
@@ -320,18 +361,26 @@ public final class MainActivity extends Activity implements View.OnClickListener
         int left = 0;
         for (Uri u : work.saved) if (u == null) left++;
         show(R.id.save, !done && !busy);
-        text(R.id.save, left == parts.size() ? (left == 1 ? "Save the zip" : "Save all " + many(left, "zip")) : "Save the other " + many(left, "zip"));
-        text(R.id.where, done ? "Saved in " + folder() : "They go to Download/Zip splitter on your phone.");
+        text(R.id.save, left == parts.size() ? (left == 1 ? "Save the zip" : "Save all " + Ui.many(left, "zip")) : "Save the other " + Ui.many(left, "zip"));
+        text(R.id.where, done ? "Saved in " + folder() : (parts.size() == 1 ? "It goes" : "They go") + " to Download/Zip splitter on your phone.");
         show(R.id.after, done);
+        java.util.Set<String> marked = Prefs.shared(this);
+        if (done) text(R.id.share_next, Share.label(work.saved, marked));
+        show(R.id.share_all, parts.size() > 1);
+        show(R.id.one_text, parts.size() > 1);
 
         if (shown != parts) {
             list.removeAllViews();
             for (int i = 0; i < Math.min(ROWS, parts.size()); i++) list.addView(row(parts.get(i), i));
             shown = parts;
         }
-        for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).findViewById(R.id.p_share).setVisibility(work.saved.get(i) == null ? View.GONE : View.VISIBLE);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            Uri u = work.saved.get(i);
+            list.getChildAt(i).findViewById(R.id.p_share).setVisibility(u == null ? View.GONE : View.VISIBLE);
+            list.getChildAt(i).findViewById(R.id.p_shared).setVisibility(u == null || !marked.contains(Share.id(u)) ? View.GONE : View.VISIBLE);
+        }
         show(R.id.more, parts.size() > ROWS);
-        text(R.id.more, "And " + many(parts.size() - ROWS, "more zip") + ".");
+        text(R.id.more, "And " + Ui.many(parts.size() - ROWS, "more zip") + ".");
     }
 
     private View row(Zip.Part p, final int i) {
@@ -339,7 +388,7 @@ public final class MainActivity extends Activity implements View.OnClickListener
         String info = Work.mb(p.size) + ", ";
         if (p.kind == Zip.Kind.PIECE) info += "piece " + (p.i + 1) + " of " + p.n + " of “" + p.name + "”";
         else if (p.kind == Zip.Kind.WHOLE) info += "over your size, holds “" + Zip.plainName(p.list.get(0).text) + "”";
-        else info += many(p.files(), "file");
+        else info += Ui.many(p.files(), "file");
         ((TextView) v.findViewById(R.id.p_name)).setText(work.partName(i));
         ((TextView) v.findViewById(R.id.p_info)).setText(info);
         ((ProgressBar) v.findViewById(R.id.p_bar)).setProgress((int) Math.min(1000, p.size * 1000 / Math.max(1, Prefs.limit(work.plannedFor))));
@@ -351,21 +400,6 @@ public final class MainActivity extends Activity implements View.OnClickListener
     }
 
     private String folder() { return work.folder.substring(0, work.folder.length() - 1); }
-
-    private void share(List<Uri> uris) {
-        ArrayList<Uri> all = new ArrayList<>(uris);
-        if (all.isEmpty() || all.contains(null)) return;
-        Intent i = new Intent(all.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE).setType("application/zip").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        if (all.size() == 1) i.putExtra(Intent.EXTRA_STREAM, all.get(0)); else i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, all);
-        ClipData c = ClipData.newRawUri(null, all.get(0));
-        for (int k = 1; k < all.size(); k++) c.addItem(new ClipData.Item(all.get(k)));
-        i.setClipData(c);
-        try {
-            startActivity(Intent.createChooser(i, null));
-        } catch (RuntimeException e) { // too many files for one message between apps
-            Toast.makeText(this, "That is too many to share at once. Share them one by one.", Toast.LENGTH_LONG).show();
-        }
-    }
 
     private void showFolder() {
         Uri dir = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:" + folder());

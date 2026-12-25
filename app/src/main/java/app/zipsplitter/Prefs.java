@@ -3,23 +3,85 @@ package app.zipsplitter;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /** The size and the choices that the app and the widget share. */
 final class Prefs {
     static final int[] SIZES = {10, 25, 30, 50, 100};
-    /** What a free account can send in one go, from each app's own help pages (December 2026), with the size in MB. */
+    /**
+     * What a free account can send in one go, from each app's own help pages (December 2026), in MB. Gmail and Outlook
+     * take 25 MB, but a file grows by about 37% on its way into an email, so a zip that surely fits is 18 MB.
+     */
     static final String[] APPS = {"Gmail", "Outlook", "Discord", "WhatsApp"};
-    static final int[] APP_SIZES = {25, 25, 20, 2000};
+    static final int[] APP_SIZES = {18, 18, 20, 2000};
+    static final int MOST = 12;
     private Prefs() {}
 
     private static SharedPreferences of(Context c) { return c.getSharedPreferences("zip", Context.MODE_PRIVATE); }
 
     /** The size in MB as the person typed it, such as "30" or "24.5". */
-    static String size(Context c) { return of(c).getString("size", "30"); }
+    static String size(Context c) {
+        int i = app(c);
+        return i < 0 ? of(c).getString("size", "30") : i < APPS.length ? String.valueOf(APP_SIZES[i]) : own(c).get(i - APPS.length)[1];
+    }
     static void size(Context c, String s) { of(c).edit().putString("size", s).remove("app").apply(); }
-    /** The app whose limit was chosen, by its place in APPS, or -1. */
-    static int app(Context c) { return of(c).getInt("app", -1); }
-    static void app(Context c, int i) { of(c).edit().putString("size", String.valueOf(APP_SIZES[i])).putInt("app", i).apply(); }
-    static String appName(int i) { return APPS[i] + " " + (APP_SIZES[i] < 1000 ? APP_SIZES[i] + " MB" : APP_SIZES[i] / 1000 + " GB"); }
+    /** The named size that was chosen, or -1. The person's own ones are counted on from those in APPS. */
+    static int app(Context c) { int i = of(c).getInt("app", -1); return i < names(c) ? i : -1; }
+    static void app(Context c, int i) { if (i >= 0 && i < names(c)) of(c).edit().putInt("app", i).apply(); }
+    static int names(Context c) { return APPS.length + own(c).size(); }
+    static String appName(Context c, int i) {
+        if (i < APPS.length) return APPS[i] + " " + inWords(String.valueOf(APP_SIZES[i]));
+        String[] o = own(c).get(i - APPS.length);
+        return o[0] + " " + inWords(o[1]);
+    }
+    private static String inWords(String mb) {
+        long n = limit(mb);
+        if (n < 1000000000) return mb + "\u00a0MB"; // the number stays with its unit when the name takes two lines
+        return String.valueOf(n / 1e9).replaceAll("\\.0$", "") + "\u00a0GB";
+    }
+
+    /** The sizes that the person named, each as {name, size in MB}. */
+    static List<String[]> own(Context c) {
+        List<String[]> l = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(of(c).getString("own", "[]"));
+            for (int i = 0; i + 1 < a.length(); i += 2) l.add(new String[] {a.getString(i), a.getString(i + 1)});
+        } catch (JSONException e) { /* there are none */ }
+        return l;
+    }
+    /** Adds a size, or changes the one at place i, and chooses it. */
+    static void own(Context c, int i, String name, String mb) {
+        List<String[]> l = own(c);
+        String[] o = {name, mb};
+        if (i >= 0 && i < l.size()) l.set(i, o); else { i = l.size(); l.add(o); }
+        keep(c, l, APPS.length + i);
+    }
+    /** Takes one away. The size it had stays on the screen. */
+    static void drop(Context c, int i) {
+        List<String[]> l = own(c);
+        if (i < 0 || i >= l.size()) return;
+        String now = size(c);
+        int app = app(c), it = APPS.length + i;
+        l.remove(i);
+        keep(c, l, app == it ? -1 : app > it ? app - 1 : app);
+        if (app == it) size(c, now);
+    }
+    private static void keep(Context c, List<String[]> l, int app) {
+        JSONArray a = new JSONArray();
+        for (String[] o : l) a.put(o[0]).put(o[1]);
+        of(c).edit().putString("own", a.toString()).putInt("app", app).apply();
+    }
+
+    /** The saved zips that were shared, by their number in the phone's list of files. */
+    static Set<String> shared(Context c) { return new HashSet<>(of(c).getStringSet("shared", new HashSet<String>())); }
+    static void shared(Context c, Set<String> ids) { of(c).edit().putStringSet("shared", ids).apply(); }
+
     static boolean few(Context c) { return of(c).getBoolean("few", false); }
     static void few(Context c, boolean on) { of(c).edit().putBoolean("few", on).apply(); }
     static boolean whole(Context c) { return of(c).getBoolean("whole", false); }

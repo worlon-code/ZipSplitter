@@ -137,7 +137,7 @@ for f in ('Trip.zip', 'Backup.zip'):
     sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}')
 adb('install', APK)
 print('Permissions asked for:', [l.strip() for l in sh('dumpsys package app.zipsplitter').splitlines() if 'android.permission' in l] or 'none')
-sh('settings put system screen_off_timeout 1800000; svc power stayon true')
+sh('settings put global hide_error_dialogs 1; settings put system screen_off_timeout 1800000; svc power stayon true')
 
 
 def offline(): sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc wifi disable; svc data disable', check=False); time.sleep(3)

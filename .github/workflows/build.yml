@@ -75,7 +75,7 @@ jobs:
     needs: build
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || contains(github.event.head_commit.message, '[device test')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -90,28 +90,20 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          export JAVA_HOME="$JAVA_HOME_17_X64"
-          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
-          B="$ANDROID_HOME/cmdline-tools/latest/bin"
-          I="system-images;android-${{ matrix.api }};google_apis;x86_64"
-          "$B/sdkmanager" --install emulator platform-tools "$I" < /dev/null | tail -3
-          echo no | "$B/avdmanager" create avd -n phone -k "$I" -d pixel_6
-          printf 'disk.dataPartition.size=5G\nhw.keyboard=no\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          P=$!
-          for i in $(seq 200); do
-            [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0
-            kill -0 $P 2>/dev/null || break
-            sleep 2
-          done
-          tail -40 emulator.log; exit 1
+          bash test/phone.sh ${{ matrix.api }}
       - name: Use the app like a person would
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           [ "$GITHUB_REF_TYPE" = tag ] && MESSAGE= # a release needs every part
           PARTS=$(printf '%s' "$MESSAGE" | grep -oP '\[device test: \K[a-z ]+' | head -1 || true)
-          PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots old.apk $PARTS
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          code=0; python3 test/device.py zip-splitter.apk shots old.apk $PARTS || code=$?
+          [ $code = 75 ] || exit $code # 75: the test phone itself froze. A fault in the app gives another number, and gets no second try
+          echo "::warning::GitHub's test phone froze, so the whole test starts again on a new one"
+          git clean -xfdq -e '/*.apk' # nothing of the first try may be left
+          bash test/phone.sh ${{ matrix.api }}
+          python3 test/device.py zip-splitter.apk shots old.apk $PARTS
       - uses: actions/upload-artifact@v4
         if: always()
         with:

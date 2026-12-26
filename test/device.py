@@ -6,10 +6,34 @@ os.makedirs(OUT, exist_ok=True)
 shots = 0
 
 
-def adb(*a, check=True, binary=False):
-    r = subprocess.run(['adb', *a], capture_output=True, timeout=600)
+def answers():
+    try: return subprocess.run(['adb', 'shell', 'echo ok'], capture_output=True, timeout=30).stdout.strip() == b'ok'
+    except subprocess.TimeoutExpired: return False
+
+
+def frozen():
+    """GitHub's test phone now and then stops answering at all, even to an echo. The workflow then starts the test again on a new one."""
+    print("The test phone froze: it doesn't even answer an echo. This is no result about the app.")
+    for c in ('free -m', 'df -h . /tmp', 'ps -eo pid,stat,rss,etime,comm | grep -E "qemu|adb"', 'tail -15 emulator.log'): print(subprocess.run(c, shell=True, capture_output=True, text=True).stdout)
+    sys.stdout.flush(); os._exit(75)
+
+
+def adb(*a, check=True, binary=False, again=True):
+    try: r = subprocess.run(['adb', *a], capture_output=True, timeout=120 if a[0] in ('shell', 'exec-out', 'logcat') else 400)
+    except subprocess.TimeoutExpired:
+        print('No answer to', a[:3]); on = answers()
+        if not on: subprocess.run(['pkill', '-9', 'adb']); time.sleep(2); on = answers() # the connection, or the phone?
+        if not on: frozen()
+        if not again or not re.match('dumpsys|uiautomator|screencap|getprop|ls |am stack list|-d', a[1]): raise SystemExit(f'adb {a} took too long, and the phone does answer')
+        return adb(*a, check=check, binary=binary, again=False) # it only looks, so it can look again
     if check and r.returncode: raise SystemExit(f'adb {a} failed: {r.stdout[-500:]!r} {r.stderr[-500:]!r}')
     return r.stdout if binary else r.stdout.decode(errors='replace')
+
+
+def wait():
+    """Until the phone is there again."""
+    try: subprocess.run(['adb', 'wait-for-device'], timeout=90)
+    except subprocess.TimeoutExpired: frozen()
 
 
 def sh(cmd, **k): return adb('shell', cmd, **k)
@@ -138,7 +162,7 @@ def pull(name):
             try: adb('pull', f'{folder}/{f}', f'{name}/{f}'); break
             except SystemExit as e:
                 if tries == 4: raise
-                print('The emulator went away, once more:', str(e)[-90:]); subprocess.run(['adb', 'wait-for-device'], timeout=90); time.sleep(4)
+                print('The emulator went away, once more:', str(e)[-90:]); wait(); time.sleep(4)
     return name
 
 
@@ -184,6 +208,9 @@ IPHONE, PLACE = open('test/photo.heic', 'rb').read(), bytes.fromhex('00000051000
 assert PLACE in IPHONE
 SCREEN = picture(9, 'p.png', 1080, 2400)
 make('Photos.zip', photos + [('Goa/IMG_9.HEIC', IPHONE), ('Goa/Screenshot.png', SCREEN), ('Goa/broken.jpg', rnd.randbytes(400_000)), ('Goa/notes.txt', b'hello ' * 2000)])
+# A photo with a place, larger than the memory that some phones give an app. A normal one is beside it.
+GPS = b'\xff\xe1\x00\x34Exif\0\0MM\0*\0\0\0\x08\0\x01\x88\x25\0\x04\0\0\0\x01\0\0\0\x1a\0\0\0\0\0\x01\0\x01\0\x02\0\0\0\x02N\0\0\0\0\0\0\0'
+with zipfile.ZipFile('Huge.zip', 'w', zipfile.ZIP_STORED) as z: z.writestr('Huge/large.jpg', b[:2] + GPS + b[2:] + rnd.randbytes(20_000_000)); z.writestr('Huge/normal.jpg', photos[0][1])
 make('Office.zip', [(f'Office/Bills/bill {i}.pdf', rnd.randbytes(2_500_000)) for i in range(3)] + [('Office/Tools/setup.exe', rnd.randbytes(900_000)), ('Office/Tools/how to.txt', b'hello ' * 500)]
      + [(f'Office/Plans/plan {i}.pdf', rnd.randbytes(1_500_000)) for i in range(4)])
 # One zip in three parts, and one whose download stopped in the middle of a file
@@ -194,11 +221,12 @@ open('Stopped.zip', 'wb').write(open('Office.zip', 'rb').read()[:10_500_000]) # 
 for _ in range(60): # storage can come up a little after the phone does
     if 'ok' in sh('echo ok > /sdcard/Download/ready.txt && cat /sdcard/Download/ready.txt && rm /sdcard/Download/ready.txt', check=False): break
     time.sleep(2)
-for f in ('Trip.zip', 'Backup.zip', 'Photos.zip', 'Office.zip', 'Stopped.zip', 'Parts.zip.001', 'Parts.zip.002', 'Parts.zip.003'):
+for f in ('Trip.zip', 'Backup.zip', 'Photos.zip', 'Huge.zip', 'Office.zip', 'Stopped.zip', 'Parts.zip.001', 'Parts.zip.002', 'Parts.zip.003'):
     adb('push', f, '/sdcard/Download/' + f)
     sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}')
 adb('install', APK)
 print('Permissions asked for:', [l.strip() for l in sh('dumpsys package app.zipsplitter').splitlines() if 'android.permission' in l] or 'none')
+if sys.argv[4:] and sdk > 32: sh('pm grant app.zipsplitter android.permission.POST_NOTIFICATIONS') # split() answers that question, and may not run
 sh('settings put global hide_error_dialogs 1; settings put system screen_off_timeout 1800000; svc power stayon true')
 
 
@@ -474,13 +502,49 @@ def update():
     print('UPDATED from 0.9 to', version()); home(); tap(seek('Settings')); find(f'You have version {new}.'); shot('new-version')
 
 
+def low():
+    if sdk > 29: return
+    print('11. A phone with little memory')
+    adb('root'); time.sleep(3); wait()
+    sh('setprop dalvik.vm.heapgrowthlimit 16m; setprop dalvik.vm.heapsize 16m; setprop sys.boot_completed 0; stop; start'); end = time.time() + 180 # the emulator does this by itself now and then
+    while sh('getprop sys.boot_completed', check=False).strip() != '1': assert time.time() < end, 'Android did not start again'; time.sleep(3)
+    time.sleep(10); sh('input keyevent 82', check=False); home()
+    tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 1.5; input keyevent 66'); tap(find('Choose a(nother)? zip')); choose('Photos.zip')
+    if not find('Kept', 40, optional=True): tap(seek('Place in photos')); tap(find('Keep it.*'))
+    tap(find('6 photos', 40)); tap(find('Make them smaller.*')); print('Photos and a screenshot:', find('Smaller: from .* to .*', 120)['text']); shot('low-photos')
+    home(); tap(find('Choose a(nother)? zip')); choose('Huge.zip')
+    tap(find('2 photos', 40)); tap(find('Make them smaller.*')); print('A 20 MB photo and a normal one:', find(r'Smaller: from .* to 2\d.*', 120)['text']); shot('low-huge')
+    tap(seek('Place in photos')); tap(find('Remove it.*')); print(find('One of the photos is too large for this phone’s memory. The photos still show where they were taken.', 60)['text']); shot('low-place')
+    with zipfile.ZipFile('Many.zip', 'w', zipfile.ZIP_STORED) as z:
+        for i in range(8000): z.writestr(f'Many/Day {i % 9}/note {i}.txt', rnd.randbytes(500))
+    with zipfile.ZipFile('Long.zip', 'w', zipfile.ZIP_STORED) as z:
+        for i in range(200_000): z.writestr(f'{i}', b'')
+    for f in ('Many.zip', 'Long.zip'): adb('push', f, '/sdcard/Download/' + f); sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}')
+    home(); tap(find('Choose a(nother)? zip')); choose('Many.zip'); find(r'\d+ zips', 60)
+    tap(seek('Files')); find('Many.zip.*8,000 files.*', 60); shot('low-files'); tap(find('Use all 8,000 files')); save(); find('In Download/Zip splitter/Many', 120)
+    folder = pull('Many'); assert sum(len(zipfile.ZipFile(f'{folder}/{f}').namelist()) for f in os.listdir(folder)) == 8000
+    tap(seek(r'Many-part01\.zip')); print('8,000 files, and in the first zip:', find(r'[\d,]+ files, .*', 60)['text']); shot('low-inside'); sh('input keyevent 4'); time.sleep(1)
+    together(['Stopped.zip']); print('A damaged zip, opened:', find('6 files are in .*', 60)['text'][:60])
+    home(); tap(find('Choose a(nother)? zip')); choose('Long.zip'); print('200,000 files:', find('This zip’s file list is too long for this phone’s memory.', 90)['text']); shot('low-long')
+    together(['Long.zip']); find('This zip’s file list is too long for this phone’s memory.', 90)
+    for n in (15_000, 30_000, 45_000, 60_000): # somewhere here the list only just fits, and each step has to do its work or say why not
+        name, long = f'Edge{n}.zip', 'This zip’s file list is too long for this phone’s memory.'
+        with zipfile.ZipFile(name, 'w', zipfile.ZIP_STORED) as z:
+            for i in range(n): z.writestr(f'Edge/{i}', b'1')
+        adb('push', name, '/sdcard/Download/' + name); sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{name}')
+        home(); tap(find('Choose a(nother)? zip')); choose(name); said = find(r'\d+ zips|Fits in one zip|' + long, 90)['text']
+        if said != long:
+            tap(seek('Files')); time.sleep(5); home(); tap(find(re.escape(name))); save(); said += ', then: ' + find(r'In Download/Zip splitter/Edge.*|' + long, 120)['text']
+        print(f'{n:,} files:', said)
+
+
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update, low):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:
         failed.append(part.__name__); print(f'FAILED in {part.__name__}: {type(e).__name__} {e}')
-        subprocess.run(['adb', 'wait-for-device'], timeout=90)
+        wait()
         shot('FAILED-' + part.__name__)
         print('\n'.join(l[:220] for l in adb('logcat', '-d', '-t', '4000').splitlines() if 'ZipSplitter' in l and '\tat ' not in l)[-2500:])
         for _ in range(6): sh('input keyevent 4')

@@ -31,7 +31,13 @@ public final class FilesActivity extends Screen implements AdapterView.OnItemCli
         work = Work.get(this);
         if (work.zip == null || work.busy) { finish(); return; } // the phone cleared the app away meanwhile
         put(R.layout.list_screen, R.string.files_head);
-        if (old == null || work.tree == null) { work.tree = new Tree(work.zip.entries, work.out); work.at = work.tree.start; }
+        try {
+            if (old == null || work.tree == null) { work.tree = new Tree(work.zip.entries, work.out); work.at = work.tree.start; }
+        } catch (OutOfMemoryError e) {
+            toast(R.string.no_memory);
+            finish();
+            return;
+        }
         tree = work.tree;
         list = findViewById(R.id.list);
         head = getLayoutInflater().inflate(R.layout.files_head, list, false);

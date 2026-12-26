@@ -31,6 +31,7 @@ final class Tree {
     private final List<Node> folders = new ArrayList<>(); // each after the one that holds it
 
     Tree(List<Zip.Entry> entries, BitSet out) {
+        Zip.room(200L * entries.size());
         folders.add(root);
         Map<String, Node> known = new HashMap<>();
         for (Zip.Entry e : entries) {

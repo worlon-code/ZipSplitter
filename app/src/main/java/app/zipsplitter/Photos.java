@@ -61,7 +61,7 @@ final class Photos {
 
     private static boolean heic(byte[] b) { return b.length > 12 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p'; }
 
-    /** The smaller photo, always a JPEG, or null when it wouldn't be much smaller or can't be read. The photo then stays as it is. */
+    /** The smaller photo, always a JPEG, or null when it wouldn't be much smaller or can't be read. The photo then stays as it is. The phone's memory can run out on the way. */
     static byte[] smaller(byte[] photo) {
         Bitmap b = null;
         try {
@@ -92,14 +92,33 @@ final class Photos {
                 }
                 notes = sharp ? null : exif(photo);
             }
-            ByteArrayOutputStream out = new ByteArrayOutputStream(1 << 20);
-            if (!b.compress(Bitmap.CompressFormat.JPEG, sharp ? SHARP : QUALITY, out)) return null;
+            Page out = new Page();
+            if (!b.compress(Bitmap.CompressFormat.JPEG, sharp ? SHARP : QUALITY, out)) {
+                if (out.full) throw new OutOfMemoryError(); // Android only says that it didn't work
+                return null;
+            }
+            b.recycle();
+            Zip.room(2L * out.size());
             byte[] all = withExif(out.toByteArray(), notes);
             return all.length <= photo.length * 0.9 ? all : null;
-        } catch (OutOfMemoryError | IOException | RuntimeException e) { // a huge or odd photo stays as it is
+        } catch (IOException | RuntimeException e) { // an odd photo stays as it is
             return null;
         } finally {
             if (b != null) b.recycle();
+        }
+    }
+
+    /** Takes a photo, for as long as there is memory for it. */
+    private static final class Page extends ByteArrayOutputStream {
+        boolean full;
+        @Override public synchronized void write(byte[] b, int off, int len) {
+            try {
+                if (count + len > buf.length) Zip.room(2L * buf.length + len);
+                super.write(b, off, len);
+            } catch (OutOfMemoryError e) {
+                full = true;
+                throw e;
+            }
         }
     }
 
@@ -185,7 +204,7 @@ final class Photos {
                     long from = start + number(b, o + index, off), size = number(b, o + index + off, len);
                     o += index + off + len;
                     if (how == 1 && data != null) from += data[0];
-                    if (!kinds.containsKey(id) || parts > 1 || how > 1 || from < 0 || size < 14 || from + size > f.length) continue;
+                    if (!kinds.containsKey(id) || parts > 1 || how > 1 || from < 0 || size < 14 || size > f.length || from > f.length - size) continue;
                     int kind = kinds.get(id);
                     if (kind == 0) { long skip = 4 + (b.getInt((int) from) & 0xFFFFFFFFL); from += skip; size -= skip; }
                     if (size >= 14) found.add(new int[] {(int) from, (int) (from + size), kind});
@@ -240,9 +259,8 @@ final class Photos {
     private static final Pattern XMP = Pattern.compile("[\\w-]+:GPS\\w*\\s*=\\s*(\"[^\"]*\"|'[^']*')|<([\\w-]+:GPS\\w*)\\b[^>]*>.*?</\\2\\s*>", Pattern.DOTALL);
     private static final byte[] XMP_HEAD = "http://ns.adobe.com/x".getBytes(StandardCharsets.US_ASCII); // xap/1.0/ and the longer xmp/extension/
 
-    /** The same photo with no place in it, or null when it has none. Every other byte stays, so it keeps its quality and its size. */
-    static byte[] withoutPlace(byte[] photo) {
-        byte[] j = photo.clone();
+    /** Takes the place out of these bytes and gives them back, or gives null when there is none. Every other byte stays, so the photo keeps its quality and its size. */
+    static byte[] withoutPlace(byte[] j) {
         boolean any = false;
         if (heic(j)) {
             for (int[] at : items(j)) any |= at[2] == 0 ? blank(j, at[0], at[1]) : space(j, at[0], at[1]);

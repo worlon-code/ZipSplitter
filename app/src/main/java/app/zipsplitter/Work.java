@@ -103,6 +103,8 @@ final class Work {
         }
         String doneTitle() { return null; }
         String doneText() { return null; }
+        /** What to say when the phone's memory runs out. */
+        int tight() { return R.string.no_memory; }
         void start(String text) {
             busy = true; stop = false; late = false; busyText = text; share = 0;
             say(null, false);
@@ -129,7 +131,7 @@ final class Work {
                 problem = e.getMessage();
             } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 Log.w("ZipSplitter", e);
-                problem = app.getString(full(e) ? R.string.no_space : e instanceof OutOfMemoryError ? R.string.no_memory : R.string.went_wrong);
+                problem = app.getString(full(e) ? R.string.no_space : e instanceof OutOfMemoryError ? tight() : R.string.went_wrong);
             }
             final String text = problem;
             final boolean ok = problem == null && !halted, stopped = halted;
@@ -194,6 +196,7 @@ final class Work {
                     read = Zip.rescue(source, lost, this);
                     if (read == null) throw p;
                 }
+                Zip.room(400L * read.entries.size()); // a list that only just fits leaves none to work with it: better to say so now than halfway
             }
             @Override void after(boolean ok) {
                 title = name;
@@ -278,28 +281,61 @@ final class Work {
                 boolean weak = app.getSystemService(ActivityManager.class).isLowRamDevice(); // each photo takes up to 80 MB while it is worked on
                 int hands = weak ? 1 : Math.max(1, Math.min(3, Runtime.getRuntime().availableProcessors() / 2));
                 ExecutorService pool = Executors.newFixedThreadPool(hands);
-                Deque<Zip.Entry> which = new ArrayDeque<>();
+                long room = Runtime.getRuntime().maxMemory() / 4, held = 0; // bytes of the photos that are open at the same time
+                Deque<Zip.Entry> left = new ArrayDeque<>(todo), heavy = new ArrayDeque<>(), which = new ArrayDeque<>();
                 Deque<Future<byte[][]>> made = new ArrayDeque<>();
+                boolean alone = false; // at the end, the photos that ran out of memory get another try, one at a time
+                int count = 0;
                 try {
-                    for (int i = 0; i < todo.size() || !which.isEmpty(); ) {
-                        if (i < todo.size() && which.size() <= hands) {
-                            final Zip.Entry e = todo.get(i++);
-                            final byte[] b = Zip.content(source, e);
+                    while (true) {
+                        if (left.isEmpty() && which.isEmpty()) {
+                            if (alone || heavy.isEmpty()) break;
+                            alone = true;
+                            left = heavy;
+                        }
+                        if (!left.isEmpty() && (which.isEmpty() || !alone && which.size() <= hands && held + left.peek().usize <= room)) {
+                            final Zip.Entry e = left.remove();
+                            final boolean last = alone;
+                            byte[] file = null;
+                            try {
+                                file = Zip.content(source, e);
+                            } catch (OutOfMemoryError tight) {
+                                if (!last) { heavy.add(e); continue; }
+                                if (blank && Photos.tells(e)) throw tight; // never quietly leaves the place in
+                            }
+                            final byte[] b = file;
                             which.add(e);
+                            held += e.usize;
                             made.add(pool.submit(new Callable<byte[][]>() { @Override public byte[][] call() {
-                                byte[] small = b != null && smaller && Photos.can(e) ? Photos.smaller(b) : null;
+                                byte[] small = null;
+                                try {
+                                    if (b != null && smaller && Photos.can(e)) small = Photos.smaller(b);
+                                } catch (OutOfMemoryError tight) {
+                                    if (!last) throw tight; // a huge photo stays as it is
+                                }
                                 byte[] clean = b != null && blank ? Photos.withoutPlace(small == null ? b : small) : null;
                                 return new byte[][] {clean == null ? small : clean, clean, small};
                             } }));
                             continue;
                         }
                         final Zip.Entry e = which.remove();
-                        byte[][] m;
-                        try { m = made.remove().get(); } catch (ExecutionException bad) { m = new byte[3][]; } catch (InterruptedException end) { throw new Zip.Stopped(); }
+                        held -= e.usize;
+                        byte[][] m = new byte[3][];
+                        try {
+                            m = made.remove().get();
+                        } catch (ExecutionException bad) {
+                            if (bad.getCause() instanceof OutOfMemoryError) {
+                                if (alone) throw (OutOfMemoryError) bad.getCause();
+                                heavy.add(e);
+                                continue;
+                            }
+                        } catch (InterruptedException end) {
+                            throw new Zip.Stopped();
+                        }
                         final byte[] b = m[0];
                         final boolean place = m[1] != null;
                         final Zip.Entry light = b == null ? null : Zip.instead(e, store, store.add(b), b, m[2] == null ? null : names.get(e.i));
-                        final int done = i - which.size();
+                        final int done = ++count;
                         main.post(new Runnable() {
                             @Override public void run() {
                                 seen.set(e.i);
@@ -326,6 +362,7 @@ final class Work {
             }
             @Override String doneTitle() { return app.getString(smaller ? R.string.done_photos : R.string.done_places); }
             @Override String doneText() { return app.getString(R.string.done_photos_text); }
+            @Override int tight() { return R.string.no_memory_photo; }
         }.startAway(app.getString(words, Ui.count(0), all), title);
     }
 
@@ -373,8 +410,18 @@ final class Work {
             @Override public void run() {
                 List<Zip.Part> p = new ArrayList<>();
                 String problem = null;
-                try { p = how.make(z, in, apart); } catch (Zip.Problem e) { problem = Ui.why(app, e); }
-                final int groups = Plan.folders(z.entries).size();
+                int g = 0;
+                try {
+                    p = how.make(z, in, apart);
+                    g = Plan.folders(z.entries).size();
+                } catch (Zip.Problem e) {
+                    problem = Ui.why(app, e);
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    Log.w("ZipSplitter", e);
+                    p = new ArrayList<>();
+                    problem = app.getString(e instanceof OutOfMemoryError ? R.string.no_memory : R.string.went_wrong);
+                }
+                final int groups = g;
                 final List<Zip.Part> list = p;
                 final String text = problem;
                 main.post(new Runnable() {

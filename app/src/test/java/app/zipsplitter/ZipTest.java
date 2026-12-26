@@ -516,7 +516,7 @@ public class ZipTest {
     @Test public void takesThePlaceOut() {
         byte[] start = {(byte) 0xFF, (byte) 0xD8}, rest = {(byte) 0xFF, (byte) 0xDA, 0, 4, 5, 5, 5, 5, 5, 5, 5, 5, (byte) 0xFF, (byte) 0xD9};
         for (java.nio.ByteOrder order : new java.nio.ByteOrder[] {java.nio.ByteOrder.LITTLE_ENDIAN, java.nio.ByteOrder.BIG_ENDIAN}) {
-            byte[] photo = join(start, notes(order), rest), clean = Photos.withoutPlace(photo);
+            byte[] photo = join(start, notes(order), rest), clean = Photos.withoutPlace(photo.clone());
             assertEquals(photo.length, clean.length);
             java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(clean, 12, 120).slice().order(order);
             assertEquals(2, b.getShort(8));
@@ -535,7 +535,7 @@ public class ZipTest {
         byte[] start = {(byte) 0xFF, (byte) 0xD8}, rest = {(byte) 0xFF, (byte) 0xDA, 0, 4, 5, 5, 5, 5, (byte) 0xFF, (byte) 0xD9};
         byte[] xmp = "http://ns.adobe.com/xap/1.0/\0<x a:Make=\"Cam\" exif:GPSLatitude=\"16,10N\"><exif:GPSLongitude>81,8E</exif:GPSLongitude></x>".getBytes();
         byte[] head = {(byte) 0xFF, (byte) 0xE1, 0, (byte) (xmp.length + 2)}, box = {0, 0, 0, 30, (byte) 0xA9, 'x', 'y', 'z', 0, 18, 0x15, (byte) 0xC7};
-        byte[] photo = join(start, head, xmp, rest, box, "+16.1700+081.1300/".getBytes(), new byte[] {1, 2, 3}), clean = Photos.withoutPlace(photo);
+        byte[] photo = join(start, head, xmp, rest, box, "+16.1700+081.1300/".getBytes(), new byte[] {1, 2, 3}), clean = Photos.withoutPlace(photo.clone());
         String text = new String(clean, java.nio.charset.StandardCharsets.ISO_8859_1);
         assertEquals(photo.length, clean.length);
         assertTrue(text, text.contains("a:Make=\"Cam\"") && !text.contains("16") && !text.contains("81") && text.contains("free"));
@@ -567,12 +567,61 @@ public class ZipTest {
             assertEquals(tiff.length + 10, n.length);
             byte[] jpeg = Photos.withExif(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9}, n);
             assertArrayEquals(n, Photos.exif(jpeg));
-            byte[] clean = Photos.withoutPlace(photo);
+            byte[] clean = Photos.withoutPlace(photo.clone());
             assertEquals(photo.length, clean.length);
             assertEquals(null, Photos.withoutPlace(clean));
             assertTrue(Photos.withoutPlace(jpeg) != null);
         }
         assertEquals(null, Photos.notes(random(3, 4000)));
+    }
+
+    /** Changes a few bytes, or leaves the end out. */
+    private static byte[] spoil(byte[] b, Random r) {
+        b = b.clone();
+        for (int k = r.nextInt(8); k >= 0; k--) b[r.nextInt(3) > 0 ? r.nextInt(b.length) : b.length - 1 - r.nextInt(Math.min(b.length, 3000))] = (byte) (r.nextBoolean() ? r.nextInt(256) : r.nextInt(3) - 1);
+        return r.nextInt(5) == 0 ? Arrays.copyOf(b, r.nextInt(b.length) + 1) : b;
+    }
+
+    /** Nothing that a broken photo holds may stop the search for its place halfway. */
+    @Test public void copesWithBrokenPhotos() {
+        Random r = new Random(5);
+        List<byte[]> good = new ArrayList<>();
+        for (java.nio.ByteOrder order : new java.nio.ByteOrder[] {java.nio.ByteOrder.LITTLE_ENDIAN, java.nio.ByteOrder.BIG_ENDIAN}) {
+            byte[] all = notes(order);
+            good.add(heic(Arrays.copyOfRange(all, 10, all.length)));
+            good.add(Photos.withExif(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9, 0, 0, 0, 0, 0, 0, 0, 0}, all));
+        }
+        for (int i = 0; i < 400000; i++) {
+            byte[] b = spoil(good.get(i % good.size()), r);
+            Photos.notes(b);
+            Photos.exif(b);
+            Photos.withoutPlace(b);
+        }
+    }
+
+    /** A broken zip gives its good files or a reason, and what is made of it is as large as planned. */
+    @Test public void copesWithBrokenZips() throws IOException {
+        Random r = new Random(6);
+        byte[][] good = {folders(), zip(many()), zip(files())};
+        for (int i = 0; i < 1500; i++) {
+            Zip.Source f = source(spoil(good[i % 3], r));
+            Zip.Archive z = null;
+            try {
+                try { z = Zip.read(f, null); } catch (Zip.Problem p) { z = Zip.rescue(f, new ArrayList<String>(), null); }
+                if (z != null && !z.entries.isEmpty()) {
+                    Plan how = new Plan();
+                    how.fill = i % 4; how.into = i % 5 == 0 ? 6 : 0; how.limit = 5000 + r.nextInt(200000);
+                    List<Zip.Part> parts = how.make(z, z.entries, new ArrayList<Zip.Entry>());
+                    Zip.Part p = parts.get(r.nextInt(parts.size()));
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    Zip.write(f, p, out, null);
+                    assertEquals(p.size, out.size());
+                    new Tree(z.entries, new java.util.BitSet()).out();
+                }
+                Merge m = Merge.of(Collections.singletonList(f), Collections.singletonList("a.zip"), null);
+                for (Merge.Item it : m.items) try { Zip.unpack(it.from, it.entry, new ByteArrayOutputStream(), null); } catch (Zip.Problem damaged) { /* it says so */ }
+            } catch (Zip.Problem reason) { /* the person gets to read it */ }
+        }
     }
 
     @Test public void givesNewNames() throws IOException {

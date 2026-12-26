@@ -248,6 +248,7 @@
     <!-- What went wrong -->
     <string name="no_space">మీ ఫోన్‌లో స్థలం అయిపోయింది. కొంత ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="no_memory">ఈ జిప్‌లోని ఫైళ్ల జాబితా ఈ ఫోన్ మెమరీకి చాలా పెద్దది.</string>
+    <string name="no_memory_photo">ఫోటోల్లో ఒకటి ఈ ఫోన్ మెమరీకి చాలా పెద్దది.</string>
     <string name="went_wrong">ఫైల్‌తో ఏదో సమస్య వచ్చింది. మళ్లీ ప్రయత్నించండి.</string>
     <string name="six_hours">Android 6 గంటల తర్వాత పనిని ఆపేస్తుంది. కొనసాగించడానికి మళ్లీ మొదలుపెట్టండి.</string>
     <string name="empty_zip">ఈ జిప్ ఖాళీగా ఉంది, విడగొట్టడానికి ఏమీ లేదు.</string>

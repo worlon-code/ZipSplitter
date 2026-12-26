@@ -182,7 +182,9 @@ final class Merge {
     }
 
     private void add(Zip.Source from, Zip.Archive z) {
+        int n = 0;
         for (Zip.Entry e : z.entries) {
+            if (n++ % 512 == 0) Zip.room(0);
             if (e.folder) continue;
             if (!Zip.opens(e)) { locked.add(e); continue; }
             StringBuilder folder = new StringBuilder();

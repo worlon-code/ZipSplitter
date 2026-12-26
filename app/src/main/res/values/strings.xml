@@ -254,6 +254,7 @@
     <!-- What went wrong -->
     <string name="no_space">Your phone ran out of space. Free some up and try again.</string>
     <string name="no_memory">This zip’s file list is too long for this phone’s memory.</string>
+    <string name="no_memory_photo">One of the photos is too large for this phone’s memory.</string>
     <string name="went_wrong">Something went wrong with the file. Try again.</string>
     <string name="six_hours">Android ends a job after 6 hours. Start it again to go on.</string>
     <string name="empty_zip">This zip is empty, so there is nothing to split.</string>

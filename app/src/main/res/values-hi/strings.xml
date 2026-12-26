@@ -248,6 +248,7 @@
     <!-- What went wrong -->
     <string name="no_space">आपके फ़ोन में जगह खत्म हो गई। कुछ जगह खाली करें और फिर कोशिश करें।</string>
     <string name="no_memory">इस ज़िप की फ़ाइल सूची इस फ़ोन की मेमोरी के लिए बहुत लंबी है।</string>
+    <string name="no_memory_photo">इनमें से एक फ़ोटो इस फ़ोन की मेमोरी के लिए बहुत बड़ी है।</string>
     <string name="went_wrong">फ़ाइल में कुछ गड़बड़ी हुई। फिर कोशिश करें।</string>
     <string name="six_hours">Android 6 घंटे बाद काम रोक देता है। आगे बढ़ने के लिए फिर से शुरू करें।</string>
     <string name="empty_zip">यह ज़िप खाली है, इसलिए बाँटने के लिए कुछ नहीं है।</string>

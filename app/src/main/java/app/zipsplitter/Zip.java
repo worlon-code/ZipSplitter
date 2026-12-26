@@ -131,6 +131,18 @@ public final class Zip {
         }
     }
 
+    /**
+     * Stops in time when this many more bytes would leave too little memory. The screen needs some of it as well,
+     * and an app whose screen finds none is closed by the phone.
+     */
+    static void room(long bytes) {
+        Runtime r = Runtime.getRuntime();
+        long need = bytes + Math.min(r.maxMemory() / 8, 8000000);
+        if (r.maxMemory() - r.totalMemory() + r.freeMemory() >= need) return;
+        r.gc(); // so that only what is in use counts
+        if (r.maxMemory() - r.totalMemory() + r.freeMemory() < need) throw new OutOfMemoryError("Too little is left");
+    }
+
     private static byte[] bytes(Source f, long from, long to) throws IOException {
         long size = f.size();
         from = Math.max(0, Math.min(from, size));
@@ -212,10 +224,11 @@ public final class Zip {
         if (dirAt < 0) throw new Problem(sawEnd ? Why.LIST_BAD : Why.INCOMPLETE);
 
         // The file list is read in windows, so a long one never sits in memory whole.
-        long o = dirAt, dirEnd = dirAt + dirLen, winAt = dirAt;
+        long o = dirAt, dirEnd = dirAt + dirLen, winAt = dirAt, look = dirAt;
         byte[] win = NONE;
         ByteBuffer v = le(win);
         while (o + 46 <= dirEnd) {
+            if (o >= look) { room(CHUNK); look = o + 65536; }
             if (o + 46 > winAt + win.length) { win = bytes(file, o, Math.min(dirEnd, o + CHUNK)); v = le(win); winAt = o; }
             int w = (int) (o - winAt);
             if (win.length - w < 46 || v.getInt(w) != 0x02014b50) break;
@@ -252,6 +265,7 @@ public final class Zip {
         if (found != dirCount && found % 65536 != dirCount) throw new Problem(Why.LIST_BAD);
 
         // Read each file's own header, many in one go where files are small.
+        room(CHUNK + 8L * found);
         List<Entry> order = new ArrayList<>(zip.entries);
         Collections.sort(order, new Comparator<Entry>() {
             @Override public int compare(Entry a, Entry b) { return Long.compare(a.at, b.at); }
@@ -259,6 +273,7 @@ public final class Zip {
         byte[] near = NONE;
         long nearAt = 0;
         for (int k = 0; k < found; k++) {
+            if (k % 512 == 0) room(CHUNK);
             Entry e = order.get(k);
             if (e.at < 0 || e.at + 30 > size) throw damaged(e);
             if (e.at < nearAt || e.at + 30 > nearAt + near.length) {
@@ -311,6 +326,7 @@ public final class Zip {
         OutputStream nowhere = new OutputStream() { @Override public void write(int b) {} @Override public void write(byte[] b, int off, int len) {} };
         byte[] win = NONE;
         long winAt = 0, o = 0;
+        int heads = 0;
         while (o + 30 <= size) {
             int w = (int) (o - winAt);
             if (w + 4 > win.length) {
@@ -319,6 +335,7 @@ public final class Zip {
                 if (progress != null) progress.at((double) o / size);
             }
             if (win[w] != 'P' || win[w + 1] != 'K' || !(win[w + 2] == 3 && win[w + 3] == 4 || win[w + 2] == 1 && win[w + 3] == 2)) { o++; continue; }
+            if (heads++ % 512 == 0) room(CHUNK);
             boolean list = win[w + 2] == 1;
             final Entry e = list ? line(file, o) : head(file, o);
             if (e == null) { o += 4; continue; }
@@ -506,6 +523,7 @@ public final class Zip {
      */
     public static List<Part> plan(Archive zip, long limit, boolean few, boolean whole) throws Problem { return plan(zip, zip.entries, limit, few, whole); }
     public static List<Part> plan(Archive zip, List<Entry> entries, long limit, boolean few, boolean whole) throws Problem {
+        room(200L * entries.size());
         List<List<Entry>> each = new ArrayList<>(entries.size());
         for (Entry e : entries) each.add(Collections.singletonList(e));
         return planTogether(zip, each, limit, few, whole);
@@ -633,6 +651,7 @@ public final class Zip {
         List<Seg> out = new ArrayList<>();
         long at = 0;
         int count = list.size();
+        room(300L * count);
         long[] starts = new long[count];
         for (int k = 0; k < count; k++) {
             Entry e = list.get(k);
@@ -741,15 +760,25 @@ public final class Zip {
     /** The unpacked bytes of a file in the zip, or null when this can't unpack it or it is damaged. */
     static byte[] content(Source f, Entry e) throws IOException {
         if (e.locked || e.usize > 1 << 28 || e.csize > 1 << 28 || e.method != 0 && e.method != 8) return null;
-        byte[] in = bytes(f, e.data, e.data + e.csize), b = in;
-        if (e.method == 8) {
+        room(e.usize);
+        byte[] b = new byte[(int) e.usize];
+        if (e.method == 0) {
+            if (e.csize != e.usize || fill(f, e.data, b, b.length) < b.length) return null;
+        } else {
             Inflater z = new Inflater(true);
-            b = new byte[(int) e.usize];
+            byte[] in = new byte[1 << 16];
+            long at = e.data, end = Math.min(e.data + e.csize, f.size());
             try {
-                z.setInput(in);
-                int n = 0;
-                for (int k; n < b.length && (k = z.inflate(b, n, b.length - n)) > 0; ) n += k;
-                if (n < b.length) return null;
+                for (int n = 0; n < b.length; ) {
+                    int k = z.inflate(b, n, b.length - n);
+                    n += k;
+                    if (k > 0) continue;
+                    if (!z.needsInput() || at >= end) return null;
+                    int got = fill(f, at, in, (int) Math.min(in.length, end - at));
+                    if (got <= 0) return null;
+                    at += got;
+                    z.setInput(in, 0, got);
+                }
             } catch (DataFormatException bad) {
                 return null;
             } finally {
@@ -758,7 +787,7 @@ public final class Zip {
         }
         CRC32 c = new CRC32();
         c.update(b, 0, b.length);
-        return b.length == e.usize && (int) c.getValue() == e.crc ? b : null;
+        return (int) c.getValue() == e.crc ? b : null;
     }
 
     /** The same file with other bytes, which are at a place in another source. Its date and place in the zip stay, and its name if there is no new one. */

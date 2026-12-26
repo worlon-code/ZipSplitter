@@ -73,6 +73,8 @@ public final class InsideActivity extends Screen {
                     why = Ui.why(InsideActivity.this, p);
                 } catch (IOException | RuntimeException e) {
                     why = getString(R.string.why_cant_open);
+                } catch (OutOfMemoryError e) {
+                    why = getString(R.string.no_memory);
                 }
                 final Zip.Archive got = z;
                 final String said = why;

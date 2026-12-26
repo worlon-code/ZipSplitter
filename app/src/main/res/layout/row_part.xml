@@ -3,6 +3,7 @@
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/p_name" style="@style/Text" android:textStyle="bold" android:singleLine="true" android:ellipsize="middle" />
             <TextView android:id="@+id/p_info" style="@style/Text.Soft" />
+            <TextView android:id="@+id/p_shared" style="@style/Text" android:textSize="14sp" android:textStyle="bold" android:text="@string/shared" android:visibility="gone" />
         </LinearLayout>
         <Button android:id="@+id/p_share" style="@style/Btn" android:layout_width="wrap_content" android:minHeight="48dp" android:layout_marginStart="12dp" android:text="@string/share" android:visibility="gone" />
     </LinearLayout>

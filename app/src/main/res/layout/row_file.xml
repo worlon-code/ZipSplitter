@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp" android:gravity="center_vertical" android:paddingTop="6dp" android:paddingBottom="6dp" android:descendantFocusability="blocksDescendants">
+    <CheckBox android:id="@+id/f_box" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="48dp" android:layout_marginStart="10dp" android:buttonTint="@color/ink" android:focusable="false" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="@dimen/row" android:orientation="vertical">
+        <TextView android:id="@+id/f_name" style="@style/Text" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+        <TextView android:id="@+id/f_info" style="@style/Text.Soft" />
+    </LinearLayout>
+    <ImageView android:id="@+id/f_open" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:src="@drawable/ic_open" android:importantForAccessibility="no" />
+    <View android:layout_width="@dimen/side" android:layout_height="1dp" />
+</LinearLayout>

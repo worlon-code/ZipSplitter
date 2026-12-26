@@ -1,1 +1,1 @@
-<resources><bool name="light">true</bool><dimen name="widget_radius">20dp</dimen></resources>
+<resources><bool name="light">true</bool><dimen name="side">20dp</dimen><dimen name="past_in">14dp</dimen><dimen name="row">6dp</dimen><dimen name="widget_radius">20dp</dimen></resources>

@@ -57,10 +57,13 @@ def scroll(up=False): sh('input swipe 500 %d 500 %d 400' % ((700, 1700) if up el
 
 
 def seek(what, up=False):
+    """Scroll until it shows, whole and clear of the phone's own buttons at the bottom."""
+    last = None
     for _ in range(14):
         n = find(what, 1, optional=True)
-        if n and n['box'][3] - n['box'][1] > 40: return n
-        scroll(up)
+        if n and n['box'][3] - n['box'][1] > 40 and (n['box'][3] < tall - 170 or n['box'] == last): return n
+        last = n and n['box']
+        scroll(up and not n)
     return find(what, 1)
 
 
@@ -124,6 +127,7 @@ def choose(name):
 
 
 sdk = int(sh('getprop ro.build.version.sdk'))
+tall = int(re.findall(r'\d+x(\d+)', sh('wm size'))[-1])
 rnd = random.Random(7)
 make('Trip.zip', [('Trip/', b''), ('Trip/empty.txt', b'')] + [(f'Trip/फ़ोटो {i}.jpg', rnd.randbytes(rnd.randint(50_000, 400_000))) for i in range(50)]
      + [('Trip/తిరుపతి video.mp4', rnd.randbytes(8_000_000)), ('Trip/notes.txt', b'hello ' * 90_000)])
@@ -145,7 +149,7 @@ def offline(): sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc
 
 def save():
     """Press Save, and allow notifications the first time Android asks."""
-    tap(seek(r'Save (all|the other) \d+ zips'))
+    tap(seek(r'Save (the zip|(all|the other) \d+ zips)'))
     if sdk >= 33 and 'POST_NOTIFICATIONS: granted=true' not in sh('dumpsys package app.zipsplitter'):
         n = find('Allow', 6, optional=True)
         if n: shot('may-notify'); tap(n)
@@ -166,8 +170,8 @@ def split():
     save()
     find(r'Saved in Download/Zip splitter/Trip', 60); shot('saved')
     compare('Trip.zip', pull('Trip'), 3_000_000)
-    tap(find('Share all')); time.sleep(3); shot('share'); back()
-    tap(find('Show the folder')); time.sleep(3); shot('folder'); back()
+    tap(seek('Share all')); time.sleep(3); shot('share'); back()
+    tap(seek('Show the folder')); time.sleep(3); shot('folder'); back()
     scroll(); shot('list')
 
 
@@ -191,8 +195,38 @@ def rejoin():
     print('MATCH: the rejoined file')
 
 
+def names():
+    print('3. A size of their own, choosing files, sharing one by one and past splits')
+    seek('Add your own', up=True); tap(find('Add your own'))
+    tap(find(r'.*:id/own_name', by='resource-id')); sh('input text Work'); tap(find(r'.*:id/own_mb', by='resource-id')); sh('input text 10'); shot('own-size')
+    sh('input keyevent 66'); time.sleep(1); n = find('Work.10.MB'); assert n['selected'] == 'true'; shot('own-size-chosen')
+    tap(seek('Choose which files')); find('Choose files'); shot('files'); tap(find('Tick none')); assert find('Tick a file')['enabled'] == 'false'
+    want = ['फ़ोटो 3.jpg', 'notes.txt']
+    for f in want: tap(seek(re.escape(f)))
+    shot('files-ticked'); tap(find('Use 2 of 53 files')); seek('2 files fit in one zip'); shot('files-chosen')
+    save(); seek(r'Saved in Download/Zip splitter/Trip \(2\)'); pull('Trip (2)')
+    got = [d for f in os.listdir('Trip (2)') for d in digest(zipfile.ZipFile('Trip (2)/' + f)) if not d[0].endswith('/')]
+    assert sorted(got) == sorted(d for d in digest(zipfile.ZipFile('Trip.zip')) if d[0][5:] in want), got
+    print('MATCH: only the 2 ticked files are in the zip')
+    tap(seek('See past splits')); find('They take up .* MB.'); shot('past')
+    tap(find('Trip')); n = find(r'Share zip 1 of \d+'); shot('past-open'); tap(n); time.sleep(3); shot('share-one')
+    apps = [n for n in nodes() if n.get('text') and n.get('package') != 'app.zipsplitter']
+    print('To share with:', [n['text'] for n in apps]); assert not any(n['text'] == 'Split this zip' for n in apps), 'it offers itself'
+    tap(next(n for n in apps if re.fullmatch(r'Bluetooth|Messages|Messaging|Gmail|Drive|Save to Drive|Quick Share|Nearby Share|Chrome|Print', n['text']))); time.sleep(3); shot('app-picked')
+    if not find(r'Share zip 2 of \d+', 3, optional=True): back()
+    find(r'Share zip 2 of \d+'); find('Shared'); shot('one-shared'); print('The first zip is marked as shared, and the button goes on to the second')
+    tap(find(r'Share zip 2 of \d+')); time.sleep(6); shot('share-second'); print('The second time:', [n['text'] for n in nodes() if n.get('text')][:4]); back(); find(r'Share zip 2 of \d+')
+    sh('input keyevent 4'); find(r'Open Trip, .* 1 shared')
+    tap(find(re.escape('Trip (2)'))); tap(find('Delete')); find('Delete this zip\\?'); shot('delete'); tap(find('(?i)delete')); find('They take up .* MB.'); time.sleep(1)
+    left = sh('ls "/sdcard/Download/Zip splitter"').split('\n'); assert 'Trip' in left, left
+    if sdk == 29: assert not sh('ls "/sdcard/Download/Zip splitter/Trip (2)"').strip(); print('Android 10 keeps the empty folder') # an app can't delete a folder there
+    else: assert 'Trip (2)' not in left, left
+    assert not find('Open Trip .2.,.*', 2, optional=True); shot('deleted'); print('Deleted from the phone:', left)
+    sh('input keyevent 4'); find('Save the zip'); shot('after-delete')
+
+
 def widget():
-    print('3. The widget')
+    print('4. The widget')
     tap(seek('Add the widget')); time.sleep(3); shot('pin')
     print('Asked to place it:', [n['text'] for n in nodes() if n.get('text')])
     n = find('(?i)add automatically|add', 6, optional=True) or find('(?i)add to home screen', 6, optional=True)
@@ -211,12 +245,13 @@ def widget():
 
 
 def big():
-    print('4. A 1.2 GB zip at 30 MB')
+    print('5. A 1.2 GB zip at 30 MB')
     if not find(r'Backup\.zip.*', 5, optional=True): # the widget part didn't get this far
         sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.MainActivity'); time.sleep(2); choose('Backup.zip')
-    find('Choose another zip', 60); shot('backup-top')
+    find(r'Backup\.zip becomes \d+ zips', 60); shot('backup-top')
     for _ in range(6): scroll(up=True)
-    tap(find('Gmail 25 MB')); time.sleep(1); shot('gmail'); seek(r'Backup\.zip becomes \d+ zips')
+    find('Choose another zip')
+    tap(find('Gmail.18.MB')); time.sleep(1); shot('gmail'); seek(r'Backup\.zip becomes \d+ zips')
     for _ in range(6): scroll(up=True)
     tap(find('30')); time.sleep(1)
     seek(r'Backup\.zip becomes \d+ zips'); t = time.time()
@@ -246,7 +281,7 @@ def big():
 
 
 def trouble():
-    print('5. A file that is no zip, stopping, turning, large text and dark mode')
+    print('6. A file that is no zip, stopping, turning, large text and dark mode')
     open('Bad.zip', 'wb').write(b'x' * 5000); adb('push', 'Bad.zip', '/sdcard/Download/Bad.zip')
     sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Bad.zip')
     sh('cmd uimode night yes'); time.sleep(2)
@@ -263,7 +298,7 @@ def trouble():
 
 
 def update():
-    print('6. An update from version 0.9, offered by a release')
+    print('7. An update from version 0.9, offered by a release')
     import functools, http.server, json, threading
     new = re.search(r"versionName '(.*)'", open('app/build.gradle').read())[1]
     data = open(APK, 'rb').read()
@@ -297,7 +332,7 @@ def update():
 
 
 failed = []
-for part in (split, rejoin, widget, big, trouble, update):
+for part in (split, rejoin, names, widget, big, trouble, update):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

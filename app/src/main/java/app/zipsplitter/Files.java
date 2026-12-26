@@ -13,6 +13,7 @@ import android.provider.OpenableColumns;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
+import android.util.Log;
 
 import java.io.BufferedOutputStream;
 import java.io.Closeable;
@@ -25,6 +26,12 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Reading a picked file from any place in it, and saving new ones to Downloads. */
 final class Files {
@@ -108,6 +115,73 @@ final class Files {
                 if (q == null || q.getCount() == 0) return path;
             }
         }
+    }
+
+    /** The zips of one earlier split, or one file that was rejoined. */
+    static final class Split {
+        String key, title, path;
+        long size, at;
+        final List<Uri> uris = new ArrayList<>();
+        final List<String> names = new ArrayList<>();
+        final List<Long> sizes = new ArrayList<>();
+    }
+
+    /** What this app saved and is still there, the newest first. It needs no permission for its own files. */
+    static List<Split> past(Context c) {
+        Map<String, Split> all = new HashMap<>();
+        List<Split> l = new ArrayList<>();
+        Uri home = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        Set<String> there = new HashSet<>();
+        try (Cursor q = c.getContentResolver().query(home, new String[] {MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE, MediaStore.Downloads.DATE_ADDED, MediaStore.Downloads.RELATIVE_PATH},
+                MediaStore.Downloads.RELATIVE_PATH + " LIKE ? AND " + MediaStore.Downloads.IS_PENDING + "=0", new String[] {HOME + "%"}, MediaStore.Downloads.DISPLAY_NAME)) {
+            if (q == null) return l;
+            while (q.moveToNext()) {
+                String path = q.getString(4), name = q.getString(1);
+                if (path == null || name == null) continue;
+                boolean alone = path.length() <= HOME.length();
+                String key = alone ? path + name : path;
+                Split s = all.get(key);
+                if (s == null) {
+                    s = new Split();
+                    s.key = key; s.path = path; s.title = alone ? name : path.substring(HOME.length(), path.length() - 1);
+                    all.put(key, s);
+                    l.add(s);
+                }
+                there.add(q.getString(0));
+                s.uris.add(Uri.withAppendedPath(home, q.getString(0)));
+                s.names.add(name);
+                s.sizes.add(q.getLong(2));
+                s.size += q.getLong(2);
+                s.at = Math.max(s.at, q.getLong(3) * 1000);
+            }
+        } catch (RuntimeException e) {
+            Log.w("ZipSplitter", e);
+            return l;
+        }
+        Set<String> marked = Prefs.shared(c);
+        if (marked.retainAll(there)) Prefs.shared(c, marked); // some were deleted in another app
+        java.util.Collections.sort(l, new java.util.Comparator<Split>() {
+            @Override public int compare(Split a, Split b) { return Long.compare(b.at, a.at); }
+        });
+        return l;
+    }
+
+    /** Deletes the zips of a split for good, and its folder once that is empty. Gives those that are gone. */
+    static List<Uri> delete(Context c, Split s) {
+        List<Uri> gone = new ArrayList<>();
+        for (Uri u : s.uris) {
+            try {
+                c.getContentResolver().delete(u, null, null);
+                gone.add(u);
+            } catch (RuntimeException e) { // the phone doesn't let this app delete it
+                Log.w("ZipSplitter", e);
+            }
+        }
+        if (gone.size() == s.uris.size() && s.path.length() > HOME.length()) {
+            @SuppressWarnings("deprecation") File dir = new File(Environment.getExternalStorageDirectory(), s.path);
+            if (!dir.delete()) Log.i("ZipSplitter", "The empty folder stays"); // Android 10 keeps it
+        }
+        return gone;
     }
 
     interface Writer { void write(OutputStream out) throws IOException; }

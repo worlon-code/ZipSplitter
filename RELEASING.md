@@ -1,15 +1,19 @@
 # Releasing Zip splitter
 
-Pushing a tag such as `v1.4` makes GitHub Actions build the APK, try it on emulated phones, sign it and publish it as a GitHub release. Nothing is built or uploaded by hand.
+Press **Run workflow** with its release box ticked, or push a tag such as `v1.4`. GitHub Actions then builds the APK, tries it on emulated phones, signs it and publishes it as a GitHub release. Nothing is built or uploaded by hand.
 
-**Agents: a tag push publishes a release. Ask the user before you push one.**
+**Agents: both ways publish a release. Ask the user before you use either.**
 
 ## Release a new version
 
 1. In `app/build.gradle`, raise `versionCode` by 1 (Android refuses a lower one) and set `versionName`, for example `'1.4'`.
 2. In `WHATS_NEW.md`, add a part for the version, such as `## 1.4`, with one short line for each change. The app shows these lines before it updates.
 3. Get both changes into `main`, and check that the Build workflow passes.
-4. Tag that commit on `main` with `v` plus the exact `versionName`, and push the tag:
+4. Start the release in one of two ways.
+
+   **On GitHub, also from a phone's browser:** open **Actions**, **Build**, **Run workflow**. Keep the branch on `main`, tick **Release this version for everyone**, and press the green **Run workflow**. The tag is made with the release, once every test has passed.
+
+   **With a tag:** tag that commit on `main` with `v` plus the exact `versionName`, and push the tag:
 
    ```powershell
    git checkout main
@@ -25,9 +29,9 @@ All of it is in `.github/workflows/build.yml`.
 
 | Job | Runs on | Does |
 | --- | --- | --- |
-| `build` | every branch push, `v*` tags, **Run workflow** | On a tag, stops unless the tag matches `versionName` and `WHATS_NEW.md` has a part for it. Makes a key for this build alone, runs the unit tests and lint, builds `zip-splitter.apk` and uploads it as an artifact. |
+| `build` | every branch push, `v*` tags, **Run workflow** | For a release, stops unless `WHATS_NEW.md` has a part for `versionName`. A tag has to match `versionName`. The release box works on `main` alone, for a version with no tag yet. Makes a key for this build alone, runs the unit tests and lint, builds `zip-splitter.apk` and uploads it as an artifact. |
 | `device` | `v*` tags, **Run workflow**, or `[device test]` in the commit message | Tries the app on emulated Android 10 and 15 phones. |
-| `release` | `v*` tags, after `build` and `device` | Signs the tested APK with the release key, stops if its certificate isn't the one below, then creates the release with the APK, the part of `WHATS_NEW.md` and GitHub's list of changes. |
+| `release` | `v*` tags or the release box, after `build` and `device` | Signs the tested APK with the release key, stops if its certificate isn't the one below, then creates the release, and the tag if there is none, with the APK, the part of `WHATS_NEW.md` and GitHub's list of changes. |
 
 No release is made until both emulators pass. If one fails for a reason outside the app, such as an emulator that didn't start, press **Re-run failed jobs** on the run.
 
@@ -54,7 +58,7 @@ SHA-256 of the release certificate, to compare with the run's log or with `apksi
 
 - Open the failed run and read the failed step. A failed lint or test also uploads a `reports` artifact.
 - **An emulator failed:** the run's `shots` artifacts have pictures and logs.
-- **No release was created:** fix the cause on `main`, then move the tag. Ask the user first.
+- **No release was created:** fix the cause on `main`. With the release box there is no tag yet, so press **Run workflow** again. With a tag, move it. Ask the user first.
 
   ```powershell
   git push origin :refs/tags/v1.4

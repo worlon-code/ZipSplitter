@@ -184,6 +184,9 @@ IPHONE, PLACE = open('test/photo.heic', 'rb').read(), bytes.fromhex('00000051000
 assert PLACE in IPHONE
 SCREEN = picture(9, 'p.png', 1080, 2400)
 make('Photos.zip', photos + [('Goa/IMG_9.HEIC', IPHONE), ('Goa/Screenshot.png', SCREEN), ('Goa/broken.jpg', rnd.randbytes(400_000)), ('Goa/notes.txt', b'hello ' * 2000)])
+# A photo with a place, larger than the memory that some phones give an app. A normal one is beside it.
+GPS = b'\xff\xe1\x00\x34Exif\0\0MM\0*\0\0\0\x08\0\x01\x88\x25\0\x04\0\0\0\x01\0\0\0\x1a\0\0\0\0\0\x01\0\x01\0\x02\0\0\0\x02N\0\0\0\0\0\0\0'
+with zipfile.ZipFile('Huge.zip', 'w', zipfile.ZIP_STORED) as z: z.writestr('Huge/large.jpg', b[:2] + GPS + b[2:] + rnd.randbytes(20_000_000)); z.writestr('Huge/normal.jpg', photos[0][1])
 make('Office.zip', [(f'Office/Bills/bill {i}.pdf', rnd.randbytes(2_500_000)) for i in range(3)] + [('Office/Tools/setup.exe', rnd.randbytes(900_000)), ('Office/Tools/how to.txt', b'hello ' * 500)]
      + [(f'Office/Plans/plan {i}.pdf', rnd.randbytes(1_500_000)) for i in range(4)])
 # One zip in three parts, and one whose download stopped in the middle of a file
@@ -194,7 +197,7 @@ open('Stopped.zip', 'wb').write(open('Office.zip', 'rb').read()[:10_500_000]) # 
 for _ in range(60): # storage can come up a little after the phone does
     if 'ok' in sh('echo ok > /sdcard/Download/ready.txt && cat /sdcard/Download/ready.txt && rm /sdcard/Download/ready.txt', check=False): break
     time.sleep(2)
-for f in ('Trip.zip', 'Backup.zip', 'Photos.zip', 'Office.zip', 'Stopped.zip', 'Parts.zip.001', 'Parts.zip.002', 'Parts.zip.003'):
+for f in ('Trip.zip', 'Backup.zip', 'Photos.zip', 'Huge.zip', 'Office.zip', 'Stopped.zip', 'Parts.zip.001', 'Parts.zip.002', 'Parts.zip.003'):
     adb('push', f, '/sdcard/Download/' + f)
     sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}')
 adb('install', APK)
@@ -330,7 +333,11 @@ def jpeg(b):
 
 def light():
     print('5. Smaller photos, and photos without their place')
-    home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 1.5; input keyevent 66'); tap(find('Choose a zip')); choose('Photos.zip')
+    home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 1.5; input keyevent 66'); tap(find('Choose a zip')); choose('Huge.zip')
+    print('Memory for the app:', sh('getprop dalvik.vm.heapgrowthlimit').strip())
+    tap(find('2 photos', 40)); tap(find('Make them smaller.*')); print('A 20 MB photo and a normal one:', find('Smaller: from .* to .*', 90)['text']); shot('huge-photo')
+    tap(seek('Place in photos')); tap(find('Remove it.*')); said = find('One of the photos is too large.*|Removed from 1 photo', 60)['text']; shot('huge-place'); print(said); assert 'Removed' in said or 'still show where' in said
+    home(); tap(find('Choose a(nother)? zip')); choose('Photos.zip')
     find('6 photos', 40); find('Kept as they are'); before = find(r'\d+ zips|Fits in one zip')['text']; shot('photos-before')
     tap(find('6 photos')); find('Make them smaller.*'); shot('photos-question'); tap(find('Make them smaller.*'))
     said = find('Smaller: from .* to .*', 90)['text']; shot('photos-after'); after = find(r'\d+ zips|Fits in one zip')['text']; print(before, 'at first, then', after, said); assert before != after

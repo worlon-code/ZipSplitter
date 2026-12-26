@@ -516,7 +516,7 @@ public class ZipTest {
     @Test public void takesThePlaceOut() {
         byte[] start = {(byte) 0xFF, (byte) 0xD8}, rest = {(byte) 0xFF, (byte) 0xDA, 0, 4, 5, 5, 5, 5, 5, 5, 5, 5, (byte) 0xFF, (byte) 0xD9};
         for (java.nio.ByteOrder order : new java.nio.ByteOrder[] {java.nio.ByteOrder.LITTLE_ENDIAN, java.nio.ByteOrder.BIG_ENDIAN}) {
-            byte[] photo = join(start, notes(order), rest), clean = Photos.withoutPlace(photo);
+            byte[] photo = join(start, notes(order), rest), clean = Photos.withoutPlace(photo.clone());
             assertEquals(photo.length, clean.length);
             java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(clean, 12, 120).slice().order(order);
             assertEquals(2, b.getShort(8));
@@ -535,7 +535,7 @@ public class ZipTest {
         byte[] start = {(byte) 0xFF, (byte) 0xD8}, rest = {(byte) 0xFF, (byte) 0xDA, 0, 4, 5, 5, 5, 5, (byte) 0xFF, (byte) 0xD9};
         byte[] xmp = "http://ns.adobe.com/xap/1.0/\0<x a:Make=\"Cam\" exif:GPSLatitude=\"16,10N\"><exif:GPSLongitude>81,8E</exif:GPSLongitude></x>".getBytes();
         byte[] head = {(byte) 0xFF, (byte) 0xE1, 0, (byte) (xmp.length + 2)}, box = {0, 0, 0, 30, (byte) 0xA9, 'x', 'y', 'z', 0, 18, 0x15, (byte) 0xC7};
-        byte[] photo = join(start, head, xmp, rest, box, "+16.1700+081.1300/".getBytes(), new byte[] {1, 2, 3}), clean = Photos.withoutPlace(photo);
+        byte[] photo = join(start, head, xmp, rest, box, "+16.1700+081.1300/".getBytes(), new byte[] {1, 2, 3}), clean = Photos.withoutPlace(photo.clone());
         String text = new String(clean, java.nio.charset.StandardCharsets.ISO_8859_1);
         assertEquals(photo.length, clean.length);
         assertTrue(text, text.contains("a:Make=\"Cam\"") && !text.contains("16") && !text.contains("81") && text.contains("free"));
@@ -567,7 +567,7 @@ public class ZipTest {
             assertEquals(tiff.length + 10, n.length);
             byte[] jpeg = Photos.withExif(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9}, n);
             assertArrayEquals(n, Photos.exif(jpeg));
-            byte[] clean = Photos.withoutPlace(photo);
+            byte[] clean = Photos.withoutPlace(photo.clone());
             assertEquals(photo.length, clean.length);
             assertEquals(null, Photos.withoutPlace(clean));
             assertTrue(Photos.withoutPlace(jpeg) != null);

@@ -61,7 +61,7 @@ final class Photos {
 
     private static boolean heic(byte[] b) { return b.length > 12 && b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p'; }
 
-    /** The smaller photo, always a JPEG, or null when it wouldn't be much smaller or can't be read. The photo then stays as it is. */
+    /** The smaller photo, always a JPEG, or null when it wouldn't be much smaller or can't be read. The photo then stays as it is. The phone's memory can run out on the way. */
     static byte[] smaller(byte[] photo) {
         Bitmap b = null;
         try {
@@ -96,7 +96,7 @@ final class Photos {
             if (!b.compress(Bitmap.CompressFormat.JPEG, sharp ? SHARP : QUALITY, out)) return null;
             byte[] all = withExif(out.toByteArray(), notes);
             return all.length <= photo.length * 0.9 ? all : null;
-        } catch (OutOfMemoryError | IOException | RuntimeException e) { // a huge or odd photo stays as it is
+        } catch (IOException | RuntimeException e) { // an odd photo stays as it is
             return null;
         } finally {
             if (b != null) b.recycle();
@@ -240,9 +240,8 @@ final class Photos {
     private static final Pattern XMP = Pattern.compile("[\\w-]+:GPS\\w*\\s*=\\s*(\"[^\"]*\"|'[^']*')|<([\\w-]+:GPS\\w*)\\b[^>]*>.*?</\\2\\s*>", Pattern.DOTALL);
     private static final byte[] XMP_HEAD = "http://ns.adobe.com/x".getBytes(StandardCharsets.US_ASCII); // xap/1.0/ and the longer xmp/extension/
 
-    /** The same photo with no place in it, or null when it has none. Every other byte stays, so it keeps its quality and its size. */
-    static byte[] withoutPlace(byte[] photo) {
-        byte[] j = photo.clone();
+    /** Takes the place out of these bytes and gives them back, or gives null when there is none. Every other byte stays, so the photo keeps its quality and its size. */
+    static byte[] withoutPlace(byte[] j) {
         boolean any = false;
         if (heic(j)) {
             for (int[] at : items(j)) any |= at[2] == 0 ? blank(j, at[0], at[1]) : space(j, at[0], at[1]);

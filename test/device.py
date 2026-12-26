@@ -538,8 +538,13 @@ def low():
         print(f'{n:,} files:', said)
 
 
+def freeze():
+    print('Stops the test phone, to see that the test starts again on a new one')
+    if not os.path.exists('/tmp/froze'): open('/tmp/froze', 'w').close(); subprocess.run(['pkill', '-STOP', 'qemu-system'], check=True); find('anything')
+
+
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update, low):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update, low, freeze):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

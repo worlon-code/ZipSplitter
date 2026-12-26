@@ -6,10 +6,34 @@ os.makedirs(OUT, exist_ok=True)
 shots = 0
 
 
-def adb(*a, check=True, binary=False):
-    r = subprocess.run(['adb', *a], capture_output=True, timeout=600)
+def answers():
+    try: return subprocess.run(['adb', 'shell', 'echo ok'], capture_output=True, timeout=30).stdout.strip() == b'ok'
+    except subprocess.TimeoutExpired: return False
+
+
+def frozen():
+    """GitHub's test phone now and then stops answering at all, even to an echo. The workflow then starts the test again on a new one."""
+    print("The test phone froze: it doesn't even answer an echo. This is no result about the app.")
+    for c in ('free -m', 'df -h . /tmp', 'ps -eo pid,stat,rss,etime,comm | grep -E "qemu|adb"', 'tail -15 emulator.log'): print(subprocess.run(c, shell=True, capture_output=True, text=True).stdout)
+    sys.stdout.flush(); os._exit(75)
+
+
+def adb(*a, check=True, binary=False, again=True):
+    try: r = subprocess.run(['adb', *a], capture_output=True, timeout=120 if a[0] in ('shell', 'exec-out', 'logcat') else 400)
+    except subprocess.TimeoutExpired:
+        print('No answer to', a[:3]); on = answers()
+        if not on: subprocess.run(['pkill', '-9', 'adb']); time.sleep(2); on = answers() # the connection, or the phone?
+        if not on: frozen()
+        if not again or not re.match('dumpsys|uiautomator|screencap|getprop|ls |am stack list|-d', a[1]): raise SystemExit(f'adb {a} took too long, and the phone does answer')
+        return adb(*a, check=check, binary=binary, again=False) # it only looks, so it can look again
     if check and r.returncode: raise SystemExit(f'adb {a} failed: {r.stdout[-500:]!r} {r.stderr[-500:]!r}')
     return r.stdout if binary else r.stdout.decode(errors='replace')
+
+
+def wait():
+    """Until the phone is there again."""
+    try: subprocess.run(['adb', 'wait-for-device'], timeout=90)
+    except subprocess.TimeoutExpired: frozen()
 
 
 def sh(cmd, **k): return adb('shell', cmd, **k)
@@ -138,7 +162,7 @@ def pull(name):
             try: adb('pull', f'{folder}/{f}', f'{name}/{f}'); break
             except SystemExit as e:
                 if tries == 4: raise
-                print('The emulator went away, once more:', str(e)[-90:]); subprocess.run(['adb', 'wait-for-device'], timeout=90); time.sleep(4)
+                print('The emulator went away, once more:', str(e)[-90:]); wait(); time.sleep(4)
     return name
 
 
@@ -481,7 +505,7 @@ def update():
 def low():
     if sdk > 29: return
     print('11. A phone with little memory')
-    adb('root'); time.sleep(3); subprocess.run(['adb', 'wait-for-device'], timeout=90)
+    adb('root'); time.sleep(3); wait()
     sh('setprop dalvik.vm.heapgrowthlimit 16m; setprop dalvik.vm.heapsize 16m; setprop sys.boot_completed 0; stop; start'); end = time.time() + 180 # the emulator does this by itself now and then
     while sh('getprop sys.boot_completed', check=False).strip() != '1': assert time.time() < end, 'Android did not start again'; time.sleep(3)
     time.sleep(10); sh('input keyevent 82', check=False); home()
@@ -514,13 +538,18 @@ def low():
         print(f'{n:,} files:', said)
 
 
+def freeze():
+    print('Stops the test phone, to see that the test starts again on a new one')
+    if not os.path.exists('froze'): open('froze', 'w').close(); subprocess.run(['pkill', '-STOP', 'qemu-system'], check=True); find('anything')
+
+
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update, low):
+for part in ((freeze,) if 'freeze' in sys.argv else ()) + (split, rejoin, names, ways, light, widget, big, trouble, leave, update, low):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:
         failed.append(part.__name__); print(f'FAILED in {part.__name__}: {type(e).__name__} {e}')
-        subprocess.run(['adb', 'wait-for-device'], timeout=90)
+        wait()
         shot('FAILED-' + part.__name__)
         print('\n'.join(l[:220] for l in adb('logcat', '-d', '-t', '4000').splitlines() if 'ZipSplitter' in l and '\tat ' not in l)[-2500:])
         for _ in range(6): sh('input keyevent 4')

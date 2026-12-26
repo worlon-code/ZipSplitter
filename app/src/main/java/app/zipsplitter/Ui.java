@@ -26,11 +26,9 @@ final class Ui {
             case TOO_MANY: return c.getString(R.string.why_too_many);
             case WENT_AWAY: return c.getString(R.string.why_went_away);
             case CHECK_FAILED: return c.getString(R.string.why_check_failed);
-            case NO_PIECE: s = R.string.why_no_piece; break;
-            case MIXED: return c.getString(R.string.why_mixed);
-            case PIECE_BAD: s = R.string.why_piece_bad; break;
+            case ZIP_BAD: s = R.string.why_zip_bad; break;
+            case ALL_LOCKED: return c.getString(R.string.why_all_locked);
             case NO_SUM: return c.getString(R.string.why_no_sum);
-            case PIECE_WENT: return c.getString(R.string.why_piece_went);
             case CANT_OPEN: return c.getString(R.string.why_cant_open);
             case NO_DOWNLOADS: return c.getString(R.string.why_no_downloads);
             default: return c.getString(R.string.went_wrong);

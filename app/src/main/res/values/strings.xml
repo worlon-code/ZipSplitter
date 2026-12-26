@@ -2,6 +2,7 @@
     <!-- The same names, sizes and brand names stay in every language: Zip splitter, MB, Download/Zip splitter. -->
     <string name="app_name" translatable="false">Zip splitter</string>
     <string name="update_url" translatable="false">https://api.github.com/repos/worlon-code/ZipSplitter/releases/latest</string>
+    <string name="plus" translatable="false">+</string>
     <string name="dot" translatable="false">•</string>
     <string name="language_code">en</string>
     <string name="mb" translatable="false">MB</string>
@@ -19,6 +20,9 @@
     <!-- Home -->
     <string name="keep_under">Keep every zip under</string>
     <string name="change_size">%1$s MB, change the size</string>
+    <string name="split_into">Split into</string>
+    <string name="into_unit">zips</string>
+    <string name="change_into">%1$s zips, change this</string>
     <string name="more_sizes">More sizes</string>
     <string name="choose">Choose a zip</string>
     <string name="choose_other">Choose another zip</string>
@@ -28,8 +32,8 @@
     <string name="now_problem">Couldn’t be split</string>
     <string name="past_head">Past splits</string>
     <string name="past_text">Share earlier zips again, or delete them.</string>
-    <string name="rejoin_head">Rejoin a cut file</string>
-    <string name="rejoin_short">Put the pieces of one big file together.</string>
+    <string name="open_head">Open zips together</string>
+    <string name="open_short">Every file from several zips, in one folder.</string>
     <string name="settings">Settings</string>
     <string name="settings_text">Widget, language, notes and updates.</string>
     <string name="settings_text_old">Widget, notes and updates.</string>
@@ -59,34 +63,55 @@
     <string name="opt_files">Files</string>
     <string name="opt_files_all">All of them</string>
     <string name="opt_files_some">%1$s of %2$s</string>
+    <plurals name="refused"><item quantity="one">Gmail refuses %1$s file</item><item quantity="other">Gmail refuses %1$s files</item></plurals>
+    <string name="refused_apart_short">In zips of their own: %1$s</string>
+    <string name="refused_out_short">Left out: %1$s</string>
+    <string name="refused_in_short">Kept in, so Gmail may refuse a zip: %1$s</string>
+    <string name="refused_head">Files that Gmail refuses</string>
+    <string name="refused_apart">Put them in zips of their own\n<small>The other zips go by Gmail. Share these another way, such as with Drive.</small></string>
+    <string name="refused_out">Leave them out\n<small>They stay in your own zip only.</small></string>
+    <string name="refused_in">Keep them in\n<small>Gmail refuses the whole zip that has one of them.</small></string>
     <string name="opt_photos">Photos</string>
     <string name="photos_as_is">Kept as they are</string>
     <string name="photos_smaller">Smaller: from %1$s to %2$s</string>
     <string name="photos_same">They can’t get much smaller</string>
+    <string name="opt_place">Place in photos</string>
+    <string name="place_kept">Kept</string>
+    <string name="place_none">None of them had one</string>
+    <plurals name="place_removed"><item quantity="one">Removed from %1$s photo</item><item quantity="other">Removed from %1$s photos</item></plurals>
+    <string name="place_keep">Keep it\n<small>A photo can show where it was taken.</small></string>
+    <string name="place_remove">Remove it\n<small>For JPG and iPhone photos. The picture stays exactly the same, and so does your own zip.</small></string>
     <plurals name="opt_big"><item quantity="one">%1$s file is over your size</item><item quantity="other">%1$s files are over your size</item></plurals>
     <string name="big_cut_short">Cut into pieces</string>
     <string name="big_whole_short">Kept whole</string>
     <string name="how_fill">How to fill the zips</string>
     <string name="order_short">In the zip’s order</string>
     <string name="few_short">As few zips as possible</string>
+    <string name="together_short">Main folders kept together</string>
+    <string name="each_short">One zip for each main folder</string>
     <string name="mode_order">Keep the zip’s order\n<small>Files from one folder mostly stay together.</small></string>
     <string name="mode_few">Make as few zips as possible\n<small>Files go wherever they fit.</small></string>
+    <string name="mode_together">Keep main folders together\n<small>A folder is split only when it’s too big for one zip.</small></string>
+    <string name="mode_each">One zip for each main folder\n<small>A folder that’s too big gets more than one.</small></string>
     <string name="big_head">Files over your size</string>
     <string name="big_cut">Cut into pieces\n<small>Every zip stays under your size. Rejoin the pieces before you open the file.</small></string>
     <string name="big_whole">Keep whole\n<small>The file opens straight away, but its zip is over your size.</small></string>
     <string name="photos_keep">Keep them as they are\n<small>Every photo stays exactly the same.</small></string>
-    <string name="photos_make">Make them smaller\n<small>You get fewer zips. Photos lose some detail, and moving photos become still ones. Your own zip isn’t changed.</small></string>
+    <string name="photos_make">Make them smaller\n<small>You get fewer zips. Photos lose some detail, and moving photos become still ones. iPhone photos and screenshots become JPG files. Your own zip isn’t changed.</small></string>
     <string name="where">Saved zips go to %1$s on your phone.</string>
+    <string name="tap_inside">Tap a zip to see what’s in it.</string>
     <plurals name="save_all"><item quantity="one">Save the zip</item><item quantity="other">Save all %1$s zips</item></plurals>
     <plurals name="save_rest"><item quantity="one">Save the other zip</item><item quantity="other">Save the other %1$s zips</item></plurals>
     <plurals name="more_zips"><item quantity="one">And %1$s more zip.</item><item quantity="other">And %1$s more zips.</item></plurals>
     <string name="part_piece">%1$s, piece %2$s of %3$s of “%4$s”</string>
     <string name="part_whole">%1$s, over your size, holds “%2$s”</string>
+    <string name="part_apart">Gmail refuses what’s in here. Share it another way.</string>
     <string name="change_split">Change the split</string>
     <string name="shared">Shared</string>
     <string name="share">Share</string>
     <string name="share_what">Share %1$s</string>
     <string name="share_all">Share all</string>
+    <string name="share_all_gmail">Share all for Gmail</string>
     <string name="share_the_zip">Share the zip</string>
     <string name="share_zip">Share zip %1$s of %2$s</string>
     <string name="share_again">All %1$s are shared. Start again</string>
@@ -100,12 +125,17 @@
     <plurals name="note_all"><item quantity="one">%1$s, %2$s zip</item><item quantity="other">%1$s, %2$s zips</item></plurals>
     <string name="note_text">%1$s. Each zip opens on its own. Save all %2$s to get every file.</string>
     <string name="note_cut">A zip with a piece of a cut file has a text file in it that says how to put the pieces together.</string>
+    <string name="note_inside">In this zip: %1$s.</string>
 
     <!-- Size -->
     <string name="size_head">Size</string>
     <string name="for_app">For an app</string>
     <string name="names_text">These are for free accounts. Email makes files bigger, so 18 MB is the safe size for an email’s 25 MB limit. Send one zip in each email.</string>
     <string name="use_size">Use this size</string>
+    <string name="into_head">A number of zips</string>
+    <string name="into_text">Such as 5, whatever their size.</string>
+    <string name="into_note">They come out about equally big when the files allow it.</string>
+    <string name="into_use">Use this number</string>
     <string name="chosen">%1$s, chosen</string>
     <string name="own_add">Add your own</string>
     <string name="own_change">Change %1$s</string>
@@ -131,6 +161,7 @@
     <string name="ticked">%1$s, ticked</string>
     <string name="unticked">%1$s, not ticked</string>
     <string name="none_ticked">Nothing was ticked, so your files stay as they were</string>
+    <string name="none_left">Gmail refuses all of these files, so there is nothing left to put in a zip. Tap the Gmail line to change that.</string>
 
     <!-- Past splits -->
     <string name="past_looking">Looking for your zips</string>
@@ -146,14 +177,26 @@
     <string name="deleted">Deleted. %1$s is free again.</string>
     <plurals name="not_deleted"><item quantity="one">%1$s zip couldn’t be deleted. Try your Files app.</item><item quantity="other">%1$s zips couldn’t be deleted. Try your Files app.</item></plurals>
     <string name="being_saved">These zips are still being saved</string>
+    <string name="inside_head">What’s in the zip</string>
+    <string name="inside_find">Search</string>
+    <string name="inside_piece">Piece %1$s of %2$s of “%3$s”.</string>
 
-    <!-- Rejoin -->
-    <string name="rejoin_text">Only for a file that was cut into pieces here. Choose all the zips that hold its pieces.</string>
-    <string name="rejoin_pick">Choose the pieces</string>
-    <string name="rejoining">Rejoining the pieces</string>
-    <string name="rejoined">Your file is whole again</string>
-    <string name="rejoined_text">“%1$s” is in %2$s as “%3$s”.</string>
+    <!-- Open zips together -->
     <plurals name="pieces_missing"><item quantity="one">“%1$s” has %2$s pieces, and piece %3$s is missing. Choose all of them together.</item><item quantity="other">“%1$s” has %2$s pieces, and pieces %3$s are missing. Choose all of them together.</item></plurals>
+    <string name="open_these">Open these zips together</string>
+    <string name="open_text">Choose all the zips at once. Their files go into one folder in Downloads, and cut files are put back together. For a zip in parts, choose all its parts.</string>
+    <string name="open_pick">Choose the zips</string>
+    <string name="opening">Opening the zips</string>
+    <string name="opening_at">File %1$s of %2$s</string>
+    <string name="opened">Your files are ready</string>
+    <plurals name="opened_text"><item quantity="one">%1$s file is in %2$s.</item><item quantity="other">%1$s files are in %2$s.</item></plurals>
+    <plurals name="opened_cut"><item quantity="one">%1$s cut file was put back together.</item><item quantity="other">%1$s cut files were put back together.</item></plurals>
+    <plurals name="opened_twins"><item quantity="one">%1$s file was in more than one zip, so it was saved once.</item><item quantity="other">%1$s files were in more than one zip, so each was saved once.</item></plurals>
+    <plurals name="opened_locked"><item quantity="one">%1$s file has a password or a rare kind of packing, so it stayed in its zip: %2$s.</item><item quantity="other">%1$s files have a password or a rare kind of packing, so they stayed in their zip. Such as %2$s.</item></plurals>
+    <string name="opened_damaged">Damaged: %1$s. Only its good files were saved.</string>
+    <string name="parts_missing">“%1$s” comes in parts. Choose these too: %2$s.</string>
+    <string name="zip_stops">The end of the zip is missing, so more files may be missing too. Download it again if you can.</string>
+    <string name="none_inside">There are no files in these zips.</string>
     <string name="and_more">%1$s and %2$s more</string>
 
     <!-- Settings and updates -->
@@ -163,6 +206,8 @@
     <string name="language">Language</string>
     <string name="note_switch">Add a note when I share</string>
     <string name="note_switch_text">It says which zip it is and how to open it. Some apps leave the note out.</string>
+    <string name="inside_switch">Say what’s inside</string>
+    <string name="inside_switch_text">The note also names the folders and files in the zip you share.</string>
     <string name="update_head">Updates</string>
     <string name="version_now">You have version %1$s.</string>
     <string name="version_newest">You have the newest version, %1$s.</string>
@@ -186,6 +231,10 @@
     <string name="widget_under">Zips under</string>
     <string name="widget_under_mb">Zips under %1$s</string>
     <string name="widget_next">Zips under %1$s, change to %2$s</string>
+    <string name="widget_into">Split into %1$s</string>
+    <string name="widget_next_into">Split into %1$s, change to under %2$s</string>
+    <string name="widget_saving">Saving, %1$s</string>
+    <string name="share_short">Share %1$s/%2$s</string>
 
     <!-- Notifications -->
     <string name="note_running">Saving now</string>
@@ -193,8 +242,14 @@
     <plurals name="done_saved"><item quantity="one">Your zip is saved</item><item quantity="other">All %1$s zips are saved</item></plurals>
     <string name="done_photos">Your photos are smaller</string>
     <string name="done_photos_text">The zips are ready to save.</string>
+    <string name="done_places">The place is gone from your photos</string>
     <string name="not_finished">Not finished</string>
     <string name="photos_at">Making photos smaller, %1$s of %2$s</string>
+    <string name="rescuing">This zip is damaged. Looking for its good files</string>
+    <plurals name="rescued"><item quantity="one">This zip is damaged, but %1$s file in it is good.</item><item quantity="other">This zip is damaged, but %1$s files in it are good.</item></plurals>
+    <plurals name="lost_files"><item quantity="one">%1$s damaged file was left out: %2$s.</item><item quantity="other">%1$s damaged files were left out: %2$s.</item></plurals>
+    <string name="places_at">Removing the place from photos, %1$s of %2$s</string>
+    <string name="places_left">The photos still show where they were taken.</string>
 
     <!-- What went wrong -->
     <string name="no_space">Your phone ran out of space. Free some up and try again.</string>
@@ -203,24 +258,22 @@
     <string name="six_hours">Android ends a job after 6 hours. Start it again to go on.</string>
     <string name="empty_zip">This zip is empty, so there is nothing to split.</string>
     <string name="zips_need">The zips need %1$s, and your phone has %2$s free. Free some space up and try again.</string>
-    <string name="file_needs">The file needs %1$s. Free some space up and try again.</string>
+    <string name="files_need">The files need %1$s, and your phone has %2$s free. Free some space up and try again.</string>
     <string name="why_damaged">This zip is damaged.</string>
     <string name="why_damaged_at">This zip is damaged near “%1$s”.</string>
     <string name="why_cut_short">This zip is damaged: “%1$s” is cut short.</string>
     <string name="why_list_long">This zip’s file list is too long for a phone.</string>
     <string name="why_list_bad">This zip is damaged: its file list can’t be read.</string>
     <string name="why_incomplete">This isn’t a complete zip. If you downloaded it, the download may have stopped early.</string>
-    <string name="why_multi">This is one piece of a multi-part zip. Join its pieces first, then split the result.</string>
+    <string name="why_multi">This is one part of a zip in parts. Go back to the first screen, tap Open zips together and choose all its parts.</string>
     <string name="why_strong">This zip hides its file list with strong encryption, so it can’t be split here.</string>
     <string name="why_too_small">That size is too small to hold even a piece of the biggest file. Try a larger one.</string>
     <string name="why_too_many">That size would cut one file into more than 9,999 pieces. Try a larger one.</string>
     <string name="why_went_away">The zip changed or went away while it was being read. Choose it again.</string>
     <string name="why_check_failed">A check of a finished zip failed, so it wasn’t kept.</string>
-    <string name="why_no_piece">“%1$s” doesn’t hold a piece of a cut file.</string>
-    <string name="why_mixed">These pieces are from different files. Choose the pieces of one file.</string>
-    <string name="why_piece_bad">“%1$s” is damaged.</string>
+    <string name="why_zip_bad">“%1$s” is damaged.</string>
+    <string name="why_all_locked">These files have a password or a rare kind of packing, so they can’t be opened here.</string>
     <string name="why_no_sum">The pieces don’t add up to the whole file. One of them may be damaged.</string>
-    <string name="why_piece_went">A piece went away while it was being read. Choose the pieces again.</string>
     <string name="why_cant_open">That file can’t be opened. Choose it again.</string>
     <string name="why_no_downloads">Your phone didn’t allow a new file in Downloads.</string>
 </resources>

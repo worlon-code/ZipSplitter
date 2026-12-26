@@ -16,7 +16,7 @@ public final class MainActivity extends Screen {
         put(R.layout.home, 0);
         show(R.id.back, false);
         findViewById(R.id.bar).setPaddingRelative(getResources().getDimensionPixelSize(R.dimen.side) - getResources().getDimensionPixelSize(R.dimen.nudge), findViewById(R.id.bar).getPaddingTop(), 0, findViewById(R.id.bar).getPaddingBottom());
-        taps(R.id.size_open, R.id.more_sizes, R.id.choose, R.id.go_update, R.id.go_zip, R.id.go_past, R.id.go_rejoin, R.id.go_settings);
+        taps(R.id.size_open, R.id.more_sizes, R.id.choose, R.id.go_update, R.id.go_zip, R.id.go_past, R.id.go_open, R.id.go_settings);
         row(R.id.go_past, getText(R.string.past_head), getText(R.string.past_text));
         row(R.id.go_settings, getText(R.string.settings), getText(Build.VERSION.SDK_INT >= 33 ? R.string.settings_text : R.string.settings_text_old));
         if (old == null) SizeWidget.refresh(this); // it may still show another language
@@ -34,26 +34,29 @@ public final class MainActivity extends Screen {
     }
 
     @Override void draw() {
-        String size = Prefs.size(this);
+        int into = Prefs.into(this);
+        String size = into > 0 ? Ui.count(into) : Prefs.size(this);
         int app = Prefs.app(this);
         TextView number = findViewById(R.id.size);
         number.setTextSize(TypedValue.COMPLEX_UNIT_SP, size.length() > 4 ? 48 : 84);
         text(R.id.size, size.isEmpty() ? "?" : size);
-        findViewById(R.id.size_open).setContentDescription(getString(R.string.change_size, size));
+        findViewById(R.id.size_open).setContentDescription(getString(into > 0 ? R.string.change_into : R.string.change_size, size));
+        text(R.id.size_head, getText(into > 0 ? R.string.split_into : R.string.keep_under));
+        text(R.id.size_unit, getText(into > 0 ? R.string.into_unit : R.string.mb));
         show(R.id.size_app, app >= 0);
         if (app >= 0) text(R.id.size_app, Prefs.named(this, app)[0]);
-        Keys.draw(this, app < 0 ? size : null, !work.busy, this);
+        Keys.draw(this, app < 0 && into == 0 ? size : null, !work.busy, this);
         can(R.id.choose, !work.busy);
         can(R.id.more_sizes, !work.busy);
         findViewById(R.id.size_open).setEnabled(!work.busy);
 
         show(R.id.go_update, update.version != null);
         row(R.id.go_update, getString(R.string.version_ready, update.version), getText(R.string.see_new));
-        boolean mine = work.busy && work.job != Work.Job.REJOIN;
+        boolean mine = work.busy && work.job != Work.Job.JOIN;
         show(R.id.go_zip, mine || work.zip != null || work.message != null);
         row(R.id.go_zip, work.title == null ? getText(R.string.split_head) : work.title, mine ? work.busyText : work.zip == null ? getText(R.string.now_problem)
                 : work.allSaved() ? getText(R.string.now_saved) : getText(R.string.now_unsaved));
-        row(R.id.go_rejoin, getText(R.string.rejoin_head), work.busy && !mine ? work.busyText : getText(R.string.rejoin_short));
+        row(R.id.go_open, getText(R.string.open_head), work.busy && !mine ? work.busyText : getText(R.string.open_short));
     }
 
     @Override public void onClick(View v) {
@@ -67,7 +70,7 @@ public final class MainActivity extends Screen {
         else if (id == R.id.size_open || id == R.id.more_sizes) go(SizeActivity.class);
         else if (id == R.id.go_zip) go(SplitActivity.class);
         else if (id == R.id.go_past) go(PastActivity.class);
-        else if (id == R.id.go_rejoin) go(RejoinActivity.class);
+        else if (id == R.id.go_open) go(OpenActivity.class);
         else if (id == R.id.go_settings) go(SettingsActivity.class);
         else if (id == R.id.go_update) go(UpdateActivity.class);
     }

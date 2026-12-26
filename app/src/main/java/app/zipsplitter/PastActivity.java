@@ -97,7 +97,7 @@ public final class PastActivity extends Screen implements AdapterView.OnItemClic
         if (all != null) for (Files.Split s : all) size += s.size;
         text(R.id.bar_title, open != null ? open.title : getString(R.string.past_head));
         text(R.id.sub, open != null ? info(open) : all == null ? getString(R.string.past_looking) : all.isEmpty() ? getString(R.string.past_none) : getString(R.string.past_size, Work.mb(size)));
-        line(R.id.past_note, open != null && open.uris.size() > 1 ? getString(R.string.one_by_one) : null);
+        line(R.id.past_note, open == null ? null : getString(R.string.tap_inside) + (open.uris.size() > 1 ? "\n\n" + getString(R.string.one_by_one) : ""));
         foot.findViewById(R.id.past_old).setVisibility(open == null && all != null ? View.VISIBLE : View.GONE);
         head.findViewById(R.id.past_do).setVisibility(open == null ? View.GONE : View.VISIBLE);
         if (open != null) {
@@ -130,6 +130,7 @@ public final class PastActivity extends Screen implements AdapterView.OnItemClic
             int side = getResources().getDimensionPixelSize(R.dimen.side);
             v.setPadding(side, v.getPaddingTop(), side, v.getPaddingBottom());
             v.findViewById(R.id.p_bar).setVisibility(View.GONE);
+            v.findViewById(R.id.p_open).setVisibility(View.GONE);
         }
         ((TextView) v.findViewById(R.id.p_name)).setText(open.names.get(i));
         ((TextView) v.findViewById(R.id.p_info)).setText(Work.mb(open.sizes.get(i)));
@@ -140,6 +141,9 @@ public final class PastActivity extends Screen implements AdapterView.OnItemClic
         b.setContentDescription(getString(R.string.share_what, open.names.get(i)));
         b.setTag(i);
         b.setOnClickListener(this);
+        v.setId(R.id.p_row);
+        v.setTag(i);
+        v.setOnClickListener(this);
         return v;
     }
 
@@ -148,7 +152,8 @@ public final class PastActivity extends Screen implements AdapterView.OnItemClic
     @Override public void onClick(View v) {
         if (open == null || deleting) return;
         int id = v.getId();
-        if (id == R.id.p_share) Share.send(this, open.title, open.uris, (Integer) v.getTag(), false);
+        if (id == R.id.p_row) InsideActivity.zip(this, open.names.get((Integer) v.getTag()), open.uris.get((Integer) v.getTag()));
+        else if (id == R.id.p_share) Share.send(this, open.title, open.uris, (Integer) v.getTag(), false);
         else if (id == R.id.share_next) Share.one(this, open.title, open.uris, false);
         else if (id == R.id.share_all) Share.send(this, open.title, open.uris, -1, false);
         else if (id == R.id.delete) ask(open);

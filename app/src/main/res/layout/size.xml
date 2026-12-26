@@ -14,6 +14,8 @@
         <LinearLayout android:id="@+id/apps" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
         <Button android:id="@+id/own_add" style="@style/Btn" android:layout_marginStart="@dimen/side" android:layout_marginEnd="@dimen/side" android:layout_marginTop="8dp" android:text="@string/own_add" />
         <TextView style="@style/Text.Soft" android:padding="@dimen/side" android:text="@string/names_text" />
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@drawable/divider" />
+        <include android:id="@+id/go_into" layout="@layout/row_go" />
     </LinearLayout>
     </ScrollView>
     <Button android:id="@+id/use" style="@style/Btn.Main" android:layout_margin="12dp" android:minHeight="56dp" android:text="@string/use_size" />

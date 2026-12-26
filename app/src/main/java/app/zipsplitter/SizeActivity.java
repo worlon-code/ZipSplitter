@@ -1,12 +1,16 @@
 package app.zipsplitter;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
@@ -25,13 +29,13 @@ public final class SizeActivity extends Screen {
                 return true;
             }
         });
-        taps(R.id.use, R.id.own_add);
+        taps(R.id.use, R.id.own_add, R.id.go_into);
     }
 
     @Override void draw() {
         boolean free = !work.busy;
-        int chosen = Prefs.app(this);
-        Keys.draw(this, chosen < 0 ? Prefs.size(this) : null, free, this);
+        int chosen = Prefs.app(this), into = Prefs.into(this);
+        Keys.draw(this, chosen < 0 && into == 0 ? Prefs.size(this) : null, free, this);
         LinearLayout apps = findViewById(R.id.apps);
         apps.removeAllViews();
         for (int i = 0; i < Prefs.names(this); i++) {
@@ -56,6 +60,8 @@ public final class SizeActivity extends Screen {
         }
         show(R.id.own_add, Prefs.own(this).size() < Prefs.MOST);
         can(R.id.own_add, free);
+        row(R.id.go_into, getText(R.string.into_head), into > 0 ? getString(R.string.chosen, Ui.many(this, R.plurals.zips, into)) : getText(R.string.into_text));
+        can(R.id.go_into, free);
         can(R.id.use, free);
     }
 
@@ -65,6 +71,7 @@ public final class SizeActivity extends Screen {
         else if (id == R.id.key) { Prefs.size(this, String.valueOf(v.getTag())); done(); }
         else if (id == R.id.s_row) { Prefs.app(this, (Integer) v.getTag()); done(); }
         else if (id == R.id.own_add) startActivityForResult(new Intent(this, OwnActivity.class).putExtra("mb", size.getText().toString()), 1);
+        else if (id == R.id.go_into) into();
         else if (id == R.id.s_change) startActivityForResult(new Intent(this, OwnActivity.class).putExtra("which", (Integer) v.getTag() - Prefs.APPS.length), 1);
     }
 
@@ -72,8 +79,25 @@ public final class SizeActivity extends Screen {
         String s = size.getText().toString().trim();
         if (work.busy) return;
         if (Prefs.limit(s) == 0) { size.setError(getString(R.string.size_bad)); size.requestFocus(); return; }
-        if (!s.equals(Prefs.size(this))) Prefs.size(this, s); // the same number keeps the name that was chosen for it
+        if (!s.equals(Prefs.size(this)) || Prefs.into(this) > 0) Prefs.size(this, s); // the same number keeps the name that was chosen for it
         done();
+    }
+
+    private void into() {
+        View v = getLayoutInflater().inflate(R.layout.into, (ViewGroup) null);
+        final NumberPicker n = v.findViewById(R.id.into);
+        n.setMinValue(2);
+        n.setMaxValue(Plan.MOST);
+        n.setWrapSelectorWheel(false);
+        n.setValue(Prefs.into(this) > 0 ? Prefs.into(this) : 5);
+        ask(new AlertDialog.Builder(this).setTitle(R.string.into_head).setView(v).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.into_use, new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        n.clearFocus(); // takes a number that was typed
+                        Prefs.into(SizeActivity.this, n.getValue());
+                        done();
+                    }
+                }));
     }
 
     private void done() {

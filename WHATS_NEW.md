@@ -2,6 +2,18 @@
 
 The app shows the part for a new version before it updates, and the release page shows it too. Write one short line for each change, for the people who use the app. Newest first.
 
+## 1.5
+
+- For Gmail, files that it refuses go into zips of their own, so the other zips arrive.
+- Open several zips together. Their files go into one folder.
+- Make one zip for each main folder, or split into any number of zips.
+- Remove the place from photos before you share them.
+- Share the next zip from the widget or the notification.
+- See what's in each zip, with a search.
+- iPhone photos and screenshots can be made smaller too.
+- A damaged zip still gives you its good files.
+- Zips that come in parts, such as .z01 or .zip.001, open too.
+
 ## 1.4
 
 - Every job has its own simple screen, and the number of zips shows first.

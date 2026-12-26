@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -97,30 +98,34 @@ abstract class Screen extends Activity implements View.OnClickListener {
 
     void ask(AlertDialog.Builder b) { if (question != null) question.dismiss(); question = b.show(); }
 
-    interface Choice { void second(boolean on); }
+    interface Choice { void take(int answer); }
 
-    /** A question with two answers. A tap on one is the answer. */
-    void choose(int title, int first, int second, boolean on, final Choice then) {
+    /** A question with a few answers. A tap on one is the answer, by its place from 0 on. */
+    void choose(CharSequence title, int[] answers, int now, final Choice then) {
         View v = getLayoutInflater().inflate(R.layout.choice, (ViewGroup) null);
-        final RadioButton a = v.findViewById(R.id.first), b = v.findViewById(R.id.second);
-        a.setText(getText(first));
-        b.setText(getText(second));
-        (on ? b : a).setChecked(true);
+        RadioGroup group = v.findViewById(R.id.answers);
         View.OnClickListener tap = new View.OnClickListener() {
-            @Override public void onClick(View v) { question.dismiss(); then.second(v == b); }
+            @Override public void onClick(View v) { question.dismiss(); then.take((Integer) v.getTag()); }
         };
-        a.setOnClickListener(tap);
-        b.setOnClickListener(tap);
+        for (int i = 0; i < answers.length; i++) {
+            RadioButton b = (RadioButton) getLayoutInflater().inflate(R.layout.answer, group, false);
+            b.setId(View.generateViewId());
+            b.setText(getText(answers[i]));
+            b.setTag(i);
+            b.setOnClickListener(tap);
+            group.addView(b);
+            if (i == now) group.check(b.getId());
+        }
         ask(new AlertDialog.Builder(this).setTitle(title).setView(v).setNegativeButton(R.string.cancel, null));
     }
 
-    static final int ZIP = 1, PIECES = 2;
+    static final int ZIP = 1, ZIPS = 2;
 
     /** Opens the phone's file picker. The answer comes to onActivityResult. */
     boolean pick(int what) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 .putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"application/zip", "application/x-zip-compressed", "application/x-zip", "multipart/x-zip", "application/octet-stream"})
-                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, what == PIECES);
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, what == ZIPS);
         try {
             startActivityForResult(i, what);
             return true;

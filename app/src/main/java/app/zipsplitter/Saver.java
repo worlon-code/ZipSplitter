@@ -11,11 +11,15 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.service.notification.StatusBarNotification;
 import android.util.Log;
+
+import java.util.List;
 
 /** Keeps the phone working on a save while the person is in another app, and shows how far it is in a notification. */
 public final class Saver extends Service {
@@ -45,14 +49,36 @@ public final class Saver extends Service {
         if (me == null || !w.busy || now - shown < 1000) return; // Android drops updates that come faster
         shown = now;
         manager(c).notify(NOW, me.running(w));
+        if (w.job == Work.Job.SAVE) SizeWidget.refresh(c);
     }
 
     /** Called when the job is over. The result is a notification only for a person who isn't looking at the app. */
     static void end(Context c, String title, String text) {
         if (me != null) me.leave();
-        if (title == null) return;
-        manager(c).notify(RESULT, new Notification.Builder(c, DONE).setSmallIcon(R.drawable.ic_note).setColor(c.getColor(R.color.note))
-                .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(app(c)).setAutoCancel(true).build());
+        SizeWidget.refresh(c);
+        if (title != null) result(c, title, text, Work.get(c).job == Work.Job.SAVE && Work.get(c).allSaved());
+    }
+
+    private static void result(Context c, CharSequence title, CharSequence text, boolean saved) {
+        Notification.Builder b = new Notification.Builder(c, DONE).setSmallIcon(R.drawable.ic_note).setColor(c.getColor(R.color.note)).setOnlyAlertOnce(true)
+                .setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(app(c)).setAutoCancel(true);
+        List<Uri> next = saved ? Share.waiting(c) : null;
+        if (next != null) b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_note), Share.label(c, next, Prefs.shared(c)), next(c, 0)).build());
+        manager(c).notify(RESULT, b.build());
+    }
+
+    /** A zip was shared, so the button of the notification that is still there goes on to the next one. */
+    static void next(Context c) {
+        for (StatusBarNotification n : manager(c).getActiveNotifications()) {
+            if (n.getId() != RESULT || n.getNotification().actions == null) continue;
+            if (Share.waiting(c) == null) manager(c).cancel(RESULT);
+            else result(c, n.getNotification().extras.getCharSequence(Notification.EXTRA_TITLE), n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT), true);
+        }
+    }
+
+    /** Opens the share sheet for the next zip. */
+    static PendingIntent next(Context c, int code) {
+        return PendingIntent.getActivity(c, code, new Intent(c, NextActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     /** The person is back in the app, which shows the result itself. */
@@ -112,7 +138,7 @@ public final class Saver extends Service {
     }
 
     private static PendingIntent app(Context c) {
-        return MainActivity.with(c, new Intent(c, Work.get(c).job == Work.Job.REJOIN ? RejoinActivity.class : SplitActivity.class), 1);
+        return MainActivity.with(c, new Intent(c, Work.get(c).job == Work.Job.JOIN ? OpenActivity.class : SplitActivity.class), 1);
     }
 
     private static NotificationManager manager(Context c) {

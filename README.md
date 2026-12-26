@@ -5,14 +5,19 @@ Splits a big zip into smaller, ordinary zips that each stay under a size you set
 - Splits with no internet. Your zips never leave the phone.
 - Looks for a newer version in this repository's releases once a day when you open it, shows what's new, and installs it after you say yes. That is the only thing it uses the internet for.
 - Copies the files inside as they are, so passwords, dates and names stay the same.
-- Can make big photos smaller before the split, if you ask it to. Your own zip isn't changed.
+- Can make big photos smaller before the split, if you ask it to. iPhone photos and screenshots become JPG files. Your own zip isn't changed.
+- Can take the place where they were taken out of photos.
 - Has keys for Gmail, Outlook, Discord and WhatsApp, and keeps sizes that you name yourself. The email keys are 18 MB, because email makes files bigger and its limit is 25 MB.
-- Lets you leave out files before you split.
+- Shows which files Gmail refuses, such as .exe, and puts them in zips of their own.
+- Can also make one zip for each main folder, or split into a number of zips.
+- Lets you leave out files before you split, and shows what's in each zip.
 - Shares the zips one by one and marks those you shared, or shares all at once.
 - Adds a short note to a zip that you share, with its number and how to open it. You can switch this off.
 - Lists your past splits, to share them again or delete them.
-- Goes on saving while you use other apps or turn the screen off, and shows how far it is in a notification.
-- Cuts a single file that is over your size into pieces, and can rejoin them.
+- Goes on saving while you use other apps or turn the screen off, and shows how far it is in a notification. When it's done, share the next zip from the notification or the widget.
+- Cuts a single file that is over your size into pieces.
+- Opens several zips together into one folder, puts cut files back together, and opens zips in parts (`.z01`, `.zip.001`).
+- Saves the good files of a damaged zip.
 - Speaks English, Telugu and Hindi, and follows the phone's language.
 - Saves to `Download/Zip splitter`. Needs Android 10 or later.
 
@@ -37,8 +42,10 @@ Each push runs the tests and builds the app in GitHub Actions. That build is sig
 
 ## Code
 
-- `Zip.java`: reads, plans, writes and rejoins zips. It uses no Android code.
-- `Photos.java`: makes a photo smaller.
+- `Zip.java`: reads, plans, writes and rescues zips. It uses no Android code.
+- `Merge.java`: opens several zips into one folder, with their pieces and parts.
+- `Plan.java`: the ways to fill the zips. `Gmail.java`: the files that Gmail refuses.
+- `Photos.java`: makes a photo smaller, or takes its place out.
 - `Tree.java`: the files of a zip by folder, with their ticks. It uses no Android code either.
 - `Files.java`: the file picker's files and Downloads.
 - `Share.java`: shares saved zips and marks them.
@@ -46,7 +53,7 @@ Each push runs the tests and builds the app in GitHub Actions. That build is sig
 - `Saver.java`: keeps a save going in the background, with its notification.
 - `Update.java`: finds, downloads and installs a new release.
 - `Screen.java`: what every screen shares. `Ui.java` and `Keys.java` hold its small parts.
-- `MainActivity.java` (the first screen), `SplitActivity.java`, `SizeActivity.java`, `OwnActivity.java`, `FilesActivity.java`, `PastActivity.java`, `RejoinActivity.java`, `UpdateActivity.java` and `SettingsActivity.java`: the screens.
+- `MainActivity.java` (the first screen), `SplitActivity.java`, `SizeActivity.java`, `OwnActivity.java`, `FilesActivity.java`, `PastActivity.java`, `OpenActivity.java`, `InsideActivity.java`, `NextActivity.java`, `UpdateActivity.java` and `SettingsActivity.java`: the screens.
 - `SizeWidget.java`: the widget.
 - `res/values`, `res/values-te` and `res/values-hi`: the words in English, Telugu and Hindi. A new text goes into all three.
 - `test/device.py`: uses the app on an emulator and compares what it saved with the original.

@@ -30,10 +30,13 @@ final class Prefs {
         int i = app(c);
         return i < 0 ? of(c).getString("size", "30") : i < APPS.length ? String.valueOf(APP_SIZES[i]) : own(c).get(i - APPS.length)[1];
     }
-    static void size(Context c, String s) { of(c).edit().putString("size", s).remove("app").apply(); }
+    static void size(Context c, String s) { of(c).edit().putString("size", s).remove("app").remove("into").apply(); }
+    /** How many zips to make, or 0 when it goes by size. */
+    static int into(Context c) { return of(c).getInt("into", 0); }
+    static void into(Context c, int n) { of(c).edit().putInt("into", Math.max(2, Math.min(Plan.MOST, n))).remove("app").apply(); }
     /** The named size that was chosen, or -1. The person's own ones are counted on from those in APPS. */
     static int app(Context c) { int i = of(c).getInt("app", -1); return i < names(c) ? i : -1; }
-    static void app(Context c, int i) { if (i >= 0 && i < names(c)) of(c).edit().putInt("app", i).apply(); }
+    static void app(Context c, int i) { if (i >= 0 && i < names(c)) of(c).edit().putInt("app", i).remove("into").apply(); }
     static int names(Context c) { return APPS.length + own(c).size(); }
     /** A named size, as {name, size in MB}. */
     static String[] named(Context c, int i) { return i < APPS.length ? new String[] {APPS[i], String.valueOf(APP_SIZES[i])} : own(c).get(i - APPS.length); }
@@ -74,20 +77,45 @@ final class Prefs {
         JSONArray a = new JSONArray();
         for (String[] o : l) a.put(o[0]).put(o[1]);
         of(c).edit().putString("own", a.toString()).putInt("app", app).apply();
+        if (app >= 0) of(c).edit().remove("into").apply();
     }
 
     /** The saved zips that were shared, by their number in the phone's list of files. */
     static Set<String> shared(Context c) { return new HashSet<>(of(c).getStringSet("shared", new HashSet<String>())); }
     static void shared(Context c, Set<String> ids) { of(c).edit().putStringSet("shared", ids).apply(); }
 
-    static boolean few(Context c) { return of(c).getBoolean("few", false); }
-    static void few(Context c, boolean on) { of(c).edit().putBoolean("few", on).apply(); }
+    /** How the zips are filled, one of those in Plan. */
+    static int fill(Context c) { return of(c).getInt("fill", of(c).getBoolean("few", false) ? Plan.FEW : Plan.ORDER); } // "few" is from before version 1.5
+    static void fill(Context c, int how) { of(c).edit().putInt("fill", how).apply(); }
     static boolean whole(Context c) { return of(c).getBoolean("whole", false); }
     static void whole(Context c, boolean on) { of(c).edit().putBoolean("whole", on).apply(); }
+
+    /** What happens with files that Gmail refuses, one of those in Gmail. */
+    static int refused(Context c) { return of(c).getInt("refused", Gmail.APART); }
+    static void refused(Context c, int how) { of(c).edit().putInt("refused", how).apply(); }
+    /** Whether Gmail is what the zips are for. */
+    static boolean gmail(Context c) { return app(c) == 0; }
+
+    /** Whether photos lose the place where they were taken. */
+    static boolean noPlace(Context c) { return of(c).getBoolean("noPlace", false); }
+    static void noPlace(Context c, boolean on) { of(c).edit().putBoolean("noPlace", on).apply(); }
+
+    /** The size, or the number of zips, that a split is worked out for. A change in it needs a new one. */
+    static String goal(Context c) { return into(c) > 0 ? into(c) + " zips" : (gmail(c) ? "Gmail " : "") + size(c); }
 
     /** Whether a note goes along with a shared zip. */
     static boolean note(Context c) { return of(c).getBoolean("note", true); }
     static void note(Context c, boolean on) { of(c).edit().putBoolean("note", on).apply(); }
+
+    /** Whether the note also names what is in the zip. */
+    static boolean inside(Context c) { return of(c).getBoolean("inside", false); }
+    static void inside(Context c, boolean on) { of(c).edit().putBoolean("inside", on).apply(); }
+
+    /** The last split, for the widget and the notification: {title, is a file cut, when, then each zip}. */
+    static JSONArray last(Context c) {
+        try { return new JSONArray(of(c).getString("last", "[]")); } catch (JSONException e) { return new JSONArray(); }
+    }
+    static void last(Context c, JSONArray a) { of(c).edit().putString("last", a.toString()).apply(); }
 
     /** Whether the app has asked to show notifications. */
     static boolean asked(Context c) { return of(c).getBoolean("asked", false); }

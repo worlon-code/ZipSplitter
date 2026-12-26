@@ -10,11 +10,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -34,7 +38,7 @@ public final class Zip {
     /** What can go wrong. The app has a sentence for each, in the person's language. */
     public enum Why {
         DAMAGED, DAMAGED_AT, CUT_SHORT, LIST_LONG, LIST_BAD, INCOMPLETE, MULTI, STRONG, TOO_SMALL, TOO_MANY, WENT_AWAY, CHECK_FAILED,
-        NO_PIECE, MIXED, PIECE_BAD, NO_SUM, PIECE_WENT, CANT_OPEN, NO_DOWNLOADS
+        ZIP_BAD, NO_SUM, ALL_LOCKED, CANT_OPEN, NO_DOWNLOADS
     }
 
     /** A problem that the person can be told about. what: the names and sizes that its sentence needs. */
@@ -42,6 +46,8 @@ public final class Zip {
         public final Why why;
         final Object[] what;
         public Problem(Why why, Object... what) { super(why + " " + Arrays.toString(what)); this.why = why; this.what = what; }
+        /** Whether some of the files may still be whole. */
+        boolean damaged() { return why == Why.DAMAGED || why == Why.DAMAGED_AT || why == Why.CUT_SHORT || why == Why.LIST_BAD || why == Why.INCOMPLETE; }
     }
 
     /** Thrown when the person stops the work. */
@@ -72,6 +78,8 @@ public final class Zip {
         public final List<Entry> entries = new ArrayList<>();
         byte[] comment = NONE;
         public long size;
+        /** The list of files at its end is gone, so nothing tells how many there were. */
+        boolean stops;
     }
 
     public enum Kind { ZIP, WHOLE, PIECE }
@@ -80,6 +88,10 @@ public final class Zip {
         public Kind kind;
         public long size;
         public List<Entry> list;
+        /** Gmail refuses what is in it, so it goes another way. */
+        public boolean apart;
+        /** The main folder that it is made for, or null. */
+        public String folder;
         byte[] comment = NONE;
         int first;
         // Only for a piece of a file that is cut.
@@ -88,14 +100,6 @@ public final class Zip {
         public int i, n;
         long from, to, whole;
         public int files() { int c = 0; for (Entry e : list) if (!e.folder) c++; return c; }
-    }
-
-    public static final class Joined {
-        public String name;          // the file that was cut
-        public int have, pieces;
-        public List<Integer> missing = new ArrayList<>();
-        public long size;            // of the rejoined zip, once nothing is missing
-        List<Source> from = new ArrayList<>();
     }
 
     private static final byte[] NONE = new byte[0];
@@ -165,7 +169,10 @@ public final class Zip {
 
     // ---- Reading
 
-    public static Archive read(Source file, Progress progress) throws IOException {
+    public static Archive read(Source file, Progress progress) throws IOException { return read(file, progress, null); }
+
+    /** starts: for a zip that comes in parts such as .z01, where each part starts in the file. Its list counts from there. Else null. */
+    static Archive read(Source file, Progress progress, long[] starts) throws IOException {
         long size = file.size(), tailAt = Math.max(0, size - 22 - M16);
         byte[] tail = bytes(file, tailAt, size);
         ByteBuffer tv = le(tail);
@@ -176,24 +183,25 @@ public final class Zip {
         for (int p = tail.length - 22; p >= 0 && dirAt < 0; p--) {
             if (tv.getInt(p) != 0x06054b50 || p + 22 + u16(tv, p + 20) > tail.length) continue;
             sawEnd = true;
-            long at = tailAt + p, disk = u16(tv, p + 4), count = u16(tv, p + 10), len = u32(tv, p + 12), start = u32(tv, p + 16), end = at;
+            long at = tailAt + p, disk = u16(tv, p + 4), first = u16(tv, p + 6), count = u16(tv, p + 10), len = u32(tv, p + 12), start = u32(tv, p + 16), end = at;
             boolean z64 = false;
             if (at >= 76) {
                 ByteBuffer loc = le(bytes(file, at - 20, at));
                 if (loc.getInt(0) == 0x07064b50) {
-                    if (u32(loc, 16) > 1) throw new Problem(Why.MULTI);
-                    for (long where : new long[] {u64(loc, 8), at - 76}) { // the second is for a zip with something put in front of it
+                    if (starts == null && u32(loc, 16) > 1) throw new Problem(Why.MULTI);
+                    for (long where : new long[] {from(starts, u32(loc, 4)) + u64(loc, 8), at - 76}) { // the second is for a zip with something put in front of it
                         if (where + 56 > at) continue;
                         ByteBuffer r = le(bytes(file, where, where + 56));
                         if (r.getInt(0) != 0x06064b50) continue;
-                        disk = u32(r, 16); count = u64(r, 32); len = u64(r, 40); start = u64(r, 48); end = where; z64 = true;
+                        disk = u32(r, 16); first = u32(r, 20); count = u64(r, 32); len = u64(r, 40); start = u64(r, 48); end = where; z64 = true;
                         break;
                     }
                 }
             }
-            if (disk != 0 && !(disk == M16 && !z64)) throw new Problem(Why.MULTI);
-            long real = end - len;
-            if (real < 0) continue;
+            if (starts == null && disk != 0 && !(disk == M16 && !z64)) throw new Problem(Why.MULTI);
+            if (starts != null) start += from(starts, first);
+            long real = starts == null ? end - len : start;
+            if (real < 0 || real + len > end) continue;
             if (count > 0) {
                 byte[] s = bytes(file, real, real + 4);
                 if (s.length < 4 || le(s).getInt(0) != 0x02014b50) continue;
@@ -217,13 +225,16 @@ public final class Zip {
             Entry e = new Entry();
             byte[][] ex = splitExtra(Arrays.copyOfRange(win, w + 46 + n, w + 46 + n + x));
             e.usize = u32(v, w + 24); e.csize = u32(v, w + 20); e.at = u32(v, w + 42);
+            long part = u16(v, w + 34);
             if (ex[1] != null) {
                 ByteBuffer z = le(ex[1]);
                 int q = 0;
                 if (e.usize == M32) { e.usize = big(z, q); q += 8; }
                 if (e.csize == M32) { e.csize = big(z, q); q += 8; }
-                if (e.at == M32) e.at = big(z, q);
+                if (e.at == M32) { e.at = big(z, q); q += 8; }
+                if (part == M16 && q + 4 <= z.capacity()) part = u32(z, q);
             }
+            e.at += from(starts, part);
             e.i = zip.entries.size();
             e.name = Arrays.copyOfRange(win, w + 46, w + 46 + n);
             e.text = decode(e.name);
@@ -270,6 +281,186 @@ public final class Zip {
         return zip;
     }
 
+    private static long from(long[] starts, long part) throws Problem {
+        if (starts == null) return 0;
+        if (part >= starts.length) throw new Problem(Why.LIST_BAD);
+        return starts[(int) part];
+    }
+
+    /** How many parts a zip came in, by what the last of them says. 1 for a zip that isn't in parts. */
+    static int parts(Source last) throws IOException {
+        byte[] t = bytes(last, last.size() - 22 - M16, last.size());
+        ByteBuffer v = le(t);
+        for (int p = t.length - 22; p >= 0; p--) if (v.getInt(p) == 0x06054b50 && p + 22 + u16(v, p + 20) <= t.length) return u16(v, p + 4) == M16 ? 1 : u16(v, p + 4) + 1;
+        return 1;
+    }
+
+    // ---- A damaged zip. Its files are looked for one by one, and only those that are whole count.
+
+    /**
+     * The whole files of a zip that can't be read the usual way, or null when it has none.
+     * lost gets the names of the others, as far as the zip still tells them.
+     */
+    static Archive rescue(Source file, Collection<String> lost, final Progress progress) throws IOException {
+        final long size = file.size();
+        Archive zip = new Archive();
+        zip.size = size;
+        zip.comment = NONE;
+        Set<String> all = new LinkedHashSet<>(), good = new HashSet<>();
+        Map<String, Entry> listed = new HashMap<>();
+        OutputStream nowhere = new OutputStream() { @Override public void write(int b) {} @Override public void write(byte[] b, int off, int len) {} };
+        byte[] win = NONE;
+        long winAt = 0, o = 0;
+        while (o + 30 <= size) {
+            int w = (int) (o - winAt);
+            if (w + 4 > win.length) {
+                win = bytes(file, o, o + CHUNK); winAt = o; w = 0;
+                if (win.length < 30) break;
+                if (progress != null) progress.at((double) o / size);
+            }
+            if (win[w] != 'P' || win[w + 1] != 'K' || !(win[w + 2] == 3 && win[w + 3] == 4 || win[w + 2] == 1 && win[w + 3] == 2)) { o++; continue; }
+            boolean list = win[w + 2] == 1;
+            final Entry e = list ? line(file, o) : head(file, o);
+            if (e == null) { o += 4; continue; }
+            if (list) { listed.put(e.text, e); if (!e.folder) all.add(e.text); o = e.at; continue; }
+            final long at = o;
+            Progress inside = progress == null ? null : new Progress() {
+                @Override public void at(double s) throws IOException { progress.at((at + s * Math.min(e.csize, size - at)) / size); }
+            };
+            long next = o + 30;
+            boolean known = e.csize >= 0, ok = e.folder;
+            if (known || measure(file, e, inside)) {
+                long end = e.data + e.csize;
+                boolean ends = end <= size && follows(file, end);
+                if (!known && e.method == 8 && !e.locked) ok = true; // it was looked at from start to end already
+                else if (!ok && opens(e) && end <= size) {
+                    try { unpack(file, e, nowhere, inside); ok = true; } catch (Problem bad) { ok = false; }
+                } else if (!ok) ok = ends;
+                if (ok || ends) next = end;
+            }
+            if (!e.folder) all.add(e.text);
+            if (ok) { e.i = zip.entries.size(); zip.entries.add(e); good.add(e.text); }
+            o = Math.max(o + 4, next);
+        }
+        boolean any = false;
+        for (Entry e : zip.entries) {
+            any |= !e.folder;
+            Entry l = listed.get(e.text);
+            if (l != null && (l.crc == e.crc || e.folder)) { e.made = l.made; e.attrs = l.attrs; e.ext = l.ext; e.comment = l.comment; e.extra = l.extra; }
+        }
+        for (String s : all) if (!good.contains(s)) lost.add(s);
+        zip.stops = listed.isEmpty();
+        return any ? zip : null;
+    }
+
+    /** A file by its own header, or null when there is none. csize is -1 when the header doesn't tell it. */
+    private static Entry head(Source file, long o) throws IOException {
+        byte[] b = bytes(file, o, o + 30);
+        if (b.length < 30) return null;
+        ByteBuffer h = le(b);
+        int n = u16(h, 26), x = u16(h, 28);
+        b = bytes(file, o + 30, o + 30 + n + x);
+        Entry e = new Entry();
+        e.need = u16(h, 4); e.made = e.need; e.flags = u16(h, 6); e.method = u16(h, 8);
+        if (n == 0 || b.length < n + x || (e.need & 255) > 63 || e.method > 99 || (e.flags & 0x2000) != 0) return null;
+        e.name = Arrays.copyOf(b, n);
+        e.text = decode(e.name);
+        if (odd(e.text)) return null;
+        byte[][] ex = splitExtra(Arrays.copyOfRange(b, n, n + x));
+        e.time = h.getInt(10); e.crc = h.getInt(14); e.csize = u32(h, 18); e.usize = u32(h, 22);
+        if (ex[1] != null && ex[1].length >= 16 && (e.usize == M32 || e.csize == M32)) {
+            e.usize = le(ex[1]).getLong(0); e.csize = le(ex[1]).getLong(8);
+            if (e.usize < 0 || e.csize < 0) return null;
+        }
+        e.lextra = ex[0]; e.extra = e.comment = NONE;
+        e.at = o; e.data = o + 30 + n + x;
+        e.locked = (e.flags & 1) != 0;
+        e.folder = (e.text.endsWith("/") || e.text.endsWith("\\")) && e.usize == 0;
+        if ((e.flags & 8) != 0 && e.csize == 0 && !e.folder) e.csize = -1;
+        return e;
+    }
+
+    /** A line of the list at the end of the zip, for what only the list tells. at is where the next line starts. */
+    private static Entry line(Source file, long o) throws IOException {
+        byte[] b = bytes(file, o, o + 46);
+        if (b.length < 46) return null;
+        ByteBuffer h = le(b);
+        int n = u16(h, 28), x = u16(h, 30), c = u16(h, 32);
+        b = bytes(file, o + 46, o + 46 + n + x + c);
+        if (n == 0 || b.length < n + x + c || (u16(h, 6) & 255) > 63) return null;
+        Entry e = new Entry();
+        e.text = decode(Arrays.copyOf(b, n));
+        if (odd(e.text)) return null;
+        e.made = u16(h, 4); e.crc = h.getInt(16); e.attrs = u16(h, 36); e.ext = h.getInt(38);
+        e.extra = splitExtra(Arrays.copyOfRange(b, n, n + x))[0];
+        e.comment = Arrays.copyOfRange(b, n + x, b.length);
+        e.folder = (e.text.endsWith("/") || e.text.endsWith("\\")) && u32(h, 24) == 0;
+        e.at = o + 46 + n + x + c;
+        return e;
+    }
+
+    /** No file has such a name, so the bytes only look like part of a zip. */
+    private static boolean odd(String name) {
+        for (int i = 0; i < name.length(); i++) if (name.charAt(i) < ' ') return true;
+        return false;
+    }
+
+    /** Whether something that belongs to a zip starts right after a file. */
+    private static boolean follows(Source file, long end) throws IOException {
+        byte[] b = bytes(file, end, end + 4);
+        if (b.length < 4 || b[0] != 'P' || b[1] != 'K') return false;
+        return b[2] == 3 && b[3] == 4 || b[2] == 1 && b[3] == 2 || b[2] == 7 && b[3] == 8 || b[2] == 5 && b[3] == 6 || b[2] == 6 && b[3] == 8;
+    }
+
+    /** Works out how long a file is that was packed before that was known. A few bytes after it tell. */
+    private static boolean measure(Source file, Entry e, Progress progress) throws IOException {
+        long size = file.size(), pos = e.data;
+        if (e.method == 8 && !e.locked) {
+            Inflater z = new Inflater(true);
+            byte[] in = new byte[1 << 16], out = new byte[1 << 17];
+            CRC32 crc = new CRC32();
+            try {
+                while (!z.finished()) {
+                    if (z.needsDictionary()) return false;
+                    if (z.needsInput()) {
+                        int n = fill(file, pos, in, in.length);
+                        if (n <= 0) return false;
+                        z.setInput(in, 0, n);
+                        pos += n;
+                        if (progress != null) progress.at(0);
+                    }
+                    crc.update(out, 0, z.inflate(out));
+                }
+            } catch (DataFormatException bad) {
+                return false;
+            } finally {
+                e.csize = z.getBytesRead(); e.usize = z.getBytesWritten();
+                z.end();
+            }
+            byte[] b = bytes(file, e.data + e.csize, e.data + e.csize + 8);
+            if (b.length < 8) { e.csize = -1; return false; }
+            e.crc = (int) crc.getValue();
+            return e.crc == le(b).getInt(le(b).getInt(0) == 0x08074b50 ? 4 : 0);
+        }
+        byte[] win = bytes(file, pos, pos + CHUNK);
+        while (win.length >= 16) {
+            ByteBuffer v = le(win);
+            for (int i = 0; i + 16 <= win.length; i++) {
+                if (win[i] != 'P' || win[i + 1] != 'K' || win[i + 2] != 7 || win[i + 3] != 8) continue;
+                long at = pos + i - e.data;
+                boolean far = i + 24 <= win.length && v.getLong(i + 8) == at;
+                if (!far && u32(v, i + 8) != at) continue;
+                e.crc = v.getInt(i + 4); e.csize = at; e.usize = far ? v.getLong(i + 16) : u32(v, i + 12);
+                return true;
+            }
+            if (win.length < CHUNK) break;
+            pos += win.length - 23;
+            if (progress != null) progress.at(0);
+            win = bytes(file, pos, pos + CHUNK);
+        }
+        return false;
+    }
+
     private static Problem damaged(Entry e) { return new Problem(Why.DAMAGED_AT, e.text); }
 
     private static long big(ByteBuffer z, int q) throws Problem {
@@ -297,7 +488,7 @@ public final class Zip {
 
     private static byte[] howTo(String name, int n) {
         return utf8("\"" + name + "\" was too big for one zip, so it was cut into " + n + " pieces.\r\n\r\n"
-                + "To put it back together, open Zip splitter, choose Rejoin a cut file and pick all the zips that hold its pieces.\r\n\r\n"
+                + "To put it back together, open Zip splitter, choose Open zips together and pick all the zips that hold its pieces.\r\n\r\n"
                 + "Without the app, unpack all the pieces into one folder. Then either:\r\n"
                 + "- open " + name + ".zip.001 with 7-Zip or another app that opens split archives, or\r\n"
                 + "- on Windows, run:  copy /b \"" + name + ".zip.*\" \"" + name + ".zip\"\r\n"
@@ -315,42 +506,54 @@ public final class Zip {
      */
     public static List<Part> plan(Archive zip, long limit, boolean few, boolean whole) throws Problem { return plan(zip, zip.entries, limit, few, whole); }
     public static List<Part> plan(Archive zip, List<Entry> entries, long limit, boolean few, boolean whole) throws Problem {
+        List<List<Entry>> each = new ArrayList<>(entries.size());
+        for (Entry e : entries) each.add(Collections.singletonList(e));
+        return planTogether(zip, each, limit, few, whole);
+    }
+
+    /** The same for groups of files. Each group stays in one zip, unless it is too big for that. */
+    static List<Part> planTogether(Archive zip, List<List<Entry>> groups, long limit, boolean few, boolean whole) throws Problem {
         long max = limit - 1;
         final boolean far = max >= M32;
         byte[] comment = zip.comment.length < limit / 20 ? zip.comment : NONE;
-        List<Entry> todo = entries;
+        List<Bin> todo = new ArrayList<>(groups.size());
+        for (List<Entry> g : groups) {
+            Bin b = new Bin();
+            b.list.addAll(g);
+            for (Entry e : g) b.used += localSize(e) + centralSize(e, far);
+            todo.add(b);
+        }
         if (few) {
-            todo = new ArrayList<>(todo);
-            Collections.sort(todo, new Comparator<Entry>() {
-                @Override public int compare(Entry a, Entry b) { return Long.compare(localSize(b) + centralSize(b, far), localSize(a) + centralSize(a, far)); }
-            });
+            Collections.sort(todo, new Comparator<Bin>() { @Override public int compare(Bin a, Bin b) { return Long.compare(b.used, a.used); } });
         }
         List<Bin> bins = new ArrayList<>(), open = new ArrayList<>();
         List<Entry> over = new ArrayList<>();
-        for (Entry e : todo) {
-            long c = localSize(e) + centralSize(e, far);
-            if (c > max - endSize(1, far, comment)) { over.add(e); continue; }
+        List<Part> parts = new ArrayList<>();
+        for (Bin g : todo) {
+            long c = g.used;
+            int n = g.list.size();
+            if (c > max - endSize(n, far, comment)) {
+                if (n == 1) over.add(g.list.get(0)); else parts.addAll(plan(zip, g.list, limit, few, whole));
+                continue;
+            }
             Bin b = null;
             if (few) {
-                for (Bin x : open) if (x.used + c <= max - endSize(x.list.size() + 1, far, comment)) { b = x; break; }
+                for (Bin x : open) if (x.used + c <= max - endSize(x.list.size() + n, far, comment)) { b = x; break; }
             } else if (!bins.isEmpty()) {
                 b = bins.get(bins.size() - 1);
-                if (b.used + c > max - endSize(b.list.size() + 1, far, comment)) b = null;
+                if (b.used + c > max - endSize(b.list.size() + n, far, comment)) b = null;
             }
             if (b == null) { b = new Bin(); bins.add(b); open.add(b); }
-            b.list.add(e);
+            b.list.addAll(g.list);
             b.used += c;
             if (few && max - endSize(b.list.size() + 1, far, comment) - b.used < 80) open.remove(b);
         }
         Comparator<Entry> own = new Comparator<Entry>() {
             @Override public int compare(Entry a, Entry b) { return Integer.compare(a.i, b.i); }
         };
-        List<Part> parts = new ArrayList<>();
         for (Bin b : bins) {
             Collections.sort(b.list, own);
-            Part p = new Part();
-            p.kind = Kind.ZIP; p.list = b.list; p.comment = comment; p.size = zipSize(b.list, comment); p.first = b.list.get(0).i;
-            parts.add(p);
+            parts.add(part(b.list, comment));
         }
         Collections.sort(over, own);
         Set<String> taken = new HashSet<>();
@@ -385,6 +588,22 @@ public final class Zip {
             @Override public int compare(Part a, Part b) { return Integer.compare(a.first, b.first); }
         });
         return parts;
+    }
+
+    private static Part part(List<Entry> list, byte[] comment) {
+        Part p = new Part();
+        p.kind = Kind.ZIP; p.list = list; p.comment = comment; p.size = zipSize(list, comment); p.first = list.get(0).i;
+        return p;
+    }
+
+    /** Makes two zips of one, about as big as each other. It has to hold more than one file. */
+    static List<Part> halves(Part p) {
+        long half = 0, used = 0;
+        for (Entry e : p.list) half += localSize(e);
+        half /= 2;
+        int k = 1;
+        for (used = localSize(p.list.get(0)); k < p.list.size() - 1 && used + localSize(p.list.get(k)) / 2 <= half; k++) used += localSize(p.list.get(k));
+        return Arrays.asList(part(new ArrayList<>(p.list.subList(0, k)), p.comment), part(new ArrayList<>(p.list.subList(k, p.list.size())), p.comment));
     }
 
     /** The last part of a path, with no character that a phone or Windows refuses. */
@@ -542,8 +761,8 @@ public final class Zip {
         return b.length == e.usize && (int) c.getValue() == e.crc ? b : null;
     }
 
-    /** The same file with other bytes, which are at a place in another source. Its name, date and place in the zip stay. */
-    static Entry instead(Entry e, Source from, long at, byte[] b) {
+    /** The same file with other bytes, which are at a place in another source. Its date and place in the zip stay, and its name if there is no new one. */
+    static Entry instead(Entry e, Source from, long at, byte[] b, String name) {
         CRC32 c = new CRC32();
         c.update(b, 0, b.length);
         Entry n = new Entry();
@@ -551,7 +770,18 @@ public final class Zip {
         n.made = e.made; n.need = e.need; n.time = e.time; n.attrs = e.attrs; n.ext = e.ext;
         n.flags = e.flags & 0x800; n.method = 0; n.crc = (int) c.getValue(); n.usize = n.csize = b.length;
         n.from = from; n.data = at;
+        if (name != null) {
+            n.text = name; n.name = utf8(name); n.flags = 0x800;
+            n.extra = nameless(e.extra); n.lextra = nameless(e.lextra);
+        }
         return n;
+    }
+
+    /** An extra field with no second name in it. */
+    private static byte[] nameless(byte[] x) {
+        ByteBuffer v = le(x), keep = le(x.length);
+        for (int o = 0; o + 4 <= x.length && o + 4 + u16(v, o + 2) <= x.length; o += 4 + u16(v, o + 2)) if (u16(v, o) != 0x7075) keep.put(x, o, 4 + u16(v, o + 2));
+        return Arrays.copyOf(keep.array(), keep.position());
     }
 
     private static Entry stored(String name, int crc, long size) {
@@ -611,55 +841,80 @@ public final class Zip {
         if (!ok) throw new Problem(Why.CHECK_FAILED);
     }
 
-    // ---- Rejoining
+    // ---- Opening
 
     private static final Pattern NOTE = Pattern.compile("^zip-splitter piece (\\d{1,5}) of (\\d{1,5}), (\\d{1,17}) bytes");
 
-    /** Looks at the zips that hold the pieces of one cut file. */
-    public static Joined pieces(List<Source> files, List<String> names) throws IOException {
-        Joined j = new Joined();
-        long total = 0;
-        Source[] have = null;
-        for (int k = 0; k < files.size(); k++) {
-            final Source f = files.get(k);
-            Archive z = read(f, null);
-            Matcher m = NOTE.matcher(decode(z.comment));
-            if (!m.find() || z.entries.isEmpty()) throw new Problem(Why.NO_PIECE, names.get(k));
-            final Entry e = z.entries.get(0);
-            String base = e.text.replaceAll("\\.\\d+$", "").replaceAll("\\.zip$", "");
-            int i = Integer.parseInt(m.group(1)), n = Integer.parseInt(m.group(2));
-            long all = Long.parseLong(m.group(3));
-            if (have == null) { j.name = base; j.pieces = n; total = all; have = new Source[n]; }
-            else if (!base.equals(j.name) || all != total || n != j.pieces) throw new Problem(Why.MIXED);
-            if (i < 1 || i > n) throw new Problem(Why.PIECE_BAD, names.get(k));
-            if (have[i - 1] == null) j.have++;
-            have[i - 1] = new Source() {
-                @Override public long size() { return e.csize; }
-                @Override public int read(long pos, byte[] b, int off, int len) throws IOException {
-                    return pos >= e.csize ? -1 : f.read(e.data + pos, b, off, (int) Math.min(len, e.csize - pos));
-                }
-            };
-        }
-        for (int i = 0; have != null && i < have.length; i++) {
-            if (have[i] == null) j.missing.add(i + 1); else { j.from.add(have[i]); j.size += have[i].size(); }
-        }
-        if (j.missing.isEmpty() && j.size != total) throw new Problem(Why.NO_SUM);
-        return j;
+    /** For a zip that holds a piece of a cut file: its place from 1, how many there are, and the bytes in all. Else null. */
+    static long[] piece(Archive z) {
+        Matcher m = NOTE.matcher(decode(z.comment));
+        if (!m.find() || z.entries.isEmpty()) return null;
+        long i = Long.parseLong(m.group(1)), n = Long.parseLong(m.group(2));
+        return i < 1 || i > n || n > 9999 ? null : new long[] {i, n, Long.parseLong(m.group(3))};
     }
 
-    /** Writes the rejoined zip, which holds the file that was cut. */
-    public static void rejoin(Joined j, OutputStream out, Progress progress) throws IOException {
-        byte[] buf = new byte[CHUNK];
-        long done = 0;
-        for (Source s : j.from) {
-            long pos = 0, size = s.size();
-            while (pos < size) {
-                int n = fill(s, pos, buf, (int) Math.min(buf.length, size - pos));
-                if (n <= 0) throw new Problem(Why.PIECE_WENT);
-                out.write(buf, 0, n);
-                pos += n; done += n;
-                if (progress != null) progress.at((double) done / j.size);
+    /** Several stored files read as one. In the right order, the pieces of a cut file are a zip with that file in it. */
+    static Source chain(List<? extends Source> files, List<Entry> pieces) {
+        long[] at = new long[pieces.size()], len = new long[at.length];
+        for (int i = 0; i < at.length; i++) { at[i] = pieces.get(i).data; len[i] = pieces.get(i).csize; }
+        return chain(files, at, len);
+    }
+
+    /** Several whole files read as one. */
+    static Source chain(List<? extends Source> files) throws IOException {
+        long[] len = new long[files.size()];
+        for (int i = 0; i < len.length; i++) len[i] = files.get(i).size();
+        return chain(files, new long[len.length], len);
+    }
+
+    private static Source chain(final List<? extends Source> files, final long[] at, final long[] len) {
+        final long[] end = new long[len.length];
+        long all = 0;
+        for (int i = 0; i < end.length; i++) end[i] = all += len[i];
+        final long size = all;
+        return new Source() {
+            @Override public long size() { return size; }
+            @Override public int read(long pos, byte[] b, int off, int n) throws IOException {
+                if (pos >= size) return -1;
+                int i = 0;
+                while (end[i] <= pos) i++;
+                return files.get(i).read(at[i] + len[i] - (end[i] - pos), b, off, (int) Math.min(n, end[i] - pos));
             }
+        };
+    }
+
+    static boolean opens(Entry e) { return !e.locked && (e.method == 0 && e.csize == e.usize || e.method == 8); }
+
+    /** Unpacks one file, and checks that it is whole. */
+    static void unpack(Source f, Entry e, OutputStream out, Progress progress) throws IOException {
+        CRC32 crc = new CRC32();
+        byte[] in = new byte[1 << 16], b = e.method == 0 ? in : new byte[1 << 17];
+        long pos = e.data, end = e.data + e.csize, done = 0;
+        Inflater z = e.method == 0 ? null : new Inflater(true);
+        try {
+            while (done < e.usize) {
+                if (progress != null) progress.at((double) done / e.usize);
+                int n;
+                if (z == null || z.needsInput()) {
+                    n = pos >= end ? 0 : fill(f, pos, in, (int) Math.min(in.length, end - pos));
+                    if (n <= 0) throw new Problem(Why.DAMAGED_AT, e.text);
+                    pos += n;
+                    if (z != null) z.setInput(in, 0, n);
+                } else n = 0;
+                if (z != null) {
+                    n = z.inflate(b);
+                    if (n == 0 && (z.finished() || z.needsDictionary())) throw new Problem(Why.DAMAGED_AT, e.text);
+                }
+                if (done + n > e.usize) throw new Problem(Why.DAMAGED_AT, e.text);
+                crc.update(b, 0, n);
+                out.write(b, 0, n);
+                done += n;
+            }
+        } catch (DataFormatException bad) {
+            throw new Problem(Why.DAMAGED_AT, e.text);
+        } finally {
+            if (z != null) z.end();
         }
+        if ((int) crc.getValue() != e.crc) throw new Problem(Why.DAMAGED_AT, e.text);
     }
 }

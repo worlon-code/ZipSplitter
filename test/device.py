@@ -157,19 +157,40 @@ with zipfile.ZipFile('Backup.zip', 'w', zipfile.ZIP_STORED) as z:
 open('Photo.java', 'w').write('''
 public class Photo { public static void main(String[] a) throws Exception {
     java.util.Random r = new java.util.Random(Integer.parseInt(a[0]));
-    java.awt.image.BufferedImage i = new java.awt.image.BufferedImage(4000, 3000, 1);
-    for (int y = 0; y < 3000; y++) for (int x = 0; x < 4000; x++) i.setRGB(x, y, (x / 16 & 255) << 16 | (y / 12 & 255) << 8 | r.nextInt(120) + (x + y) / 60);
-    javax.imageio.ImageIO.write(i, "jpg", new java.io.File(a[1])); } }''')
+    int w = Integer.parseInt(a[2]), h = Integer.parseInt(a[3]);
+    java.awt.image.BufferedImage i = new java.awt.image.BufferedImage(w, h, 1);
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) i.setRGB(x, y, (x / 16 & 255) << 16 | (y / 12 & 255) << 8 | r.nextInt(120) + (x + y) / 60 & 255);
+    javax.imageio.ImageIO.write(i, a[1].replaceAll(".*[.]", ""), new java.io.File(a[1])); } }''')
+open('Look.java', 'w').write('''
+public class Look { public static void main(String[] a) throws Exception {
+    java.awt.image.BufferedImage i = javax.imageio.ImageIO.read(new java.io.File(a[0]));
+    for (int x : new int[] {i.getWidth() / 8, i.getWidth() * 7 / 8}) { java.awt.Color c = new java.awt.Color(i.getRGB(x, i.getHeight() / 8)); System.out.println(c.getRed() > 180 && c.getGreen() < 80 && c.getBlue() < 80 ? "red" : "other"); } } }''')
 CAMERA = b'\xff\xe1\x00\x22Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0\x06\0\0\0\0\0\0'
+
+
+def picture(seed, name, w, h):
+    subprocess.run(['java', '-Djava.awt.headless=true', 'Photo.java', str(seed), name, str(w), str(h)], check=True)
+    return open(name, 'rb').read()
+
+
 photos = []
 for i in range(3):
-    subprocess.run(['java', '-Djava.awt.headless=true', 'Photo.java', str(i), 'p.jpg'], check=True)
-    b = open('p.jpg', 'rb').read(); photos.append((f'Goa/IMG_{i}.jpg', b[:2] + CAMERA + b[2:]))
-make('Photos.zip', photos + [('Goa/broken.jpg', rnd.randbytes(400_000)), ('Goa/notes.txt', b'hello ' * 2000)])
+    b = picture(i, 'p.jpg', 4000, 3000); photos.append((f'Goa/IMG_{i}.jpg', b[:2] + CAMERA + b[2:]))
+IPHONE, PLACE = open('test/photo.heic', 'rb').read(), bytes.fromhex('0000005100000001') # it is red at the top right, and was taken at 81 degrees east
+assert PLACE in IPHONE
+SCREEN = picture(9, 'p.png', 1080, 2400)
+make('Photos.zip', photos + [('Goa/IMG_9.HEIC', IPHONE), ('Goa/Screenshot.png', SCREEN), ('Goa/broken.jpg', rnd.randbytes(400_000)), ('Goa/notes.txt', b'hello ' * 2000)])
+make('Office.zip', [(f'Office/Bills/bill {i}.pdf', rnd.randbytes(2_500_000)) for i in range(3)] + [('Office/Tools/setup.exe', rnd.randbytes(900_000)), ('Office/Tools/how to.txt', b'hello ' * 500)]
+     + [(f'Office/Plans/plan {i}.pdf', rnd.randbytes(1_500_000)) for i in range(4)])
+# One zip in three parts, and one whose download stopped in the middle of a file
+make('Parts.zip', [(f'day {i}.txt', rnd.randbytes(300_000)) for i in range(8)])
+b = open('Parts.zip', 'rb').read()
+for i in range(3): open(f'Parts.zip.00{i + 1}', 'wb').write(b[i * 900_000:(i + 1) * 900_000])
+open('Stopped.zip', 'wb').write(open('Office.zip', 'rb').read()[:10_500_000]) # in the second plan
 for _ in range(60): # storage can come up a little after the phone does
     if 'ok' in sh('echo ok > /sdcard/Download/ready.txt && cat /sdcard/Download/ready.txt && rm /sdcard/Download/ready.txt', check=False): break
     time.sleep(2)
-for f in ('Trip.zip', 'Backup.zip', 'Photos.zip'):
+for f in ('Trip.zip', 'Backup.zip', 'Photos.zip', 'Office.zip', 'Stopped.zip', 'Parts.zip.001', 'Parts.zip.002', 'Parts.zip.003'):
     adb('push', f, '/sdcard/Download/' + f)
     sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}')
 adb('install', APK)
@@ -209,28 +230,62 @@ def split():
     scroll(); shot('list')
 
 
-def rejoin():
-    print('2. Rejoin the cut file')
-    home(); tap(seek('Rejoin a cut file')); tap(find('Choose the pieces')); time.sleep(3); shot('pieces-picker')
-    if not find(r'Trip-part\d+\.zip', 3, optional=True):
+def together(files, folder=None):
+    """Open zips together: choose these files, in this folder of the zip splitter's or in Downloads."""
+    home(); tap(seek('Open zips together')); tap(find('Choose the zips')); time.sleep(3)
+    if not find(re.escape(files[0]), 3, optional=True):
         tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
-        for d in ('Zip splitter', 'Trip'):
-            n = find(d, 6, optional=True)
+        for d in ('Zip splitter', folder) if folder else ():
+            n = find(re.escape(d), 6, optional=True)
             if n: tap(n)
+    for k, f in enumerate(files): tap(seek(re.escape(f)), long=k == 0)
+    shot('together-chosen'); tap(find('(?i)select|open'))
+
+
+def opened(name):
+    subprocess.run(['rm', '-rf', name]); adb('pull', f'/sdcard/Download/Zip splitter/Opened/{name}', name)
+    return {os.path.relpath(f'{d}/{f}', name): open(f'{d}/{f}', 'rb').read() for d, _, fs in os.walk(name) for f in fs}
+
+
+def rejoin():
+    print('2. Open zips together: a cut file, a zip in parts and a damaged zip')
     holds = [f for f in sorted(os.listdir('Trip')) if b'piece' in zipfile.ZipFile('Trip/' + f).comment]
-    for k, f in enumerate(holds): tap(seek(re.escape(f)), long=k == 0)
-    shot('pieces-chosen')
-    tap(find('(?i)select|open'))
-    find('“.* video.mp4” is in Download/Zip splitter as .*', 40); shot('rejoined')
-    adb('pull', '/sdcard/Download/Zip splitter/', 'all')
-    j = [f'{d}/{f}' for d, _, fs in os.walk('all') for f in fs if 'rejoined' in f]
-    assert digest(zipfile.ZipFile(j[0]))[0] == [d for d in digest(zipfile.ZipFile('Trip.zip')) if d[0].endswith('.mp4')][0]
-    print('MATCH: the rejoined file')
+    os.rename('Trip', 'Trip zips'); together(holds, 'Trip')
+    find(r'\d+ files? (is|are) in Download/Zip splitter/Opened/Trip\..*1 cut file was put back together\..*', 60); shot('together')
+    whole = zipfile.ZipFile('Trip.zip'); got = opened('Trip')
+    for f, b in got.items(): assert b == whole.read(next(n for n in whole.namelist() if n.endswith(f))), f
+    assert any(f.endswith('video.mp4') for f in got), list(got); print('MATCH: the cut file, and', len(got) - 1, 'more from the same zips')
+    together(['Parts.zip.001', 'Parts.zip.003']); find('“Parts.zip” comes in parts. Choose these too: Parts.zip.002.', 30); shot('part-missing')
+    together(['Parts.zip.001', 'Parts.zip.002', 'Parts.zip.003']); find('8 files are in Download/Zip splitter/Opened/Parts.', 30); shot('parts')
+    whole = zipfile.ZipFile('Parts.zip'); assert opened('Parts') == {n: whole.read(n) for n in whole.namelist()}; print('MATCH: the zip in 3 parts')
+    home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 5; input keyevent 66'); tap(find('Choose a zip')); choose('Stopped.zip')
+    find('This zip is damaged, but 6 files in it are good..*1 damaged file was left out: plan 1.pdf..*The end of the zip is missing.*', 40); shot('damaged'); save(); find('In Download/Zip splitter/Stopped', 30)
+    whole, got = zipfile.ZipFile('Office.zip'), {}
+    for f in os.listdir(pull('Stopped')): z = zipfile.ZipFile('Stopped/' + f); assert z.testzip() is None; got.update((n, z.read(n)) for n in z.namelist())
+    assert got == {n: whole.read(n) for n in whole.namelist()[:6]}, list(got); print('MATCH: the 6 good files of the damaged zip')
+
+
+def ways():
+    print('4. The Gmail check, main folders, what is in a zip and a number of zips')
+    home(); tap(find('.* MB, change the size')); tap(seek('Gmail')); tap(find('Choose a zip')); choose('Office.zip')
+    find('Gmail refuses 1 file', 40); find('In zips of their own: setup.exe'); shot('refused')
+    tap(find('Gmail refuses 1 file')); find('Leave them out.*'); shot('refused-question'); tap(find('(?i)cancel'))
+    tap(seek('How to fill the zips')); tap(find('One zip for each main folder.*')); find('One zip for each main folder'); shot('folders')
+    save(); find('In Download/Zip splitter/Office', 40); pull('Office'); shot('folders-saved')
+    has = {f: {n.split('/')[1] for n in zipfile.ZipFile('Office/' + f).namelist()} for f in sorted(os.listdir('Office'))}; print(has)
+    assert all(len(v) == 1 for v in has.values()) and [f for f in has if 'not-gmail' in f and 'setup.exe' in str(zipfile.ZipFile('Office/' + f).namelist())], has
+    everything = [d for f in has for d in digest(zipfile.ZipFile('Office/' + f)) if not d[0].endswith('/')]; assert sorted(everything) == sorted(digest(zipfile.ZipFile('Office.zip'))); print('MATCH: one zip for each folder, and the exe apart')
+    tap(seek(r'Office-part\d+-Bills\.zip')); find(r'3 files, .*'); shot('inside'); tap(find(r'.*:id/find', by='resource-id')); sh('input text ill%s2'); find('1 of 3 files'); shot('inside-search'); sh('input keyevent 4'); time.sleep(1)
+    home(); tap(find('.* MB, change the size')); tap(seek('A number of zips')); shot('number'); tap(find('Use this number')); find('Split into'); shot('number-first')
+    tap(find('Office.zip')); n = find('Change the split', 5, optional=True)
+    if n: tap(n)
+    find('5 zips', 30); shot('into-5'); save(); find(r'In Download/Zip splitter/Office \(2\)', 40); sizes = [os.path.getsize('Office (2)/' + f) for f in os.listdir(pull('Office (2)'))]; print('Into 5:', sizes); assert len(sizes) == 5
+    home(); tap(find('5 zips, change this')); key(30)
 
 
 def names():
     print('3. A size of their own, choosing files, sharing one by one and past splits')
-    home(); tap(find('Trip.zip')); tap(find('Change the split')); tap(find('Size')); tap(seek('Add your own'))
+    home(); tap(find('Choose a zip')); choose('Trip.zip'); find(r'\d+ zips|Fits in one zip', 40); tap(find('Size')); tap(seek('Add your own'))
     tap(find(r'.*:id/own_name', by='resource-id')); sh('input text Work'); tap(find(r'.*:id/own_mb', by='resource-id')); sh('input keyevent 123; input keyevent 67 67 67 67; input text 10'); shot('own-size')
     sh('input keyevent 66'); find('Work, under 10 MB'); shot('own-size-chosen')
     tap(find('Files')); find('Choose files'); shot('files'); tap(find('Tick none')); assert find('Tick a file')['enabled'] == 'false'
@@ -270,24 +325,28 @@ def jpeg(b):
 
 
 def light():
-    print('4. Smaller photos')
+    print('5. Smaller photos, and photos without their place')
     home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 1.5; input keyevent 66'); tap(find('Choose a zip')); choose('Photos.zip')
-    find('4 photos', 40); find('Kept as they are'); before = find(r'\d+ zips|Fits in one zip')['text']; shot('photos-before')
-    tap(find('4 photos')); find('Make them smaller.*'); shot('photos-question'); tap(find('Make them smaller.*'))
+    find('6 photos', 40); find('Kept as they are'); before = find(r'\d+ zips|Fits in one zip')['text']; shot('photos-before')
+    tap(find('6 photos')); find('Make them smaller.*'); shot('photos-question'); tap(find('Make them smaller.*'))
     said = find('Smaller: from .* to .*', 90)['text']; shot('photos-after'); after = find(r'\d+ zips|Fits in one zip')['text']; print(before, 'at first, then', after, said); assert before != after
+    tap(seek('Place in photos')); tap(find('Remove it.*')); find('Removed from 1 photo', 60); shot('place-removed')
     save(); find('In Download/Zip splitter/Photos', 40)
     was, now = dict(photos), {}
     for f in os.listdir(pull('Photos')):
         z = zipfile.ZipFile('Photos/' + f); assert z.testzip() is None
         now.update((n, z.read(n)) for n in z.namelist())
-    with zipfile.ZipFile('Photos.zip') as z: assert sorted(z.namelist()) == sorted(now); assert all(now[n] == z.read(n) for n in ('Goa/broken.jpg', 'Goa/notes.txt'))
+    with zipfile.ZipFile('Photos.zip') as z: assert sorted(n.replace('.HEIC', '.jpg').replace('.png', '.jpg') for n in z.namelist()) == sorted(now), list(now); assert all(now[n] == z.read(n) for n in ('Goa/broken.jpg', 'Goa/notes.txt'))
     for n, b in was.items():
         camera, w, h = jpeg(now[n]); assert camera == CAMERA and abs(w * 3 - h * 4) < 8 and 1900 < h < 2000 and len(now[n]) < len(b) * 0.7, (n, camera, w, h, len(b), len(now[n]))
     print('MATCH: the photos are smaller and still say which way is up, and the other files are the same')
+    b = now['Goa/IMG_9.jpg']; open('iphone.jpg', 'wb').write(b); camera, w, h = jpeg(b); looks = subprocess.run(['java', '-Djava.awt.headless=true', 'Look.java', 'iphone.jpg'], check=True, capture_output=True, text=True).stdout.split()
+    print('iPhone photo:', len(IPHONE), 'to', len(b), w, h, looks); assert looks == ['other', 'red'] and w < h and b'iPhone 15' in camera and b'2026:12:01' in camera and PLACE not in b and len(b) < len(IPHONE) * 0.9
+    b = now['Goa/Screenshot.jpg']; assert jpeg(b)[1:] == (1080, 2400) and len(b) < len(SCREEN) * 0.9; print('Screenshot:', len(SCREEN), 'to', len(b))
 
 
 def widget():
-    print('5. The widget')
+    print('6. The widget')
     home(); tap(seek('Settings')); find('Home screen widget'); shot('settings'); tap(find('Home screen widget')); time.sleep(3); shot('pin')
     print('Asked to place it:', [n['text'] for n in nodes() if n.get('text')])
     n = find('(?i)add automatically|add', 6, optional=True) or find('(?i)add to home screen', 6, optional=True)
@@ -297,7 +356,13 @@ def widget():
     if find('Zips under.*', 5, optional=True):
         tap(find(r'50|50\sMB|Zips under .*change to 50\sMB')); time.sleep(2)
         find(r'Zips under 50\sMB|50\sMB'); shot('home-50')
-        tap(find('Choose a zip')); time.sleep(3); shot('widget-picker')
+        n = find(r'Share zip 1 of \d+', 5, optional=True) # the photos of the part before
+        if n:
+            tap(n); time.sleep(3); shot('widget-share')
+            tap(next(n for n in nodes() if n.get('package') != 'app.zipsplitter' and re.fullmatch(r'Bluetooth|Messages|Messaging|Gmail|Drive|Save to Drive|Quick Share|Nearby Share|Chrome|Print', n.get('text', ''))))
+            time.sleep(3); sh('input keyevent 3'); time.sleep(2); find(r'Share zip 2 of \d+', 20); shot('widget-share-next'); print('The widget shared zip 1, and offers zip 2')
+        else: print('NOT TESTED: nothing to share on the widget')
+        tap(find('Choose a zip|Choose another zip')); time.sleep(3); shot('widget-picker')
         choose('Backup.zip')
         print('The widget set 50 MB and opened the picker')
     else:
@@ -306,7 +371,7 @@ def widget():
 
 
 def big():
-    print('6. A 1.2 GB zip at 30 MB')
+    print('7. A 1.2 GB zip at 30 MB')
     if not find(r'Backup\.zip', 5, optional=True) or not on_screen(r'\d+ zips'): # the widget part didn't get this far
         sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.SplitActivity'); time.sleep(2); choose('Backup.zip')
     find(r'\d+ zips', 60); shot('backup')
@@ -340,7 +405,7 @@ def big():
 
 
 def trouble():
-    print('7. A file that is no zip, stopping, turning, large text, dark mode and Telugu')
+    print('8. A file that is no zip, stopping, turning, large text, dark mode and Telugu')
     open('Bad.zip', 'wb').write(b'x' * 5000); adb('push', 'Bad.zip', '/sdcard/Download/Bad.zip')
     sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Bad.zip')
     sh('cmd uimode night yes'); time.sleep(2)
@@ -359,7 +424,7 @@ def trouble():
 
 
 def update():
-    print('8. An update from version 0.9, offered by a release')
+    print('9. An update from version 0.9, offered by a release')
     import functools, http.server, json, threading
     new = re.search(r"versionName '(.*)'", open('app/build.gradle').read())[1]
     data = open(APK, 'rb').read()
@@ -395,7 +460,7 @@ def update():
 
 
 failed = []
-for part in (split, rejoin, names, light, widget, big, trouble, update):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, update):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

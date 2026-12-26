@@ -41,7 +41,16 @@
         </activity>
         <activity android:name=".SizeActivity" android:exported="false" android:label="@string/size_head" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".OwnActivity" android:exported="false" android:label="@string/own_head" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".RejoinActivity" android:exported="false" android:label="@string/rejoin_head" />
+        <activity android:name=".OpenActivity" android:exported="true" android:launchMode="singleTask" android:label="@string/open_head">
+            <intent-filter android:label="@string/open_these">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".InsideActivity" android:exported="false" android:label="@string/inside_head" android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity android:name=".NextActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
         <activity android:name=".SettingsActivity" android:exported="false" android:label="@string/settings" />
         <activity android:name=".UpdateActivity" android:exported="false" android:label="@string/update_head" />
         <activity android:name=".FilesActivity" android:exported="false" android:label="@string/files_head" />

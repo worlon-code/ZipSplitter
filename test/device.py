@@ -333,11 +333,7 @@ def jpeg(b):
 
 def light():
     print('5. Smaller photos, and photos without their place')
-    home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 1.5; input keyevent 66'); tap(find('Choose a zip')); choose('Huge.zip')
-    print('Memory for the app:', sh('getprop dalvik.vm.heapgrowthlimit').strip())
-    tap(find('2 photos', 40)); tap(find('Make them smaller.*')); print('A 20 MB photo and a normal one:', find('Smaller: from .* to .*', 90)['text']); shot('huge-photo')
-    tap(seek('Place in photos')); tap(find('Remove it.*')); said = find('One of the photos is too large.*|Removed from 1 photo', 60)['text']; shot('huge-place'); print(said); assert 'Removed' in said or 'still show where' in said
-    home(); tap(find('Choose a(nother)? zip')); choose('Photos.zip')
+    home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 1.5; input keyevent 66'); tap(find('Choose a zip')); choose('Photos.zip')
     find('6 photos', 40); find('Kept as they are'); before = find(r'\d+ zips|Fits in one zip')['text']; shot('photos-before')
     tap(find('6 photos')); find('Make them smaller.*'); shot('photos-question'); tap(find('Make them smaller.*'))
     said = find('Smaller: from .* to .*', 90)['text']; shot('photos-after'); after = find(r'\d+ zips|Fits in one zip')['text']; print(before, 'at first, then', after, said); assert before != after
@@ -481,8 +477,23 @@ def update():
     print('UPDATED from 0.9 to', version()); home(); tap(seek('Settings')); find(f'You have version {new}.'); shot('new-version')
 
 
+def low():
+    if sdk > 29: return
+    print('11. A phone with little memory')
+    adb('root'); time.sleep(3); subprocess.run(['adb', 'wait-for-device'], timeout=90)
+    sh('setprop dalvik.vm.heapgrowthlimit 16m; setprop dalvik.vm.heapsize 16m; setprop sys.boot_completed 0; stop; start'); end = time.time() + 180 # the emulator does this by itself now and then
+    while sh('getprop sys.boot_completed', check=False).strip() != '1': assert time.time() < end, 'Android did not start again'; time.sleep(3)
+    time.sleep(10); sh('input keyevent 82', check=False); home()
+    tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 1.5; input keyevent 66'); tap(find('Choose a(nother)? zip')); choose('Photos.zip')
+    if not find('Kept', 40, optional=True): tap(seek('Place in photos')); tap(find('Keep it.*'))
+    tap(find('6 photos', 40)); tap(find('Make them smaller.*')); print('Photos and a screenshot:', find('Smaller: from .* to .*', 120)['text']); shot('low-photos')
+    home(); tap(find('Choose a(nother)? zip')); choose('Huge.zip')
+    tap(find('2 photos', 40)); tap(find('Make them smaller.*')); print('A 20 MB photo and a normal one:', find(r'Smaller: from .* to 2\d.*', 120)['text']); shot('low-huge')
+    tap(seek('Place in photos')); tap(find('Remove it.*')); print(find('One of the photos is too large for this phone’s memory. The photos still show where they were taken.', 60)['text']); shot('low-place')
+
+
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update, low):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

@@ -101,6 +101,7 @@ jobs:
           code=0; python3 test/device.py zip-splitter.apk shots old.apk $PARTS || code=$?
           [ $code = 75 ] || exit $code # 75: the test phone itself froze. A fault in the app gives another number, and gets no second try
           echo "::warning::GitHub's test phone froze, so the whole test starts again on a new one"
+          git clean -xfdq -e '/*.apk' # nothing of the first try may be left
           bash test/phone.sh ${{ matrix.api }}
           python3 test/device.py zip-splitter.apk shots old.apk $PARTS
       - uses: actions/upload-artifact@v4

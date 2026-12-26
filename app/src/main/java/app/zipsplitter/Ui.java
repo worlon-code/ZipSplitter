@@ -14,25 +14,25 @@ final class Ui {
     static String why(Context c, Zip.Problem p) {
         int s;
         switch (p.why) {
-            case DAMAGED: s = R.string.why_damaged; break;
+            case DAMAGED: return c.getString(R.string.why_damaged);
             case DAMAGED_AT: s = R.string.why_damaged_at; break;
             case CUT_SHORT: s = R.string.why_cut_short; break;
-            case LIST_LONG: s = R.string.why_list_long; break;
-            case LIST_BAD: s = R.string.why_list_bad; break;
-            case INCOMPLETE: s = R.string.why_incomplete; break;
-            case MULTI: s = R.string.why_multi; break;
-            case STRONG: s = R.string.why_strong; break;
-            case TOO_SMALL: s = R.string.why_too_small; break;
-            case TOO_MANY: s = R.string.why_too_many; break;
-            case WENT_AWAY: s = R.string.why_went_away; break;
-            case CHECK_FAILED: s = R.string.why_check_failed; break;
+            case LIST_LONG: return c.getString(R.string.why_list_long);
+            case LIST_BAD: return c.getString(R.string.why_list_bad);
+            case INCOMPLETE: return c.getString(R.string.why_incomplete);
+            case MULTI: return c.getString(R.string.why_multi);
+            case STRONG: return c.getString(R.string.why_strong);
+            case TOO_SMALL: return c.getString(R.string.why_too_small);
+            case TOO_MANY: return c.getString(R.string.why_too_many);
+            case WENT_AWAY: return c.getString(R.string.why_went_away);
+            case CHECK_FAILED: return c.getString(R.string.why_check_failed);
             case NO_PIECE: s = R.string.why_no_piece; break;
-            case MIXED: s = R.string.why_mixed; break;
+            case MIXED: return c.getString(R.string.why_mixed);
             case PIECE_BAD: s = R.string.why_piece_bad; break;
-            case NO_SUM: s = R.string.why_no_sum; break;
-            case PIECE_WENT: s = R.string.why_piece_went; break;
-            case CANT_OPEN: s = R.string.why_cant_open; break;
-            case NO_DOWNLOADS: s = R.string.why_no_downloads; break;
+            case NO_SUM: return c.getString(R.string.why_no_sum);
+            case PIECE_WENT: return c.getString(R.string.why_piece_went);
+            case CANT_OPEN: return c.getString(R.string.why_cant_open);
+            case NO_DOWNLOADS: return c.getString(R.string.why_no_downloads);
             default: return c.getString(R.string.went_wrong);
         }
         return c.getString(s, p.what);

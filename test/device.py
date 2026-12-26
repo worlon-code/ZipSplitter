@@ -116,7 +116,7 @@ def home():
         if any(re.fullmatch('app.zipsplitter:id/(more_sizes|go_settings)', n.get('resource-id', '')) for n in seen): return
         if any(n.get('package') == 'app.zipsplitter' for n in seen): sh('input keyevent 4'); time.sleep(1.5)
         else: sh('am start -W -n app.zipsplitter/.MainActivity'); time.sleep(1)
-    raise SystemExit('The first screen never came')
+    shot('no-first-screen'); raise SystemExit(f'The first screen never came. On screen: {[(n.get("package"), n.get("text")) for n in nodes() if n.get("text")]}')
 
 
 def key(size):
@@ -422,8 +422,19 @@ def trouble():
     sh('cmd locale set-app-locales app.zipsplitter --user 0 --locales en'); home(); find('Choose a zip'); print('Telugu, and back to English')
 
 
+def leave():
+    print('9. Leaving the file picker')
+    for k in range(3): # the widget's way in, left again without a zip
+        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.SplitActivity'); time.sleep(3); find('Show roots'); back(); home()
+        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.SplitActivity'); time.sleep(3)
+        for _ in range(6): sh('input keyevent 4')
+        time.sleep(1); home(); find('Choose a zip')
+        if k == 0: sh('cmd uimode night yes'); time.sleep(2); home()
+    sh('cmd uimode night no'); time.sleep(2); home(); print('Back from the picker always ends on the first screen')
+
+
 def update():
-    print('9. An update from version 0.9, offered by a release')
+    print('10. An update from version 0.9, offered by a release')
     import functools, http.server, json, threading
     new = re.search(r"versionName '(.*)'", open('app/build.gradle').read())[1]
     data = open(APK, 'rb').read()
@@ -459,7 +470,7 @@ def update():
 
 
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, update):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

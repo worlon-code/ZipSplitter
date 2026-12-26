@@ -98,11 +98,16 @@ def compare(src, folder, limit):
     print(f'MATCH: {sum(want.values())} files in {len(sizes)} zips, biggest {max(sizes)}, pieces { {k: len(v) for k, v in pieces.items()} }')
 
 
+def ours(seen):
+    """The app itself is in front. Its widget on the Home screen carries the app's name too."""
+    return any(n.get('package') == 'app.zipsplitter' for n in seen) and not any('launcher' in n.get('package', '') for n in seen)
+
+
 def back():
     """Back out of another app until the zip splitter is in front again."""
     for _ in range(6):
         sh('input keyevent 4'); time.sleep(1.5)
-        if any(n.get('package') == 'app.zipsplitter' for n in nodes()): return
+        if ours(nodes()): return
     raise SystemExit('Back never returned to the app')
 
 
@@ -114,7 +119,7 @@ def home():
     for _ in range(8):
         seen = nodes()
         if any(re.fullmatch('app.zipsplitter:id/(more_sizes|go_settings)', n.get('resource-id', '')) for n in seen): return
-        if any(n.get('package') == 'app.zipsplitter' for n in seen): sh('input keyevent 4'); time.sleep(1.5)
+        if ours(seen): sh('input keyevent 4'); time.sleep(1.5)
         else: sh('am start -W -n app.zipsplitter/.MainActivity'); time.sleep(1)
     shot('no-first-screen'); raise SystemExit(f'The first screen never came. On screen: {[(n.get("package"), n.get("text")) for n in nodes() if n.get("text")]}')
 

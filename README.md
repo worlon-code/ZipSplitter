@@ -27,7 +27,7 @@ The release key already exists. Don't make another one: phones refuse an update 
 
 ## Release
 
-Raise `versionCode` and `versionName` in `app/build.gradle` and say what's new in `WHATS_NEW.md`, then push a tag that matches `versionName`, such as `v1.4`. GitHub Actions builds the APK, tries it on emulated phones, signs it and publishes the release. The steps, the signing secrets and what to do when it fails are in [RELEASING.md](RELEASING.md).
+Raise `versionCode` and `versionName` in `app/build.gradle` and say what's new in `WHATS_NEW.md`, then press **Run workflow** under **Actions**, **Build** with the release box ticked, or push a tag that matches `versionName`, such as `v1.4`. GitHub Actions builds the APK, tries it on emulated phones, signs it and publishes the release. The steps, the signing secrets and what to do when it fails are in [RELEASING.md](RELEASING.md).
 
 The app offers the newest release whose tag is higher than its own version and that holds an `.apk`. It can only see releases while this repository is public.
 

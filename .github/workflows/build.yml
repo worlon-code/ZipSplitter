@@ -4,6 +4,11 @@ on:
     branches: ['**']
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: Release this version for everyone (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,15 +16,26 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Check that the tag, the version and its notes go together
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Check that a release has its version, tag and notes in order
+        id: release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release
         run: |
-          V="${GITHUB_REF_NAME#v}"
-          grep -qF "versionName '$V'" app/build.gradle || { echo "::error::The tag and versionName in app/build.gradle differ."; exit 1; }
-          grep -qxF "## $V" WHATS_NEW.md || { echo "::error::WHATS_NEW.md has no part for $V. The app shows it before an update."; exit 1; }
+          stop() { echo "::error::$1"; exit 1; }
+          V=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$GITHUB_REF_NAME" = "v$V" ] || stop "The tag and versionName in app/build.gradle differ."
+          else
+            [ "$GITHUB_REF" = refs/heads/main ] || stop "Choose the main branch to release."
+            FOUND=$(git ls-remote origin "refs/tags/v$V")
+            [ -z "$FOUND" ] || stop "Version $V has a tag already. Raise versionCode and versionName in app/build.gradle first."
+          fi
+          grep -qxF "## $V" WHATS_NEW.md || stop "WHATS_NEW.md has no part for $V. The app shows it before an update."
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
       - name: Make a key for this test build alone
         run: |
           KEYSTORE_PASSWORD=$(openssl rand -hex 16); export KEYSTORE_PASSWORD
@@ -103,10 +119,10 @@ jobs:
           path: shots
           retention-days: 7
 
-  # A tag such as v1.2 makes a release that the app offers as an update. This job alone sees the release key, and it signs the very app that the emulators tried.
+  # A tag such as v1.2, or Run workflow with its release box ticked, makes a release that the app offers as an update. This job alone sees the release key, and it signs the very app that the emulators tried.
   release:
     needs: [build, device]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: needs.build.outputs.tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -132,7 +148,9 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
+          V="${TAG#v}"
           awk -v part="## $V" '$0 == part { on = 1; next } /^## / { on = 0 } on' WHATS_NEW.md > notes.md
-          gh release create "$GITHUB_REF_NAME" zip-splitter.apk --verify-tag --title "Zip splitter $V" --notes-file notes.md --generate-notes
+          # Without a tag yet, this makes one on the commit that was tested
+          gh release create "$TAG" zip-splitter.apk --target "$GITHUB_SHA" --title "Zip splitter $V" --notes-file notes.md --generate-notes

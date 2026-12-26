@@ -19,18 +19,29 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
+import java.util.zip.DataFormatException;
+import java.util.zip.Inflater;
 
 /**
  * Splits a zip into smaller, ordinary zips. Compressed bytes are copied as they are: nothing is
  * unpacked, so any compression method and any password still works, and memory use stays low.
+ * Only a photo that the person wants smaller is unpacked, and then its new bytes stand in for the old ones.
  * This class uses no Android code, so it can be tested on a computer.
  */
 public final class Zip {
     private Zip() {}
 
-    /** A problem whose message can be shown to the person as it is. */
+    /** What can go wrong. The app has a sentence for each, in the person's language. */
+    public enum Why {
+        DAMAGED, DAMAGED_AT, CUT_SHORT, LIST_LONG, LIST_BAD, INCOMPLETE, MULTI, STRONG, TOO_SMALL, TOO_MANY, WENT_AWAY, CHECK_FAILED,
+        NO_PIECE, MIXED, PIECE_BAD, NO_SUM, PIECE_WENT, CANT_OPEN, NO_DOWNLOADS
+    }
+
+    /** A problem that the person can be told about. what: the names and sizes that its sentence needs. */
     public static final class Problem extends IOException {
-        public Problem(String message) { super(message); }
+        public final Why why;
+        final Object[] what;
+        public Problem(Why why, Object... what) { super(why + " " + Arrays.toString(what)); this.why = why; this.what = what; }
     }
 
     /** Thrown when the person stops the work. */
@@ -52,6 +63,7 @@ public final class Zip {
         byte[] name, extra, lextra, comment;
         public String text;
         boolean locked;
+        Source from; // where its bytes are, when that isn't the zip itself
         public boolean folder;
         public long unpacked() { return usize; }
     }
@@ -100,7 +112,7 @@ public final class Zip {
     private static long u32(ByteBuffer b, int o) { return b.getInt(o) & M32; }
     private static long u64(ByteBuffer b, int o) throws Problem {
         long n = b.getLong(o);
-        if (n < 0 || n > 1L << 53) throw new Problem("This zip is damaged: it holds an impossible size.");
+        if (n < 0 || n > 1L << 53) throw new Problem(Why.DAMAGED);
         return n;
     }
 
@@ -119,7 +131,7 @@ public final class Zip {
         long size = f.size();
         from = Math.max(0, Math.min(from, size));
         to = Math.max(from, Math.min(to, size));
-        if (to - from > 1 << 30) throw new Problem("This zip’s file list is too long for a phone.");
+        if (to - from > 1 << 30) throw new Problem(Why.LIST_LONG);
         byte[] b = new byte[(int) (to - from)];
         int n = fill(f, from, b, b.length);
         return n == b.length ? b : Arrays.copyOf(b, n);
@@ -169,7 +181,7 @@ public final class Zip {
             if (at >= 76) {
                 ByteBuffer loc = le(bytes(file, at - 20, at));
                 if (loc.getInt(0) == 0x07064b50) {
-                    if (u32(loc, 16) > 1) throw new Problem("This is one piece of a multi-part zip. Join its pieces first, then split the result.");
+                    if (u32(loc, 16) > 1) throw new Problem(Why.MULTI);
                     for (long where : new long[] {u64(loc, 8), at - 76}) { // the second is for a zip with something put in front of it
                         if (where + 56 > at) continue;
                         ByteBuffer r = le(bytes(file, where, where + 56));
@@ -179,7 +191,7 @@ public final class Zip {
                     }
                 }
             }
-            if (disk != 0 && !(disk == M16 && !z64)) throw new Problem("This is the last piece of a multi-part zip. Join its pieces first, then split the result.");
+            if (disk != 0 && !(disk == M16 && !z64)) throw new Problem(Why.MULTI);
             long real = end - len;
             if (real < 0) continue;
             if (count > 0) {
@@ -189,8 +201,7 @@ public final class Zip {
             dirAt = real; dirLen = len; dirCount = count; shift = real - start;
             zip.comment = Arrays.copyOfRange(tail, p + 22, p + 22 + u16(tv, p + 20));
         }
-        if (dirAt < 0) throw new Problem(sawEnd ? "This zip is damaged: its file list can’t be read."
-                : "This isn’t a complete zip. If you downloaded it, the download may have stopped early.");
+        if (dirAt < 0) throw new Problem(sawEnd ? Why.LIST_BAD : Why.INCOMPLETE);
 
         // The file list is read in windows, so a long one never sits in memory whole.
         long o = dirAt, dirEnd = dirAt + dirLen, winAt = dirAt;
@@ -227,7 +238,7 @@ public final class Zip {
             o += all;
         }
         int found = zip.entries.size();
-        if (found != dirCount && found % 65536 != dirCount) throw new Problem("This zip is damaged: some of its file list is missing.");
+        if (found != dirCount && found % 65536 != dirCount) throw new Problem(Why.LIST_BAD);
 
         // Read each file's own header, many in one go where files are small.
         List<Entry> order = new ArrayList<>(zip.entries);
@@ -250,19 +261,19 @@ public final class Zip {
             int nl = u16(h, w + 26), xl = u16(h, w + 28), head = 30 + nl + xl;
             if (w + head > near.length) { near = bytes(file, e.at, e.at + Math.max(head, 1024)); nearAt = e.at; h = le(near); w = 0; }
             if (head > near.length) throw damaged(e);
-            if ((u16(h, w + 6) & 0x2000) != 0) throw new Problem("This zip hides its file list with strong encryption, so it can’t be split here.");
+            if ((u16(h, w + 6) & 0x2000) != 0) throw new Problem(Why.STRONG);
             e.lextra = xl == 0 ? NONE : splitExtra(Arrays.copyOfRange(near, w + 30 + nl, w + head))[0];
             e.data = e.at + head;
-            if (e.data + e.csize > dirAt) throw new Problem("This zip is damaged: “" + e.text + "” is cut short.");
+            if (e.data + e.csize > dirAt) throw new Problem(Why.CUT_SHORT, e.text);
             if (progress != null && k % 256 == 0) progress.at((double) k / found);
         }
         return zip;
     }
 
-    private static Problem damaged(Entry e) { return new Problem("This zip is damaged near “" + e.text + "”."); }
+    private static Problem damaged(Entry e) { return new Problem(Why.DAMAGED_AT, e.text); }
 
     private static long big(ByteBuffer z, int q) throws Problem {
-        if (q + 8 > z.capacity()) throw new Problem("This zip is damaged: a large file in it has no size.");
+        if (q + 8 > z.capacity()) throw new Problem(Why.DAMAGED);
         return u64(z, q);
     }
 
@@ -357,9 +368,9 @@ public final class Zip {
             int nameLen = utf8(name + ".zip.0001").length;
             long spare = 30 + 46 + 2 * nameLen + 22 + 80, readme = 30 + 46 + 2 * utf8(readmeName(name)).length + howTo(name, 9999).length;
             long cap = max - spare, first = cap - readme;
-            if (first < 1024) throw new Problem("That size is too small to hold even a piece of the biggest file. Try a larger one.");
+            if (first < 1024) throw new Problem(Why.TOO_SMALL);
             long rest = Math.max(0, full - first), n = 1 + (rest + cap - 1) / cap;
-            if (n > 9999) throw new Problem("That size would cut one file into more than 9,999 pieces. Try a larger one.");
+            if (n > 9999) throw new Problem(Why.TOO_MANY);
             long from = 0;
             for (int i = 0; i < n; i++) {
                 Part p = new Part();
@@ -393,9 +404,9 @@ public final class Zip {
     // ---- Writing. A layout is a list of byte arrays and of ranges in the source file.
 
     private static final class Seg {
-        final byte[] b; final long from, to;
-        Seg(byte[] b) { this.b = b; from = 0; to = b.length; }
-        Seg(byte[] b, long from, long to) { this.b = b; this.from = from; this.to = to; }
+        final byte[] b; final Source file; final long from, to; // file: null for the zip itself
+        Seg(byte[] b) { this(b, null, 0, b.length); }
+        Seg(byte[] b, Source file, long from, long to) { this.b = b; this.file = file; this.from = from; this.to = to; }
         long length() { return to - from; }
     }
 
@@ -416,7 +427,7 @@ public final class Zip {
             if (z) v.putShort((short) 1).putShort((short) 16).putLong(tail > 0 ? 0 : e.usize).putLong(tail > 0 ? 0 : e.csize);
             v.put(e.lextra);
             out.add(new Seg(v.array()));
-            if (e.csize > 0) out.add(new Seg(null, e.data, e.data + e.csize));
+            if (e.csize > 0) out.add(new Seg(null, e.from, e.data, e.data + e.csize));
             if (tail > 0) {
                 ByteBuffer t = le(tail);
                 t.putInt(0x08074b50).putInt(e.crc);
@@ -466,7 +477,7 @@ public final class Zip {
         long at = 0;
         for (Seg s : segs) {
             long a = Math.max(from - at, 0), b = Math.min(to - at, s.length());
-            if (a < b) out.add(new Seg(s.b, s.from + a, s.from + b));
+            if (a < b) out.add(new Seg(s.b, s.file, s.from + a, s.from + b));
             at += s.length();
         }
         return out;
@@ -476,7 +487,7 @@ public final class Zip {
     private static final class Copier {
         final Source file; final Progress progress; final double total;
         final byte[] buf = new byte[CHUNK];
-        long bufAt = 0; int bufLen = 0; // what the buffer holds of the source
+        Source bufOf; long bufAt = 0; int bufLen = 0; // what the buffer holds
         double done = 0;
         Copier(Source file, Progress progress, double total) { this.file = file; this.progress = progress; this.total = Math.max(1, total); }
 
@@ -484,13 +495,15 @@ public final class Zip {
             for (Seg s : segs) {
                 if (s.b != null) { give(s.b, (int) s.from, (int) s.length(), out, crc); continue; }
                 long pos = s.from;
+                Source of = s.file == null ? file : s.file;
+                if (of != bufOf) { bufOf = of; bufLen = 0; }
                 while (pos < s.to) {
                     if (pos < bufAt || pos >= bufAt + bufLen) {
-                        long left = file.size() - pos; // read on past this file: small files lie side by side
+                        long left = of.size() - pos; // read on past this file: small files lie side by side
                         int want = (int) Math.min(buf.length, Math.max(left, 0));
-                        bufLen = fill(file, pos, buf, want);
+                        bufLen = fill(of, pos, buf, want);
                         bufAt = pos;
-                        if (bufLen <= 0) { bufLen = 0; throw new Problem("The zip changed or went away while it was being read. Choose it again."); }
+                        if (bufLen <= 0) { bufLen = 0; throw new Problem(Why.WENT_AWAY); }
                         tell();
                     }
                     int o = (int) (pos - bufAt), n = (int) Math.min(bufLen - o, s.to - pos);
@@ -504,6 +517,41 @@ public final class Zip {
             if (out != null) { out.write(b, o, n); done += n; }
         }
         void tell() throws IOException { if (progress != null) progress.at(Math.min(1, done / total)); }
+    }
+
+    /** The unpacked bytes of a file in the zip, or null when this can't unpack it or it is damaged. */
+    static byte[] content(Source f, Entry e) throws IOException {
+        if (e.locked || e.usize > 1 << 28 || e.csize > 1 << 28 || e.method != 0 && e.method != 8) return null;
+        byte[] in = bytes(f, e.data, e.data + e.csize), b = in;
+        if (e.method == 8) {
+            Inflater z = new Inflater(true);
+            b = new byte[(int) e.usize];
+            try {
+                z.setInput(in);
+                int n = 0;
+                for (int k; n < b.length && (k = z.inflate(b, n, b.length - n)) > 0; ) n += k;
+                if (n < b.length) return null;
+            } catch (DataFormatException bad) {
+                return null;
+            } finally {
+                z.end();
+            }
+        }
+        CRC32 c = new CRC32();
+        c.update(b, 0, b.length);
+        return b.length == e.usize && (int) c.getValue() == e.crc ? b : null;
+    }
+
+    /** The same file with other bytes, which are at a place in another source. Its name, date and place in the zip stay. */
+    static Entry instead(Entry e, Source from, long at, byte[] b) {
+        CRC32 c = new CRC32();
+        c.update(b, 0, b.length);
+        Entry n = new Entry();
+        n.i = e.i; n.name = e.name; n.text = e.text; n.extra = e.extra; n.lextra = e.lextra; n.comment = e.comment;
+        n.made = e.made; n.need = e.need; n.time = e.time; n.attrs = e.attrs; n.ext = e.ext;
+        n.flags = e.flags & 0x800; n.method = 0; n.crc = (int) c.getValue(); n.usize = n.csize = b.length;
+        n.from = from; n.data = at;
+        return n;
     }
 
     private static Entry stored(String name, int crc, long size) {
@@ -560,7 +608,7 @@ public final class Zip {
                 }
             } else ok = back.entries.size() == (p.i == 0 ? 2 : 1) && back.entries.get(0).csize == p.to - p.from;
         }
-        if (!ok) throw new Problem("A check of a finished zip failed, so it wasn’t kept.");
+        if (!ok) throw new Problem(Why.CHECK_FAILED);
     }
 
     // ---- Rejoining
@@ -576,14 +624,14 @@ public final class Zip {
             final Source f = files.get(k);
             Archive z = read(f, null);
             Matcher m = NOTE.matcher(decode(z.comment));
-            if (!m.find() || z.entries.isEmpty()) throw new Problem("“" + names.get(k) + "” doesn’t hold a piece of a cut file.");
+            if (!m.find() || z.entries.isEmpty()) throw new Problem(Why.NO_PIECE, names.get(k));
             final Entry e = z.entries.get(0);
             String base = e.text.replaceAll("\\.\\d+$", "").replaceAll("\\.zip$", "");
             int i = Integer.parseInt(m.group(1)), n = Integer.parseInt(m.group(2));
             long all = Long.parseLong(m.group(3));
             if (have == null) { j.name = base; j.pieces = n; total = all; have = new Source[n]; }
-            else if (!base.equals(j.name) || all != total || n != j.pieces) throw new Problem("These pieces are from different files. Choose the pieces of one file.");
-            if (i < 1 || i > n) throw new Problem("“" + names.get(k) + "” is damaged.");
+            else if (!base.equals(j.name) || all != total || n != j.pieces) throw new Problem(Why.MIXED);
+            if (i < 1 || i > n) throw new Problem(Why.PIECE_BAD, names.get(k));
             if (have[i - 1] == null) j.have++;
             have[i - 1] = new Source() {
                 @Override public long size() { return e.csize; }
@@ -595,7 +643,7 @@ public final class Zip {
         for (int i = 0; have != null && i < have.length; i++) {
             if (have[i] == null) j.missing.add(i + 1); else { j.from.add(have[i]); j.size += have[i].size(); }
         }
-        if (j.missing.isEmpty() && j.size != total) throw new Problem("The pieces don’t add up to the whole file. One of them may be damaged.");
+        if (j.missing.isEmpty() && j.size != total) throw new Problem(Why.NO_SUM);
         return j;
     }
 
@@ -607,7 +655,7 @@ public final class Zip {
             long pos = 0, size = s.size();
             while (pos < size) {
                 int n = fill(s, pos, buf, (int) Math.min(buf.length, size - pos));
-                if (n <= 0) throw new Problem("A piece went away while it was being read. Choose the pieces again.");
+                if (n <= 0) throw new Problem(Why.PIECE_WENT);
                 out.write(buf, 0, n);
                 pos += n; done += n;
                 if (progress != null) progress.at((double) done / j.size);

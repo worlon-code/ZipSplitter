@@ -37,16 +37,16 @@ public final class Share extends BroadcastReceiver {
     }
 
     /** What the button for sharing one by one says. */
-    static String label(List<Uri> uris, Set<String> marked) {
+    static String label(Context c, List<Uri> uris, Set<String> marked) {
         int next = next(uris, marked), n = uris.size();
-        return n == 1 ? "Share the zip" : next < 0 ? "All " + n + " are shared. Start again" : "Share zip " + (next + 1) + " of " + n;
+        return n == 1 ? c.getString(R.string.share_the_zip) : next < 0 ? c.getString(R.string.share_again, Ui.count(n)) : c.getString(R.string.share_zip, Ui.count(next + 1), Ui.count(n));
     }
 
     /** Shares the next zip. After the last one it takes the marks off, so they can be shared again. */
-    static void one(Activity a, List<Uri> uris) {
+    static void one(Activity a, String title, List<Uri> uris, boolean cut) {
         Set<String> marked = Prefs.shared(a);
         int next = uris.size() == 1 ? 0 : next(uris, marked);
-        if (next >= 0) { send(a, new ArrayList<>(uris.subList(next, next + 1))); return; }
+        if (next >= 0) { send(a, title, uris, next, cut); return; }
         forget(a, uris);
         if (watcher != null) watcher.run();
     }
@@ -57,11 +57,22 @@ public final class Share extends BroadcastReceiver {
         Prefs.shared(c, marked);
     }
 
-    static void send(Activity a, List<Uri> uris) {
-        ArrayList<Uri> all = new ArrayList<>(uris);
+    /** Shares all zips of a split when i is -1, or else the one at place i. title: what was split. cut: a zip holds a piece of a cut file. */
+    static void send(Activity a, String title, List<Uri> uris, int i, boolean cut) {
+        send(a, new ArrayList<>(i < 0 ? uris : uris.subList(i, i + 1)), uris.size() > 1 && Prefs.note(a) ? note(a, title, i, uris.size(), cut) : null);
+    }
+
+    /** The subject and the text that go along with a zip. */
+    static String[] note(Context c, String title, int i, int n, boolean cut) {
+        String which = i < 0 ? c.getResources().getQuantityString(R.plurals.note_all, n, title, Ui.count(n)) : c.getString(R.string.note_one, title, Ui.count(i + 1), Ui.count(n));
+        return new String[] {which, c.getString(R.string.note_text, which, Ui.count(n)) + (cut ? " " + c.getString(R.string.note_cut) : "")};
+    }
+
+    private static void send(Activity a, ArrayList<Uri> all, String[] note) {
         if (all.isEmpty() || all.contains(null)) return;
         Intent i = new Intent(all.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE).setType("application/zip").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         if (all.size() == 1) i.putExtra(Intent.EXTRA_STREAM, all.get(0)); else i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, all);
+        if (note != null) i.putExtra(Intent.EXTRA_SUBJECT, note[0]).putExtra(Intent.EXTRA_TEXT, note[1]);
         ClipData c = ClipData.newRawUri(null, all.get(0));
         for (int k = 1; k < all.size(); k++) c.addItem(new ClipData.Item(all.get(k)));
         i.setClipData(c);
@@ -70,9 +81,9 @@ public final class Share extends BroadcastReceiver {
         PendingIntent picked = PendingIntent.getBroadcast(a, 0, new Intent(a, Share.class).putExtra("ids", ids), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
         try {
             a.startActivity(Intent.createChooser(i, null, picked.getIntentSender())
-                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {new ComponentName(a, MainActivity.class)})); // no use to share with itself
+                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {new ComponentName(a, SplitActivity.class)})); // no use to share with itself
         } catch (RuntimeException e) { // too many files for one message between apps
-            Toast.makeText(a, "That is too many to share at once. Share them one by one.", Toast.LENGTH_LONG).show();
+            Toast.makeText(a, R.string.share_too_many, Toast.LENGTH_LONG).show();
         }
     }
 }

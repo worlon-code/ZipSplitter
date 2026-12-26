@@ -32,6 +32,13 @@ public class ZipTest {
         for (String same : new String[] {"1.1", "v1.1", "1.1.0", "1.1-beta", "", "nightly"}) assertTrue(same, !Update.newer(same, "1.1"));
     }
 
+    @Test public void readsTheReleaseNotes() {
+        String made = "## What's Changed\n* Version 1.4: smaller photos by @someone in https://github.com/a/b/pull/9\n\n## New Contributors\n* @x made it\n\n**Full Changelog**: https://github.com/a/b/compare/v1...v2";
+        assertEquals("Photos can be smaller.\nA note with each zip.", Update.news("- Photos can be [smaller](https://a.b/c).\r\n- A **note** with each zip.\r\n\r\n" + made).replace("**", ""));
+        assertEquals("smaller photos", Update.news(made));
+        assertEquals("", Update.news(""));
+    }
+
     private static Zip.Source source(final byte[] b) {
         return new Zip.Source() {
             @Override public long size() { return b.length; }
@@ -164,8 +171,55 @@ public class ZipTest {
     @Test public void refusesWhatIsNoWholeZip() throws IOException {
         byte[] b = zip(files());
         for (byte[] bad : new byte[][] {Arrays.copyOf(b, b.length - 5000), random(1, 50000), new byte[0]}) {
-            try { Zip.read(source(bad), null); fail(); } catch (Zip.Problem e) { assertTrue(e.getMessage().contains("complete zip")); }
+            try { Zip.read(source(bad), null); fail(); } catch (Zip.Problem e) { assertEquals(Zip.Why.INCOMPLETE, e.why); }
         }
+    }
+
+    @Test public void takesASmallerPhoto() throws IOException {
+        Map<String, byte[]> want = files();
+        Zip.Source s = source(zip(want));
+        Zip.Archive z = Zip.read(s, null);
+        final byte[] small = random(7, 900);
+        List<Zip.Entry> all = new ArrayList<>();
+        for (Zip.Entry e : z.entries) {
+            byte[] b = Zip.content(s, e);
+            if (!e.folder) assertArrayEquals(e.text, want.get(e.text), b);
+            boolean photo = e.text.equals("फ़ोटो/तस्वीर 39.jpg");
+            all.add(photo ? Zip.instead(e, source(small), 0, small) : e);
+            if (photo) want.put(e.text, small);
+        }
+        Map<String, byte[]> got = new LinkedHashMap<>();
+        for (Zip.Part p : Zip.plan(z, all, 300000, false, true)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            Zip.write(s, p, o, null);
+            assertEquals(p.size, o.size());
+            Zip.check(source(o.toByteArray()), p);
+            got.putAll(unzip(o.toByteArray()));
+        }
+        assertEquals(want.keySet(), new java.util.LinkedHashSet<>(sorted(got, want)));
+        for (String k : want.keySet()) assertArrayEquals(k, want.get(k), got.get(k));
+    }
+
+    @Test public void seesADamagedPhoto() throws IOException {
+        byte[] b = zip(files());
+        Zip.Entry e = Zip.read(source(b), null).entries.get(10);
+        b[(int) e.data + 20] ^= 1;
+        assertEquals(null, Zip.content(source(b), e));
+    }
+
+    @Test public void keepsWhatTheCameraWrote() {
+        byte[] start = {(byte) 0xFF, (byte) 0xD8}, jfif = {(byte) 0xFF, (byte) 0xE0, 0, 6, 1, 2, 3, 4};
+        byte[] exif = {(byte) 0xFF, (byte) 0xE1, 0, 12, 'E', 'x', 'i', 'f', 0, 0, 9, 9, 9, 9}, rest = {(byte) 0xFF, (byte) 0xDA, 0, 4, 5, 5, 5, 5, 5, 5, 5, 5};
+        assertArrayEquals(exif, Photos.exif(join(start, jfif, exif, rest)));
+        assertEquals(null, Photos.exif(join(start, jfif, rest)));
+        assertEquals(null, Photos.exif(join(start, Arrays.copyOf(exif, 11)))); // cut short
+        assertArrayEquals(join(start, exif, jfif, rest), Photos.withExif(join(start, jfif, rest), exif));
+        assertArrayEquals(join(start, rest), Photos.withExif(join(start, rest), null));
+    }
+    private static byte[] join(byte[]... parts) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        for (byte[] p : parts) out.write(p, 0, p.length);
+        return out.toByteArray();
     }
 
     @Test public void readsTheSize() {

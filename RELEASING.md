@@ -1,14 +1,15 @@
 # Releasing Zip splitter
 
-Pushing a tag such as `v1.4` makes GitHub Actions build the signed APK and publish it as a GitHub release. Nothing is built or uploaded by hand.
+Pushing a tag such as `v1.4` makes GitHub Actions build the APK, try it on emulated phones, sign it and publish it as a GitHub release. Nothing is built or uploaded by hand.
 
 **Agents: a tag push publishes a release. Ask the user before you push one.**
 
 ## Release a new version
 
 1. In `app/build.gradle`, raise `versionCode` by 1 (Android refuses a lower one) and set `versionName`, for example `'1.4'`.
-2. Get that change into `main`, and check that the Build workflow passes.
-3. Tag that commit on `main` with `v` plus the exact `versionName`, and push the tag:
+2. In `WHATS_NEW.md`, add a part for the version, such as `## 1.4`, with one short line for each change. The app shows these lines before it updates.
+3. Get both changes into `main`, and check that the Build workflow passes.
+4. Tag that commit on `main` with `v` plus the exact `versionName`, and push the tag:
 
    ```powershell
    git checkout main
@@ -16,7 +17,7 @@ Pushing a tag such as `v1.4` makes GitHub Actions build the signed APK and publi
    git tag v1.4
    git push origin v1.4
    ```
-4. Watch the run under **Actions**, then check that **Releases** has `zip-splitter.apk` under the new version.
+5. Watch the run under **Actions**. The emulators take about 15 minutes. Then check that **Releases** has `zip-splitter.apk` under the new version.
 
 ## What the workflow does
 
@@ -24,11 +25,11 @@ All of it is in `.github/workflows/build.yml`.
 
 | Job | Runs on | Does |
 | --- | --- | --- |
-| `build` | every branch push, `v*` tags, **Run workflow** | Puts the key in place, runs the unit tests and lint, builds `zip-splitter.apk`, prints its certificate and uploads it as an artifact. |
-| `release` | `v*` tags, after `build` | Stops unless the signing secret exists and the tag matches `versionName`, then creates the release with the APK and generated notes. |
-| `device` | **Run workflow**, or `[device test]` in the commit message | Tries the app on emulated Android 10 and 15 phones. |
+| `build` | every branch push, `v*` tags, **Run workflow** | On a tag, stops unless the tag matches `versionName` and `WHATS_NEW.md` has a part for it. Makes a key for this build alone, runs the unit tests and lint, builds `zip-splitter.apk` and uploads it as an artifact. |
+| `device` | `v*` tags, **Run workflow**, or `[device test]` in the commit message | Tries the app on emulated Android 10 and 15 phones. |
+| `release` | `v*` tags, after `build` and `device` | Signs the tested APK with the release key, stops if its certificate isn't the one below, then creates the release with the APK, the part of `WHATS_NEW.md` and GitHub's list of changes. |
 
-`release` does not wait for `device`, so a release can be public before the emulator tests finish.
+No release is made until both emulators pass. If one fails for a reason outside the app, such as an emulator that didn't start, press **Re-run failed jobs** on the run.
 
 ## Signing
 
@@ -41,7 +42,7 @@ The key alias is `zipsplitter`. On the owner's computer `signing-key.jks` and `k
 
 - **Never make a new key or replace these secrets.** Phones refuse an update signed with another key.
 - Never commit the keystore or write its password into a tracked file, a log or a commit message.
-- While the secrets exist, APKs from ordinary branch builds are signed with the release key too.
+- Only the `release` job uses the secrets. Other builds are signed with a key that is made for each run and thrown away, because anyone with a GitHub account can download the artifacts of a public repository. Such a build can't be installed over the released app: uninstall that first.
 
 SHA-256 of the release certificate, to compare with the run's log or with `apksigner verify --print-certs`:
 
@@ -52,6 +53,7 @@ SHA-256 of the release certificate, to compare with the run's log or with `apksi
 ## If a release fails
 
 - Open the failed run and read the failed step. A failed lint or test also uploads a `reports` artifact.
+- **An emulator failed:** the run's `shots` artifacts have pictures and logs.
 - **No release was created:** fix the cause on `main`, then move the tag. Ask the user first.
 
   ```powershell
@@ -63,7 +65,7 @@ SHA-256 of the release certificate, to compare with the run's log or with `apksi
 
 ## Updates inside the app
 
-The app offers the latest release if its tag is higher than the installed `versionName` and it holds an `.apk` (see `Update.java`). It asks GitHub without signing in, so it finds nothing while the repository is private.
+The app offers the latest release if its tag is higher than the installed `versionName` and it holds an `.apk` (see `Update.java`), and shows what the release page says is new. It asks GitHub without signing in, so it finds nothing while the repository is private.
 
 ## Build the release APK on the owner's computer
 

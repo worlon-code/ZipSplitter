@@ -52,6 +52,7 @@ final class Update {
     Runnable watcher; // told of each change
     State state = State.IDLE;
     String version, problem; // of the release that is newer than this app; what went wrong
+    String news = "";        // what is new in it, a line for each change
     int share; // 0 to 1000
     private String link, sha;
 
@@ -117,10 +118,31 @@ final class Update {
                     }
                 } catch (IOException | JSONException | RuntimeException e) {
                     Log.w("ZipSplitter", e);
-                    if (!quiet) post(State.FAILED, "Couldn’t check for updates. Check your internet and try again.");
+                    if (!quiet) post(State.FAILED, app.getString(R.string.update_no_check));
                 }
             }
         });
+    }
+
+    /** The release notes as plain lines: what the release says itself, or else GitHub's own list of changes. No links and no names. */
+    static String news(String body) {
+        String[] halves = body.split("(?mi)^#+\\s*What's Changed\\s*$", 2);
+        String own = lines(halves[0]);
+        return own.isEmpty() && halves.length > 1 ? lines(halves[1].split("(?mi)^#+\\s*New Contributors", 2)[0]) : own;
+    }
+
+    private static String lines(String text) {
+        StringBuilder s = new StringBuilder();
+        int n = 0;
+        for (String l : text.split("\\R")) {
+            l = l.replaceAll("<!--.*?-->|</?[a-zA-Z][^>]*>", "").replaceAll("!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1").replaceAll("\\s+by @\\S+ in https?://\\S+", "")
+                    .replaceAll("https?://\\S+", "").replaceAll("[*_`]{2,3}|`", "").replaceAll("^\\s*(#+|[-*+]|\\d+[.)])\\s+", "").replaceAll("^Version [\\d.]+:\\s*", "").trim();
+            if (l.isEmpty() || l.matches("(?i)Full Changelog.*|[-=*_ ]{3,}")) continue;
+            if (n++ == 15) break;
+            if (s.length() > 0) s.append('\n');
+            s.append(l.length() > 300 ? l.substring(0, 299) + "…" : l);
+        }
+        return s.toString();
     }
 
     private void read(JSONObject release) throws JSONException {
@@ -133,13 +155,14 @@ final class Update {
             at = f.getString("browser_download_url");
             digest = f.optString("digest", "");
         }
-        final String url = at, hash = digest;
+        final String url = at, hash = digest, notes = news(release.isNull("body") ? "" : release.optString("body", ""));
         main.post(new Runnable() {
             @Override public void run() {
                 Prefs.checked(app, System.currentTimeMillis());
                 if (state == State.LOADING || state == State.INSTALLING) return;
                 boolean ready = url != null && newer(tag, installed());
                 version = ready ? tag.replaceAll("^[vV]", "") : null;
+                news = notes;
                 link = url;
                 sha = hash;
                 set(ready ? State.READY : State.NEWEST, null);
@@ -170,7 +193,7 @@ final class Update {
                 } catch (IOException | NoSuchAlgorithmException | RuntimeException e) {
                     Log.w("ZipSplitter", e);
                     drop(f);
-                    post(State.FAILED, "The update didn’t download. Check your internet and try again.");
+                    post(State.FAILED, app.getString(R.string.update_no_load));
                 }
             }
         });
@@ -185,7 +208,7 @@ final class Update {
                     if (!wait) commit(f);
                 } catch (IOException | RuntimeException e) {
                     Log.w("ZipSplitter", e);
-                    post(State.FAILED, "Android didn’t take the update. Free some space and try again.");
+                    post(State.FAILED, app.getString(R.string.update_no_take));
                 } finally {
                     drop(f);
                 }
@@ -227,9 +250,9 @@ final class Update {
                 u.set(u.link == null ? State.IDLE : State.READY, null);
             } else if (status != PackageInstaller.STATUS_SUCCESS) {
                 Log.w("ZipSplitter", "Install: " + status + " " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-                u.set(State.FAILED, status == PackageInstaller.STATUS_FAILURE_STORAGE ? "Your phone ran out of space. Free some up and try again."
+                u.set(State.FAILED, c.getString(status == PackageInstaller.STATUS_FAILURE_STORAGE ? R.string.no_space
                         : status == PackageInstaller.STATUS_FAILURE_CONFLICT || status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE
-                        ? "This update can’t replace the version you have. Install it from the releases page on GitHub." : "Android didn’t install the update. Try again.");
+                        ? R.string.update_no_replace : R.string.update_no_install));
             }
         }
     }

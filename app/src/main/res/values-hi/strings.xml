@@ -1,0 +1,221 @@
+<resources>
+    <!-- Every text is the one with the same name in ../values/strings.xml. -->
+    <string name="language_code">hi</string>
+
+    <plurals name="files"><item quantity="one">%1$s फ़ाइल</item><item quantity="other">%1$s फ़ाइलें</item></plurals>
+    <plurals name="zips"><item quantity="one">%1$s ज़िप</item><item quantity="other">%1$s ज़िप</item></plurals>
+    <plurals name="photos"><item quantity="one">%1$s फ़ोटो</item><item quantity="other">%1$s फ़ोटो</item></plurals>
+    <string name="listed">%1$s, %2$s</string>
+    <string name="back">वापस</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="stop">रोकें</string>
+    <string name="stopped">रोक दिया गया।</string>
+
+    <!-- Home -->
+    <string name="keep_under">हर ज़िप इससे छोटी रहे</string>
+    <string name="change_size">%1$s MB, साइज़ बदलें</string>
+    <string name="more_sizes">और साइज़</string>
+    <string name="choose">ज़िप चुनें</string>
+    <string name="choose_other">दूसरी ज़िप चुनें</string>
+    <string name="stays">आपकी ज़िप इसी फ़ोन पर रहती है। बाँटने के लिए इंटरनेट नहीं चाहिए।</string>
+    <string name="now_saved">सेव हो गई</string>
+    <string name="now_unsaved">अभी सेव नहीं हुई</string>
+    <string name="now_problem">बाँटी नहीं जा सकी</string>
+    <string name="past_head">पुरानी ज़िप</string>
+    <string name="past_text">पहले सेव की गई ज़िप फिर से शेयर करें या मिटाएँ।</string>
+    <string name="rejoin_head">कटी हुई फ़ाइल जोड़ें</string>
+    <string name="rejoin_short">एक बड़ी फ़ाइल के टुकड़े फिर से जोड़ें।</string>
+    <string name="settings">सेटिंग</string>
+    <string name="settings_text">विजेट, भाषा, नोट और अपडेट।</string>
+    <string name="settings_text_old">विजेट, नोट और अपडेट।</string>
+    <string name="version_ready">वर्शन %1$s तैयार है</string>
+    <string name="see_new">देखें, नया क्या है</string>
+    <string name="no_picker">इस फ़ोन में फ़ाइल चुनने वाला ऐप नहीं है</string>
+    <string name="still_busy">पिछली ज़िप पर काम अभी चल रहा है</string>
+
+    <!-- Split -->
+    <string name="split_zip">इस ज़िप को बाँटें</string>
+    <string name="split_head">ज़िप बाँटें</string>
+    <string name="reading">ज़िप पढ़ी जा रही है</string>
+    <string name="planning">हिसाब लगाया जा रहा है</string>
+    <string name="cant">यह नहीं हो पाया</string>
+    <plurals name="becomes"><item quantity="one">%1$s ज़िप</item><item quantity="other">%1$s ज़िप</item></plurals>
+    <string name="fits">एक ही ज़िप काफ़ी है</string>
+    <string name="fits_text">%1$s। यह %2$s MB से कम है, इसलिए एक ही ज़िप काफ़ी है।</string>
+    <string name="saving">सेव हो रहा है</string>
+    <string name="saving_zip">%2$s में से ज़िप %1$s सेव हो रही है</string>
+    <string name="may_leave">आप ऐप से बाहर जा सकते हैं।</string>
+    <string name="keep_open">ऐप को खुला रखें।</string>
+    <plurals name="zips_saved"><item quantity="one">%1$s ज़िप सेव हुई</item><item quantity="other">%1$s ज़िप सेव हुईं</item></plurals>
+    <string name="saved_in">%1$s में</string>
+    <string name="opt_size">साइज़</string>
+    <string name="opt_size_mb">%1$s MB से कम</string>
+    <string name="opt_size_app">%1$s, %2$s MB से कम</string>
+    <string name="opt_files">फ़ाइलें</string>
+    <string name="opt_files_all">सभी</string>
+    <string name="opt_files_some">%2$s में से %1$s</string>
+    <string name="opt_photos">फ़ोटो</string>
+    <string name="photos_as_is">जैसी हैं वैसी ही</string>
+    <string name="photos_smaller">छोटी हुईं: %1$s से %2$s</string>
+    <string name="photos_same">ये और छोटी नहीं हो सकतीं</string>
+    <plurals name="opt_big"><item quantity="one">%1$s फ़ाइल आपके साइज़ से बड़ी है</item><item quantity="other">%1$s फ़ाइलें आपके साइज़ से बड़ी हैं</item></plurals>
+    <string name="big_cut_short">टुकड़ों में काटी जाएगी</string>
+    <string name="big_whole_short">पूरी रखी जाएगी</string>
+    <string name="how_fill">ज़िप कैसे भरें</string>
+    <string name="order_short">ज़िप के क्रम में</string>
+    <string name="few_short">कम से कम ज़िप</string>
+    <string name="mode_order">ज़िप का क्रम रखें\n<small>एक फ़ोल्डर की फ़ाइलें ज़्यादातर साथ रहती हैं।</small></string>
+    <string name="mode_few">कम से कम ज़िप बनाएँ\n<small>फ़ाइलें वहाँ जाती हैं जहाँ जगह हो।</small></string>
+    <string name="big_head">आपके साइज़ से बड़ी फ़ाइलें</string>
+    <string name="big_cut">टुकड़ों में काटें\n<small>हर ज़िप आपके साइज़ से कम रहती है। फ़ाइल खोलने से पहले टुकड़े जोड़ें।</small></string>
+    <string name="big_whole">पूरी रखें\n<small>फ़ाइल सीधे खुलती है, लेकिन उसकी ज़िप आपके साइज़ से बड़ी होती है।</small></string>
+    <string name="photos_keep">जैसी हैं वैसी ही रखें\n<small>हर फ़ोटो बिल्कुल वैसी ही रहती है।</small></string>
+    <string name="photos_make">छोटी करें\n<small>कम ज़िप बनती हैं। फ़ोटो की बारीकी थोड़ी घटती है, और चलती फ़ोटो सामान्य फ़ोटो बन जाती हैं। आपकी असली ज़िप नहीं बदलती।</small></string>
+    <string name="where">सेव की गई ज़िप आपके फ़ोन पर %1$s में जाती हैं।</string>
+    <plurals name="save_all"><item quantity="one">%1$s ज़िप सेव करें</item><item quantity="other">सभी %1$s ज़िप सेव करें</item></plurals>
+    <plurals name="save_rest"><item quantity="one">बाकी %1$s ज़िप सेव करें</item><item quantity="other">बाकी %1$s ज़िप सेव करें</item></plurals>
+    <plurals name="more_zips"><item quantity="one">और %1$s ज़िप।</item><item quantity="other">और %1$s ज़िप।</item></plurals>
+    <string name="part_piece">%1$s, “%4$s” के %3$s में से टुकड़ा %2$s</string>
+    <string name="part_whole">%1$s, आपके साइज़ से बड़ी, इसमें “%2$s” है</string>
+    <string name="change_split">बदलाव करें</string>
+    <string name="shared">शेयर हो गई</string>
+    <string name="share">शेयर</string>
+    <string name="share_what">%1$s शेयर करें</string>
+    <string name="share_all">सभी शेयर करें</string>
+    <string name="share_the_zip">ज़िप शेयर करें</string>
+    <string name="share_zip">%2$s में से ज़िप %1$s शेयर करें</string>
+    <string name="share_again">सभी %1$s शेयर हो गईं। फिर से शुरू करें</string>
+    <string name="share_too_many">एक साथ इतनी ज़िप शेयर नहीं हो सकतीं। एक-एक करके शेयर करें।</string>
+    <string name="one_by_one">आपके ऐप चुनते ही ज़िप को शेयर हुआ माना जाता है। वह सच में भेजी गई या नहीं, यह ऐप नहीं देख सकता।</string>
+    <string name="show_folder">फ़ोल्डर देखें</string>
+    <string name="open_files">अपना Files ऐप खोलें, फिर %1$s</string>
+
+    <!-- The note that goes along with a shared zip -->
+    <string name="note_one">%1$s, %3$s में से ज़िप %2$s</string>
+    <plurals name="note_all"><item quantity="one">%1$s, %2$s ज़िप</item><item quantity="other">%1$s, %2$s ज़िप</item></plurals>
+    <string name="note_text">%1$s। हर ज़िप अलग से खुलती है। सभी फ़ाइलें पाने के लिए सभी %2$s ज़िप सेव करें।</string>
+    <string name="note_cut">जिस ज़िप में कटी हुई फ़ाइल का टुकड़ा है, उसमें एक टेक्स्ट फ़ाइल बताती है कि टुकड़े कैसे जोड़ें।</string>
+
+    <!-- Size -->
+    <string name="size_head">साइज़</string>
+    <string name="for_app">किसी ऐप के लिए</string>
+    <string name="names_text">ये मुफ़्त खातों के लिए हैं। ईमेल में फ़ाइलें थोड़ी बड़ी हो जाती हैं, इसलिए 25 MB की सीमा वाले ईमेल के लिए 18 MB सुरक्षित है। हर ईमेल में एक ही ज़िप भेजें।</string>
+    <string name="use_size">यह साइज़ चुनें</string>
+    <string name="chosen">%1$s, चुना हुआ</string>
+    <string name="own_add">अपना साइज़ जोड़ें</string>
+    <string name="own_change">%1$s बदलें</string>
+    <string name="own_head">आपका अपना साइज़</string>
+    <string name="own_name">नाम</string>
+    <string name="own_hint">ऑफ़िस मेल</string>
+    <string name="own_save">यह साइज़ सेव करें</string>
+    <string name="own_remove">हटाएँ</string>
+    <string name="own_no_name">कोई नाम लिखें, जैसे ऑफ़िस मेल</string>
+    <string name="size_bad">0.1 MB या उससे बड़ा साइज़ लिखें</string>
+
+    <!-- Files -->
+    <string name="files_head">फ़ाइलें चुनें</string>
+    <string name="tick_all">सभी चुनें</string>
+    <string name="tick_none">चुनाव हटाएँ</string>
+    <string name="tick_one">कोई फ़ाइल चुनें</string>
+    <plurals name="use_all"><item quantity="one">%1$s फ़ाइल लें</item><item quantity="other">सभी %1$s फ़ाइलें लें</item></plurals>
+    <plurals name="use_some"><item quantity="one">%2$s फ़ाइल में से %1$s लें</item><item quantity="other">%2$s फ़ाइलों में से %1$s लें</item></plurals>
+    <plurals name="some_files"><item quantity="one">%2$s फ़ाइल में से %1$s</item><item quantity="other">%2$s फ़ाइलों में से %1$s</item></plurals>
+    <string name="empty_folder">खाली फ़ोल्डर</string>
+    <string name="all_of">पूरा %1$s</string>
+    <string name="open_what">%1$s खोलें</string>
+    <string name="ticked">%1$s, चुनी हुई</string>
+    <string name="unticked">%1$s, नहीं चुनी</string>
+    <string name="none_ticked">कुछ नहीं चुना गया, इसलिए फ़ाइलें पहले जैसी ही हैं</string>
+
+    <!-- Past splits -->
+    <string name="past_looking">आपकी ज़िप ढूँढी जा रही हैं</string>
+    <string name="past_none">आपकी सेव की गई ज़िप यहाँ दिखेंगी।</string>
+    <string name="past_size">ये %1$s जगह लेती हैं।</string>
+    <string name="past_note">ऐप को पिछली बार इंस्टॉल करने से पहले की ज़िप यहाँ नहीं दिखतीं। वे Download/Zip splitter में मिलेंगी।</string>
+    <string name="some_shared">%1$s शेयर हुईं</string>
+    <string name="delete">मिटाएँ</string>
+    <string name="deleting">मिटाया जा रहा है</string>
+    <plurals name="delete_ask"><item quantity="one">यह %1$s ज़िप मिटाएँ?</item><item quantity="other">ये %1$s ज़िप मिटाएँ?</item></plurals>
+    <string name="delete_text">इससे %1$s जगह खाली होगी। मिटाने के बाद ये वापस नहीं आएँगी। आपकी असली ज़िप वैसी ही रहेगी।</string>
+    <string name="delete_keep">रखें</string>
+    <string name="deleted">मिटा दिया। %1$s जगह खाली हुई।</string>
+    <plurals name="not_deleted"><item quantity="one">%1$s ज़िप नहीं मिटी। अपने Files ऐप में कोशिश करें।</item><item quantity="other">%1$s ज़िप नहीं मिटीं। अपने Files ऐप में कोशिश करें।</item></plurals>
+    <string name="being_saved">ये ज़िप अभी सेव हो रही हैं</string>
+
+    <!-- Rejoin -->
+    <string name="rejoin_text">सिर्फ़ उस फ़ाइल के लिए जो इसी ऐप में टुकड़ों में काटी गई थी। उसके टुकड़ों वाली सभी ज़िप चुनें।</string>
+    <string name="rejoin_pick">टुकड़े चुनें</string>
+    <string name="rejoining">टुकड़े जोड़े जा रहे हैं</string>
+    <string name="rejoined">आपकी फ़ाइल फिर से पूरी हो गई</string>
+    <string name="rejoined_text">“%1$s” अब %2$s में “%3$s” नाम से है।</string>
+    <plurals name="pieces_missing"><item quantity="one">“%1$s” के %2$s टुकड़े हैं, और टुकड़ा %3$s नहीं मिला। सभी को एक साथ चुनें।</item><item quantity="other">“%1$s” के %2$s टुकड़े हैं, और टुकड़े %3$s नहीं मिले। सभी को एक साथ चुनें।</item></plurals>
+    <string name="and_more">%1$s और %2$s अन्य</string>
+
+    <!-- Settings and updates -->
+    <string name="widget_head">होम स्क्रीन विजेट</string>
+    <string name="widget_text">होम स्क्रीन से ही साइज़ चुनें और शुरू करें।</string>
+    <string name="widget_by_hand">होम स्क्रीन पर उँगली दबाकर रखें, विजेट पर टैप करें, फिर Zip splitter चुनें</string>
+    <string name="language">भाषा</string>
+    <string name="note_switch">शेयर करते समय नोट जोड़ें</string>
+    <string name="note_switch_text">यह बताता है कि कौन सी ज़िप है और उसे कैसे खोलें। कुछ ऐप नोट छोड़ देते हैं।</string>
+    <string name="update_head">अपडेट</string>
+    <string name="version_now">आपके पास वर्शन %1$s है।</string>
+    <string name="version_newest">आपके पास सबसे नया वर्शन %1$s है।</string>
+    <string name="whats_new">नया क्या है</string>
+    <string name="update_text">ऐप खोलने पर, दिन में एक बार GitHub पर नया वर्शन देखा जाता है। आपकी ज़िप के बारे में कुछ नहीं भेजा जाता।</string>
+    <string name="update_check">अपडेट देखें</string>
+    <string name="update_checking">अपडेट देखा जा रहा है</string>
+    <string name="update_to">%1$s पर अपडेट करें</string>
+    <string name="update_getting">वर्शन %1$s आ रहा है। इंस्टॉल होते समय ऐप बंद हो जाता है, इसलिए बाद में उसे फिर खोलें।</string>
+    <string name="update_allow">यहाँ Zip splitter को अनुमति दें, फिर वापस आएँ</string>
+    <string name="update_never">यह फ़ोन ऐप को अपडेट इंस्टॉल करने नहीं देता</string>
+    <string name="update_no_check">अपडेट नहीं देखा जा सका। इंटरनेट जाँचें और फिर कोशिश करें।</string>
+    <string name="update_no_load">अपडेट डाउनलोड नहीं हुआ। इंटरनेट जाँचें और फिर कोशिश करें।</string>
+    <string name="update_no_take">Android ने अपडेट नहीं लिया। कुछ जगह खाली करें और फिर कोशिश करें।</string>
+    <string name="update_no_replace">यह अपडेट आपके मौजूदा वर्शन की जगह नहीं ले सकता। इसे GitHub के रिलीज़ पेज से इंस्टॉल करें।</string>
+    <string name="update_no_install">Android ने अपडेट इंस्टॉल नहीं किया। फिर कोशिश करें।</string>
+
+    <!-- Widget -->
+    <string name="widget_about">साइज़ चुनें और बाँटने के लिए ज़िप चुनें</string>
+    <string name="widget_choose">ज़िप चुनें</string>
+    <string name="widget_under">ज़िप इससे छोटी</string>
+    <string name="widget_under_mb">%1$s से छोटी ज़िप</string>
+    <string name="widget_next">%1$s से छोटी ज़िप, %2$s पर बदलें</string>
+
+    <!-- Notifications -->
+    <string name="note_running">सेव हो रहा है</string>
+    <string name="note_done">सेव पूरा हुआ</string>
+    <plurals name="done_saved"><item quantity="one">आपकी %1$s ज़िप सेव हो गई</item><item quantity="other">सभी %1$s ज़िप सेव हो गईं</item></plurals>
+    <string name="done_photos">आपकी फ़ोटो छोटी हो गईं</string>
+    <string name="done_photos_text">ज़िप सेव करने के लिए तैयार हैं।</string>
+    <string name="not_finished">पूरा नहीं हुआ</string>
+    <string name="photos_at">फ़ोटो छोटी की जा रही हैं, %2$s में से %1$s</string>
+
+    <!-- What went wrong -->
+    <string name="no_space">आपके फ़ोन में जगह खत्म हो गई। कुछ जगह खाली करें और फिर कोशिश करें।</string>
+    <string name="no_memory">इस ज़िप की फ़ाइल सूची इस फ़ोन की मेमोरी के लिए बहुत लंबी है।</string>
+    <string name="went_wrong">फ़ाइल में कुछ गड़बड़ी हुई। फिर कोशिश करें।</string>
+    <string name="six_hours">Android 6 घंटे बाद काम रोक देता है। आगे बढ़ने के लिए फिर से शुरू करें।</string>
+    <string name="empty_zip">यह ज़िप खाली है, इसलिए बाँटने के लिए कुछ नहीं है।</string>
+    <string name="zips_need">ज़िप के लिए %1$s चाहिए, और आपके फ़ोन में %2$s खाली है। कुछ जगह खाली करें और फिर कोशिश करें।</string>
+    <string name="file_needs">फ़ाइल के लिए %1$s चाहिए। कुछ जगह खाली करें और फिर कोशिश करें।</string>
+    <string name="why_damaged">यह ज़िप खराब है।</string>
+    <string name="why_damaged_at">यह ज़िप “%1$s” के पास खराब है।</string>
+    <string name="why_cut_short">यह ज़िप खराब है: “%1$s” अधूरी है।</string>
+    <string name="why_list_long">इस ज़िप की फ़ाइल सूची फ़ोन के लिए बहुत लंबी है।</string>
+    <string name="why_list_bad">यह ज़िप खराब है: इसकी फ़ाइल सूची पढ़ी नहीं जा सकती।</string>
+    <string name="why_incomplete">यह पूरी ज़िप नहीं है। अगर आपने इसे डाउनलोड किया है, तो शायद डाउनलोड बीच में रुक गया था।</string>
+    <string name="why_multi">यह कई हिस्सों वाली ज़िप का एक हिस्सा है। पहले उसके हिस्से जोड़ें, फिर बनी हुई ज़िप को बाँटें।</string>
+    <string name="why_strong">यह ज़िप अपनी फ़ाइल सूची को मज़बूत एन्क्रिप्शन से छिपाती है, इसलिए इसे यहाँ बाँटा नहीं जा सकता।</string>
+    <string name="why_too_small">इस साइज़ में सबसे बड़ी फ़ाइल का एक टुकड़ा भी नहीं आएगा। बड़ा साइज़ चुनें।</string>
+    <string name="why_too_many">इस साइज़ से एक फ़ाइल के 9,999 से ज़्यादा टुकड़े बनेंगे। बड़ा साइज़ चुनें।</string>
+    <string name="why_went_away">पढ़ते समय ज़िप बदल गई या हट गई। इसे फिर चुनें।</string>
+    <string name="why_check_failed">तैयार ज़िप की जाँच में गड़बड़ी मिली, इसलिए उसे नहीं रखा गया।</string>
+    <string name="why_no_piece">“%1$s” में कटी हुई फ़ाइल का टुकड़ा नहीं है।</string>
+    <string name="why_mixed">ये टुकड़े अलग-अलग फ़ाइलों के हैं। एक ही फ़ाइल के टुकड़े चुनें।</string>
+    <string name="why_piece_bad">“%1$s” खराब है।</string>
+    <string name="why_no_sum">टुकड़े मिलाकर पूरी फ़ाइल नहीं बनती। शायद उनमें से कोई खराब है।</string>
+    <string name="why_piece_went">पढ़ते समय एक टुकड़ा हट गया। टुकड़े फिर चुनें।</string>
+    <string name="why_cant_open">वह फ़ाइल नहीं खुल सकी। उसे फिर चुनें।</string>
+    <string name="why_no_downloads">आपके फ़ोन ने Downloads में नई फ़ाइल की अनुमति नहीं दी।</string>
+</resources>

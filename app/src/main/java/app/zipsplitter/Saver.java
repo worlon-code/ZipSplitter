@@ -112,8 +112,7 @@ public final class Saver extends Service {
     }
 
     private static PendingIntent app(Context c) {
-        Intent i = new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE);
+        return MainActivity.with(c, new Intent(c, Work.get(c).job == Work.Job.REJOIN ? RejoinActivity.class : SplitActivity.class), 1);
     }
 
     private static NotificationManager manager(Context c) {

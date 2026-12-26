@@ -124,16 +124,6 @@ def key(size):
     find(str(size)); tap([n for n in nodes() if n.get('text') == str(size)][-1])
 
 
-def press_stop():
-    """The screen can't be read while the progress bar moves, so go to the big button with the Tab key and press Enter."""
-    end = time.time() + 25
-    while time.time() < end:
-        line = next((l for l in sh('dumpsys activity app.zipsplitter').splitlines() if ':id/main' in l), '')
-        if re.search(r'\{\w+ \S+ .F', line): sh('input keyevent 66'); return
-        sh('input keyevent 61')
-    raise SystemExit('Tab never reached Stop')
-
-
 def pull(name):
     for tries in range(3): # GitHub's emulator loses its connection now and then
         try: adb('pull', f'/sdcard/Download/Zip splitter/{name}', '.'); return name
@@ -187,10 +177,11 @@ def offline(): sh('cmd connectivity airplane-mode enable' if sdk >= 30 else 'svc
 
 def save():
     """Press Save, and allow notifications the first time Android asks."""
-    tap(find(r'Save (the zip|(all|the other) \d+ zips)', 60))
+    button = find(r'Save (the zip|(all|the other) \d+ zips)', 60); tap(button)
     if sdk >= 33 and 'POST_NOTIFICATIONS: granted=true' not in sh('dumpsys package app.zipsplitter'):
         n = find('Allow', 6, optional=True)
         if n: shot('may-notify'); tap(n)
+    return button
 
 
 def notes(): return sh('dumpsys notification --noredact')
@@ -275,10 +266,10 @@ def jpeg(b):
 
 def light():
     print('4. Smaller photos')
-    home(); key(10); tap(find('Choose a zip')); choose('Photos.zip')
-    find('4 photos', 40); find('Kept as they are'); before = find(r'\d+ zips')['text']; shot('photos-before')
+    home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 1.5; input keyevent 66'); tap(find('Choose a zip')); choose('Photos.zip')
+    find('4 photos', 40); find('Kept as they are'); before = find(r'\d+ zips|Fits in one zip')['text']; shot('photos-before')
     tap(find('4 photos')); find('Make them smaller.*'); shot('photos-question'); tap(find('Make them smaller.*'))
-    said = find('Smaller: from .* to .*', 90)['text']; shot('photos-after'); print(before, 'at first.', said)
+    said = find('Smaller: from .* to .*', 90)['text']; shot('photos-after'); after = find(r'\d+ zips|Fits in one zip')['text']; print(before, 'at first, then', after, said); assert before != after
     save(); find('In Download/Zip splitter/Photos', 40)
     was, now = dict(photos), {}
     for f in os.listdir(pull('Photos')):
@@ -350,7 +341,7 @@ def trouble():
     sh('cmd uimode night yes'); time.sleep(2)
     home(); shot('dark'); key(30); tap(find('Choose a zip')); choose('Bad.zip')
     find('This isn’t a complete zip.*'); shot('bad'); tap(find('Choose another zip')); time.sleep(2); choose('Backup.zip')
-    find('40 zips', 40); save(); press_stop()
+    find('40 zips', 40); tap(save()) # Stop takes the place of Save; the screen can't be read while the progress bar moves
     find('Stopped.', 20); left = find(r'Save the other \d+ zips|Save all \d+ zips'); shot('stopped'); print('Stopped, then:', left['text'])
     sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); shot('turned'); find(r'Save the other \d+ zips|Save all \d+ zips')
     sh('settings put system user_rotation 0; settings put system font_scale 1.5; cmd uimode night no'); time.sleep(3)

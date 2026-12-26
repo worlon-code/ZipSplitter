@@ -72,8 +72,8 @@
     <string name="photos_keep">जैसी हैं वैसी ही रखें\n<small>हर फ़ोटो बिल्कुल वैसी ही रहती है।</small></string>
     <string name="photos_make">छोटी करें\n<small>कम ज़िप बनती हैं। फ़ोटो की बारीकी थोड़ी घटती है, और चलती फ़ोटो सामान्य फ़ोटो बन जाती हैं। आपकी असली ज़िप नहीं बदलती।</small></string>
     <string name="where">सेव की गई ज़िप आपके फ़ोन पर %1$s में जाती हैं।</string>
-    <plurals name="save_all"><item quantity="one">ज़िप सेव करें</item><item quantity="other">सभी %1$s ज़िप सेव करें</item></plurals>
-    <plurals name="save_rest"><item quantity="one">बाकी ज़िप सेव करें</item><item quantity="other">बाकी %1$s ज़िप सेव करें</item></plurals>
+    <plurals name="save_all"><item quantity="one">%1$s ज़िप सेव करें</item><item quantity="other">सभी %1$s ज़िप सेव करें</item></plurals>
+    <plurals name="save_rest"><item quantity="one">बाकी %1$s ज़िप सेव करें</item><item quantity="other">बाकी %1$s ज़िप सेव करें</item></plurals>
     <plurals name="more_zips"><item quantity="one">और %1$s ज़िप।</item><item quantity="other">और %1$s ज़िप।</item></plurals>
     <string name="part_piece">%1$s, “%4$s” के %3$s में से टुकड़ा %2$s</string>
     <string name="part_whole">%1$s, आपके साइज़ से बड़ी, इसमें “%2$s” है</string>
@@ -135,7 +135,7 @@
     <string name="some_shared">%1$s शेयर हुईं</string>
     <string name="delete">मिटाएँ</string>
     <string name="deleting">मिटाया जा रहा है</string>
-    <plurals name="delete_ask"><item quantity="one">यह ज़िप मिटाएँ?</item><item quantity="other">ये %1$s ज़िप मिटाएँ?</item></plurals>
+    <plurals name="delete_ask"><item quantity="one">यह %1$s ज़िप मिटाएँ?</item><item quantity="other">ये %1$s ज़िप मिटाएँ?</item></plurals>
     <string name="delete_text">इससे %1$s जगह खाली होगी। मिटाने के बाद ये वापस नहीं आएँगी। आपकी असली ज़िप वैसी ही रहेगी।</string>
     <string name="delete_keep">रखें</string>
     <string name="deleted">मिटा दिया। %1$s जगह खाली हुई।</string>
@@ -185,7 +185,7 @@
     <!-- Notifications -->
     <string name="note_running">सेव हो रहा है</string>
     <string name="note_done">सेव पूरा हुआ</string>
-    <plurals name="done_saved"><item quantity="one">आपकी ज़िप सेव हो गई</item><item quantity="other">सभी %1$s ज़िप सेव हो गईं</item></plurals>
+    <plurals name="done_saved"><item quantity="one">आपकी %1$s ज़िप सेव हो गई</item><item quantity="other">सभी %1$s ज़िप सेव हो गईं</item></plurals>
     <string name="done_photos">आपकी फ़ोटो छोटी हो गईं</string>
     <string name="done_photos_text">ज़िप सेव करने के लिए तैयार हैं।</string>
     <string name="not_finished">पूरा नहीं हुआ</string>

@@ -33,7 +33,7 @@ final class Ui {
             case PIECE_WENT: s = R.string.why_piece_went; break;
             case CANT_OPEN: s = R.string.why_cant_open; break;
             case NO_DOWNLOADS: s = R.string.why_no_downloads; break;
-            default: s = R.string.went_wrong;
+            default: return c.getString(R.string.went_wrong);
         }
         return c.getString(s, p.what);
     }

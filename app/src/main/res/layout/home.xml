@@ -9,7 +9,7 @@
                 <TextView style="@style/Text" android:layout_width="wrap_content" android:layout_marginStart="10dp" android:text="@string/mb" android:textColor="@color/on_field" android:textSize="32sp" android:textStyle="bold" />
             </LinearLayout>
             <TextView android:id="@+id/size_app" style="@style/Text" android:layout_marginTop="6dp" android:textColor="@color/on_field" android:textStyle="bold" />
-            <LinearLayout android:id="@+id/keys" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="14dp" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp" />
+            <LinearLayout android:id="@+id/keys" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="14dp" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp" />
             <Button android:id="@+id/more_sizes" style="@style/Btn" android:layout_marginTop="10dp" android:textColor="@color/on_field" android:text="@string/more_sizes" />
             <Button android:id="@+id/choose" style="@style/Btn.Main" android:layout_marginTop="10dp" android:minHeight="60dp" android:textSize="18sp" android:text="@string/choose" />
             <TextView style="@style/Text" android:layout_marginTop="12dp" android:text="@string/stays" android:textColor="@color/on_field" android:textSize="14sp" />

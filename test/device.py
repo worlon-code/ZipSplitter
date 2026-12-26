@@ -125,11 +125,16 @@ def key(size):
 
 
 def pull(name):
-    for tries in range(3): # GitHub's emulator loses its connection now and then
-        try: adb('pull', f'/sdcard/Download/Zip splitter/{name}', '.'); return name
-        except SystemExit as e:
-            if tries == 2: raise
-            print('The emulator went away, once more:', str(e)[-120:]); subprocess.run(['adb', 'wait-for-device'], timeout=90); time.sleep(5)
+    """One file at a time: GitHub's Android 15 emulator drops its connection now and then in a long copy."""
+    os.makedirs(name, exist_ok=True)
+    folder = f'/sdcard/Download/Zip splitter/{name}'
+    for f in [f for f in sh(f'ls "{folder}"').split('\n') if f]:
+        for tries in range(5):
+            try: adb('pull', f'{folder}/{f}', f'{name}/{f}'); break
+            except SystemExit as e:
+                if tries == 4: raise
+                print('The emulator went away, once more:', str(e)[-90:]); subprocess.run(['adb', 'wait-for-device'], timeout=90); time.sleep(4)
+    return name
 
 
 def choose(name):

@@ -64,7 +64,7 @@ def seek(what, up=False):
         area = next((a['box'] for a in nodes() if re.fullmatch(r'app\.zipsplitter:id/(scroll|list)', a.get('resource-id', '')) and a.get('scrollable') == 'true'), None)
         if n:
             inside = area and n['box'][3] > area[1] and n['box'][1] < area[3]
-            clear = n['box'][1] > area[1] + 2 and n['box'][3] < min(area[3], tall - 170) - 2 if inside else n['box'][3] - n['box'][1] > 40
+            clear = n['box'][1] > area[1] + 2 and n['box'][3] < min(area[3], tall - 170) - 2 if inside else n['box'][3] - n['box'][1] > 40 and n['box'][3] < tall - 170
             if clear or n['box'] == last: return n
         last = n and n['box']
         scroll(n['box'][1] <= area[1] + 2 if n and area else up)
@@ -138,12 +138,11 @@ def pull(name):
 
 
 def choose(name):
-    n = find(re.escape(name), 12, optional=True)
-    if not n: # go to Downloads by the side menu
+    if not find(re.escape(name), 6, optional=True): # go to Downloads by the side menu
         tap(find('Show roots'))
         tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
-        n = find(re.escape(name))
-    tap(n)
+        time.sleep(2)
+    tap(seek(re.escape(name)))
 
 
 sdk = int(sh('getprop ro.build.version.sdk'))

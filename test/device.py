@@ -119,6 +119,11 @@ def home():
     raise SystemExit('The first screen never came')
 
 
+def key(size):
+    """The size's key, not the large number above it, which can be the same."""
+    find(str(size)); tap([n for n in nodes() if n.get('text') == str(size)][-1])
+
+
 def press_stop():
     """The screen can't be read while the progress bar moves, so go to the big button with the Tab key and press Enter."""
     end = time.time() + 25
@@ -130,8 +135,11 @@ def press_stop():
 
 
 def pull(name):
-    adb('pull', f'/sdcard/Download/Zip splitter/{name}', '.')
-    return name
+    for tries in range(3): # GitHub's emulator loses its connection now and then
+        try: adb('pull', f'/sdcard/Download/Zip splitter/{name}', '.'); return name
+        except SystemExit as e:
+            if tries == 2: raise
+            print('The emulator went away, once more:', str(e)[-120:]); subprocess.run(['adb', 'wait-for-device'], timeout=90); time.sleep(5)
 
 
 def choose(name):
@@ -267,7 +275,7 @@ def jpeg(b):
 
 def light():
     print('4. Smaller photos')
-    home(); tap(find('10')); tap(find('Choose a zip')); choose('Photos.zip')
+    home(); key(10); tap(find('Choose a zip')); choose('Photos.zip')
     find('4 photos', 40); find('Kept as they are'); before = find(r'\d+ zips')['text']; shot('photos-before')
     tap(find('4 photos')); find('Make them smaller.*'); shot('photos-question'); tap(find('Make them smaller.*'))
     said = find('Smaller: from .* to .*', 90)['text']; shot('photos-after'); print(before, 'at first.', said)
@@ -291,8 +299,8 @@ def widget():
     time.sleep(3); sh('input keyevent 3'); time.sleep(3); shot('home')
     print('Home screen:', [n['text'] or n['content-desc'] for n in nodes() if n.get('text') or n.get('content-desc')])
     if find('Zips under.*', 5, optional=True):
-        tap(find('50|50 MB|Zips under .*change to 50 MB')); time.sleep(2)
-        find('Zips under 50 MB|50 MB'); shot('home-50')
+        tap(find(r'50|50\sMB|Zips under .*change to 50\sMB')); time.sleep(2)
+        find(r'Zips under 50\sMB|50\sMB'); shot('home-50')
         tap(find('Choose a zip')); time.sleep(3); shot('widget-picker')
         choose('Backup.zip')
         print('The widget set 50 MB and opened the picker')
@@ -307,7 +315,7 @@ def big():
         sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.SplitActivity'); time.sleep(2); choose('Backup.zip')
     find(r'\d+ zips', 60); shot('backup')
     tap(find('Size')); shot('size-again'); tap(seek('Gmail')); find('Gmail, under 18 MB'); find('120 zips'); shot('gmail')
-    tap(find('Size')); tap(find('30')); find('Under 30 MB'); find('40 zips'); t = time.time()
+    tap(find('Size')); key(30); find('Under 30 MB'); find('40 zips'); t = time.time()
     save(); shot('saving')
     sh('input keyevent 3'); time.sleep(1)
     said = notes(); assert re.search(r'Saving zip \d+ of 40', said), 'no notification while saving'
@@ -340,7 +348,7 @@ def trouble():
     open('Bad.zip', 'wb').write(b'x' * 5000); adb('push', 'Bad.zip', '/sdcard/Download/Bad.zip')
     sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Bad.zip')
     sh('cmd uimode night yes'); time.sleep(2)
-    home(); shot('dark'); tap(find('30')); tap(find('Choose a zip')); choose('Bad.zip')
+    home(); shot('dark'); key(30); tap(find('Choose a zip')); choose('Bad.zip')
     find('This isn’t a complete zip.*'); shot('bad'); tap(find('Choose another zip')); time.sleep(2); choose('Backup.zip')
     find('40 zips', 40); save(); press_stop()
     find('Stopped.', 20); left = find(r'Save the other \d+ zips|Save all \d+ zips'); shot('stopped'); print('Stopped, then:', left['text'])
@@ -396,6 +404,7 @@ for part in (split, rejoin, names, light, widget, big, trouble, update):
     try: part()
     except (SystemExit, Exception) as e:
         failed.append(part.__name__); print(f'FAILED in {part.__name__}: {type(e).__name__} {e}')
+        subprocess.run(['adb', 'wait-for-device'], timeout=90)
         shot('FAILED-' + part.__name__)
         print('\n'.join(l[:220] for l in adb('logcat', '-d', '-t', '4000').splitlines() if 'ZipSplitter' in l and '\tat ' not in l)[-2500:])
         for _ in range(6): sh('input keyevent 4')

@@ -20,29 +20,13 @@ Splits a big zip into smaller, ordinary zips that each stay under a size you set
 
 ## Your signing key
 
-Phones accept an update only when it is signed with the same key as the installed app, so you make one key and keep it. Do this once, in Android Studio's **Terminal** on Windows:
-
-```
-& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -keystore signing-key.jks -alias zipsplitter -keyalg RSA -keysize 4096 -validity 18250 -dname "CN=Zip splitter"
-copy keystore.properties.example keystore.properties
-```
-
-It asks for a password of your choice, which stays hidden as you type. Open `keystore.properties` and put the same password after `password=`. Git ignores both files. Never commit or share them, and back them up somewhere private.
+The release key already exists. Don't make another one: phones refuse an update signed with a different key. Keep `signing-key.jks` and `keystore.properties` backed up somewhere private and never commit them. See [RELEASING.md](RELEASING.md).
 
 ## Release
 
-1. Raise `versionCode` and `versionName` in `app/build.gradle`.
-2. Build the signed app in the same Terminal. It lands in `app/build/outputs/apk/release/app-release.apk`.
-
-   ```
-   $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-   .\gradlew.bat assembleRelease
-   ```
-3. On GitHub open **Releases**, then **Draft a new release**. Make a tag that matches `versionName`, such as `v1.3`, add the `.apk` and publish.
+Raise `versionCode` and `versionName` in `app/build.gradle`, then push a tag that matches `versionName`, such as `v1.4`. GitHub Actions builds the signed APK and publishes the release. The steps, the signing secrets and what to do when it fails are in [RELEASING.md](RELEASING.md).
 
 The app offers the newest release whose tag is higher than its own version and that holds an `.apk`. It can only see releases while this repository is public.
-
-GitHub Actions can do steps 2 and 3 instead: push the tag, with these two Actions secrets in place. `KEYSTORE_BASE64` is the base64 of `signing-key.jks`, and `KEYSTORE_PASSWORD` is its password.
 
 ## Tests
 

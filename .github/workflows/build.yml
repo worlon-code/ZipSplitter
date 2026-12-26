@@ -14,17 +14,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Put the release key in place, or make one for this test build alone
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      - name: Check that the tag, the version and its notes go together
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > signing-key.jks
-          else
-            KEYSTORE_PASSWORD=$(openssl rand -hex 16); export KEYSTORE_PASSWORD
-            keytool -genkeypair -keystore signing-key.jks -storepass:env KEYSTORE_PASSWORD -alias zipsplitter -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Test build"
-          fi
+          V="${GITHUB_REF_NAME#v}"
+          grep -qF "versionName '$V'" app/build.gradle || { echo "::error::The tag and versionName in app/build.gradle differ."; exit 1; }
+          grep -qxF "## $V" WHATS_NEW.md || { echo "::error::WHATS_NEW.md has no part for $V. The app shows it before an update."; exit 1; }
+      - name: Make a key for this test build alone
+        run: |
+          KEYSTORE_PASSWORD=$(openssl rand -hex 16); export KEYSTORE_PASSWORD
+          keytool -genkeypair -keystore signing-key.jks -storepass:env KEYSTORE_PASSWORD -alias zipsplitter -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Test build"
           printf 'file=signing-key.jks\npassword=%s\n' "$KEYSTORE_PASSWORD" > keystore.properties
       - name: Test, check and build
         run: |
@@ -55,30 +54,10 @@ jobs:
           path: old.apk
           retention-days: 3
 
-  # A tag such as v1.2 makes a release that the app offers as an update.
-  release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: zip-splitter-apk }
-      - name: Create the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SIGNED: ${{ secrets.KEYSTORE_BASE64 != '' }}
-        run: |
-          [ "$SIGNED" = true ] || { echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets first. Phones refuse an update signed with another key."; exit 1; }
-          grep -q "versionName '${GITHUB_REF_NAME#v}'" app/build.gradle || { echo "::error::The tag and versionName in app/build.gradle differ."; exit 1; }
-          gh release create "$GITHUB_REF_NAME" zip-splitter.apk --verify-tag --title "Zip splitter ${GITHUB_REF_NAME#v}" --generate-notes
-
-  # Runs the finished app on two emulators. Start it by hand (Run workflow), or put [device test] in a commit message (add part names from test/device.py, as in [device test: big update], to try only those).
+  # Runs the finished app on two emulators. A version tag always runs it. For a branch, start it by hand (Run workflow) or put [device test] in a commit message (add part names from test/device.py, as in [device test: big update], to try only those).
   device:
     needs: build
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[device test')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || contains(github.event.head_commit.message, '[device test')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -114,6 +93,7 @@ jobs:
         env:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
+          [ "$GITHUB_REF_TYPE" = tag ] && MESSAGE= # a release needs every part
           PARTS=$(printf '%s' "$MESSAGE" | grep -oP '\[device test: \K[a-z ]+' | head -1 || true)
           PATH="$ANDROID_HOME/platform-tools:$PATH" python3 test/device.py zip-splitter.apk shots old.apk $PARTS
       - uses: actions/upload-artifact@v4
@@ -122,3 +102,37 @@ jobs:
           name: shots-${{ matrix.api }}
           path: shots
           retention-days: 7
+
+  # A tag such as v1.2 makes a release that the app offers as an update. This job alone sees the release key, and it signs the very app that the emulators tried.
+  release:
+    needs: [build, device]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      CERTIFICATE: 8e152e01c4de127089e9bd8d8f64dad26c3fdb4ba6bb0b4d02c2f92cffb48cab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: zip-splitter-apk }
+      - name: Sign it with the release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets first. Phones refuse an update signed with another key."; exit 1; }
+          KEY="$RUNNER_TEMP/signing-key.jks"; trap 'rm -f "$KEY"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEY"
+          SIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner"
+          "$SIGNER" sign --ks "$KEY" --ks-key-alias zipsplitter --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false zip-splitter.apk
+          "$SIGNER" verify --print-certs zip-splitter.apk | tee certificate.txt
+          [ "$(grep 'certificate SHA-256 digest' certificate.txt | sed 's/.*: *//' | sort -u)" = "$CERTIFICATE" ] || { echo "::error::This is not the key of the earlier releases, so phones would refuse the update."; exit 1; }
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          awk -v part="## $V" '$0 == part { on = 1; next } /^## / { on = 0 } on' WHATS_NEW.md > notes.md
+          gh release create "$GITHUB_REF_NAME" zip-splitter.apk --verify-tag --title "Zip splitter $V" --notes-file notes.md --generate-notes

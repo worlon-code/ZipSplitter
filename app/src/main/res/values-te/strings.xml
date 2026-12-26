@@ -1,0 +1,221 @@
+<resources>
+    <!-- Every text is the one with the same name in ../values/strings.xml. -->
+    <string name="language_code">te</string>
+
+    <plurals name="files"><item quantity="one">%1$s ఫైల్</item><item quantity="other">%1$s ఫైళ్లు</item></plurals>
+    <plurals name="zips"><item quantity="one">%1$s జిప్</item><item quantity="other">%1$s జిప్‌లు</item></plurals>
+    <plurals name="photos"><item quantity="one">%1$s ఫోటో</item><item quantity="other">%1$s ఫోటోలు</item></plurals>
+    <string name="listed">%1$s, %2$s</string>
+    <string name="back">వెనుకకు</string>
+    <string name="cancel">రద్దు చేయండి</string>
+    <string name="stop">ఆపండి</string>
+    <string name="stopped">ఆగిపోయింది.</string>
+
+    <!-- Home -->
+    <string name="keep_under">ప్రతి జిప్ దీనికంటే తక్కువ ఉండాలి</string>
+    <string name="change_size">%1$s MB, సైజు మార్చండి</string>
+    <string name="more_sizes">మరిన్ని సైజులు</string>
+    <string name="choose">జిప్ ఎంచుకోండి</string>
+    <string name="choose_other">మరో జిప్ ఎంచుకోండి</string>
+    <string name="stays">మీ జిప్ ఈ ఫోన్‌లోనే ఉంటుంది. విడగొట్టడానికి ఇంటర్నెట్ అవసరం లేదు.</string>
+    <string name="now_saved">సేవ్ అయ్యింది</string>
+    <string name="now_unsaved">ఇంకా సేవ్ కాలేదు</string>
+    <string name="now_problem">విడగొట్టడం కుదరలేదు</string>
+    <string name="past_head">పాత జిప్‌లు</string>
+    <string name="past_text">ముందు సేవ్ చేసిన జిప్‌లను మళ్లీ షేర్ చేయండి లేదా తొలగించండి.</string>
+    <string name="rejoin_head">ముక్కలైన ఫైల్‌ను కలపండి</string>
+    <string name="rejoin_short">ఒక పెద్ద ఫైల్ ముక్కలను తిరిగి కలపండి.</string>
+    <string name="settings">సెట్టింగ్‌లు</string>
+    <string name="settings_text">విడ్జెట్, భాష, నోట్, అప్‌డేట్‌లు.</string>
+    <string name="settings_text_old">విడ్జెట్, నోట్, అప్‌డేట్‌లు.</string>
+    <string name="version_ready">వెర్షన్ %1$s సిద్ధంగా ఉంది</string>
+    <string name="see_new">కొత్తగా ఏముందో చూడండి</string>
+    <string name="no_picker">ఈ ఫోన్‌లో ఫైల్ ఎంచుకునే యాప్ లేదు</string>
+    <string name="still_busy">ముందు ఇచ్చిన జిప్ పని ఇంకా జరుగుతోంది</string>
+
+    <!-- Split -->
+    <string name="split_zip">ఈ జిప్‌ను విడగొట్టండి</string>
+    <string name="split_head">జిప్‌ను విడగొట్టండి</string>
+    <string name="reading">జిప్‌ను చదువుతోంది</string>
+    <string name="planning">లెక్కిస్తోంది</string>
+    <string name="cant">ఇది కుదరలేదు</string>
+    <plurals name="becomes"><item quantity="one">%1$s జిప్</item><item quantity="other">%1$s జిప్‌లు</item></plurals>
+    <string name="fits">ఒకే జిప్‌లో సరిపోతుంది</string>
+    <string name="fits_text">%1$s. ఇది %2$s MB కంటే తక్కువ, కాబట్టి ఒక జిప్ చాలు.</string>
+    <string name="saving">సేవ్ అవుతోంది</string>
+    <string name="saving_zip">%2$s జిప్‌లలో %1$s సేవ్ అవుతోంది</string>
+    <string name="may_leave">మీరు యాప్ నుండి బయటకు వెళ్లవచ్చు.</string>
+    <string name="keep_open">యాప్‌ను తెరిచి ఉంచండి.</string>
+    <plurals name="zips_saved"><item quantity="one">%1$s జిప్ సేవ్ అయ్యింది</item><item quantity="other">%1$s జిప్‌లు సేవ్ అయ్యాయి</item></plurals>
+    <string name="saved_in">%1$s లో ఉన్నాయి</string>
+    <string name="opt_size">సైజు</string>
+    <string name="opt_size_mb">%1$s MB కంటే తక్కువ</string>
+    <string name="opt_size_app">%1$s, %2$s MB కంటే తక్కువ</string>
+    <string name="opt_files">ఫైళ్లు</string>
+    <string name="opt_files_all">అన్నీ</string>
+    <string name="opt_files_some">%2$s లో %1$s</string>
+    <string name="opt_photos">ఫోటోలు</string>
+    <string name="photos_as_is">ఉన్నవి ఉన్నట్లే</string>
+    <string name="photos_smaller">చిన్నవయ్యాయి: %1$s నుండి %2$s కి</string>
+    <string name="photos_same">ఇవి ఇంకా చిన్నవి కాలేవు</string>
+    <plurals name="opt_big"><item quantity="one">%1$s ఫైల్ మీ సైజు కంటే పెద్దది</item><item quantity="other">%1$s ఫైళ్లు మీ సైజు కంటే పెద్దవి</item></plurals>
+    <string name="big_cut_short">ముక్కలు చేస్తుంది</string>
+    <string name="big_whole_short">మొత్తంగా ఉంచుతుంది</string>
+    <string name="how_fill">జిప్‌లను ఎలా నింపాలి</string>
+    <string name="order_short">జిప్‌లో ఉన్న వరుసలోనే</string>
+    <string name="few_short">వీలైనంత తక్కువ జిప్‌లు</string>
+    <string name="mode_order">జిప్‌లో ఉన్న వరుసనే ఉంచండి\n<small>ఒకే ఫోల్డర్‌లోని ఫైళ్లు ఎక్కువగా కలిసే ఉంటాయి.</small></string>
+    <string name="mode_few">వీలైనంత తక్కువ జిప్‌లు చేయండి\n<small>ఫైళ్లు ఎక్కడ సరిపోతే అక్కడికి వెళ్తాయి.</small></string>
+    <string name="big_head">మీ సైజు కంటే పెద్ద ఫైళ్లు</string>
+    <string name="big_cut">ముక్కలు చేయండి\n<small>ప్రతి జిప్ మీ సైజు కంటే తక్కువే ఉంటుంది. ఫైల్ తెరవడానికి ముందు ముక్కలను కలపండి.</small></string>
+    <string name="big_whole">మొత్తంగా ఉంచండి\n<small>ఫైల్ నేరుగా తెరుచుకుంటుంది, కానీ దాని జిప్ మీ సైజు కంటే పెద్దగా ఉంటుంది.</small></string>
+    <string name="photos_keep">ఉన్నవి ఉన్నట్లే ఉంచండి\n<small>ప్రతి ఫోటో అచ్చం అలాగే ఉంటుంది.</small></string>
+    <string name="photos_make">చిన్నవి చేయండి\n<small>తక్కువ జిప్‌లు వస్తాయి. ఫోటోల స్పష్టత కొంత తగ్గుతుంది, కదిలే ఫోటోలు మామూలు ఫోటోలు అవుతాయి. మీ అసలు జిప్ మారదు.</small></string>
+    <string name="where">సేవ్ చేసిన జిప్‌లు మీ ఫోన్‌లో %1$s లోకి వెళ్తాయి.</string>
+    <plurals name="save_all"><item quantity="one">జిప్‌ను సేవ్ చేయండి</item><item quantity="other">%1$s జిప్‌లను సేవ్ చేయండి</item></plurals>
+    <plurals name="save_rest"><item quantity="one">మిగిలిన జిప్‌ను సేవ్ చేయండి</item><item quantity="other">మిగిలిన %1$s జిప్‌లను సేవ్ చేయండి</item></plurals>
+    <plurals name="more_zips"><item quantity="one">ఇంకా %1$s జిప్ ఉంది.</item><item quantity="other">ఇంకా %1$s జిప్‌లు ఉన్నాయి.</item></plurals>
+    <string name="part_piece">%1$s, “%4$s” %3$s ముక్కలలో %2$s</string>
+    <string name="part_whole">%1$s, మీ సైజు కంటే పెద్దది, ఇందులో “%2$s” ఉంది</string>
+    <string name="change_split">మార్పులు చేయండి</string>
+    <string name="shared">షేర్ చేశారు</string>
+    <string name="share">షేర్</string>
+    <string name="share_what">%1$s ను షేర్ చేయండి</string>
+    <string name="share_all">అన్నీ షేర్</string>
+    <string name="share_the_zip">జిప్‌ను షేర్ చేయండి</string>
+    <string name="share_zip">%2$s లో జిప్ %1$s ను షేర్ చేయండి</string>
+    <string name="share_again">మొత్తం %1$s షేర్ చేశారు. మళ్లీ మొదలుపెట్టండి</string>
+    <string name="share_too_many">ఒకేసారి ఇన్ని షేర్ చేయడం కుదరదు. ఒక్కొక్కటిగా షేర్ చేయండి.</string>
+    <string name="one_by_one">మీరు యాప్‌ను ఎంచుకోగానే ఆ జిప్ షేర్ అయినట్లు గుర్తిస్తుంది. నిజంగా వెళ్లిందో లేదో ఈ యాప్‌కు తెలియదు.</string>
+    <string name="show_folder">ఫోల్డర్ చూడండి</string>
+    <string name="open_files">మీ Files యాప్ తెరిచి, %1$s కి వెళ్లండి</string>
+
+    <!-- The note that goes along with a shared zip -->
+    <string name="note_one">%1$s, %3$s లో జిప్ %2$s</string>
+    <plurals name="note_all"><item quantity="one">%1$s, %2$s జిప్</item><item quantity="other">%1$s, %2$s జిప్‌లు</item></plurals>
+    <string name="note_text">%1$s. ప్రతి జిప్ విడిగానే తెరుచుకుంటుంది. అన్ని ఫైళ్లు కావాలంటే మొత్తం %2$s జిప్‌లను సేవ్ చేయండి.</string>
+    <string name="note_cut">ఫైల్ ముక్క ఉన్న జిప్‌లో, ముక్కలను ఎలా కలపాలో చెప్పే టెక్స్ట్ ఫైల్ ఉంటుంది.</string>
+
+    <!-- Size -->
+    <string name="size_head">సైజు</string>
+    <string name="for_app">యాప్ కోసం</string>
+    <string name="names_text">ఇవి ఉచిత ఖాతాలకు. ఈమెయిల్‌లో ఫైళ్లు కొంచెం పెద్దవి అవుతాయి, అందుకే 25 MB పరిమితి ఉన్న ఈమెయిల్‌కు 18 MB సురక్షితం. ఒక్కో ఈమెయిల్‌లో ఒక్క జిప్ పంపండి.</string>
+    <string name="use_size">ఈ సైజు వాడండి</string>
+    <string name="chosen">%1$s, ఎంచుకున్నారు</string>
+    <string name="own_add">మీ సొంత సైజు చేర్చండి</string>
+    <string name="own_change">%1$s ను మార్చండి</string>
+    <string name="own_head">మీ సొంత సైజు</string>
+    <string name="own_name">పేరు</string>
+    <string name="own_hint">ఆఫీస్ మెయిల్</string>
+    <string name="own_save">ఈ సైజును సేవ్ చేయండి</string>
+    <string name="own_remove">తీసివేయండి</string>
+    <string name="own_no_name">ఆఫీస్ మెయిల్ లాంటి పేరు టైప్ చేయండి</string>
+    <string name="size_bad">0.1 MB లేదా అంతకంటే ఎక్కువ సైజు టైప్ చేయండి</string>
+
+    <!-- Files -->
+    <string name="files_head">ఫైళ్లు ఎంచుకోండి</string>
+    <string name="tick_all">అన్నీ టిక్ చేయండి</string>
+    <string name="tick_none">టిక్‌లు తీసేయండి</string>
+    <string name="tick_one">ఒక ఫైల్‌ను టిక్ చేయండి</string>
+    <plurals name="use_all"><item quantity="one">%1$s ఫైల్ వాడండి</item><item quantity="other">మొత్తం %1$s ఫైళ్లు వాడండి</item></plurals>
+    <plurals name="use_some"><item quantity="one">%2$s ఫైల్‌లో %1$s వాడండి</item><item quantity="other">%2$s ఫైళ్లలో %1$s వాడండి</item></plurals>
+    <plurals name="some_files"><item quantity="one">%2$s ఫైల్‌లో %1$s</item><item quantity="other">%2$s ఫైళ్లలో %1$s</item></plurals>
+    <string name="empty_folder">ఖాళీ ఫోల్డర్</string>
+    <string name="all_of">%1$s మొత్తం</string>
+    <string name="open_what">%1$s తెరవండి</string>
+    <string name="ticked">%1$s, టిక్ చేశారు</string>
+    <string name="unticked">%1$s, టిక్ చేయలేదు</string>
+    <string name="none_ticked">ఏదీ టిక్ చేయలేదు, కాబట్టి ముందు ఎంచుకున్న ఫైళ్లే ఉన్నాయి</string>
+
+    <!-- Past splits -->
+    <string name="past_looking">మీ జిప్‌ల కోసం వెతుకుతోంది</string>
+    <string name="past_none">మీరు సేవ్ చేసిన జిప్‌లు ఇక్కడ కనిపిస్తాయి.</string>
+    <string name="past_size">ఇవి %1$s స్థలం తీసుకుంటున్నాయి.</string>
+    <string name="past_note">యాప్‌ను చివరిసారి ఇన్‌స్టాల్ చేయడానికి ముందు చేసిన జిప్‌లు ఇక్కడ కనిపించవు. అవి Download/Zip splitter లో ఉంటాయి.</string>
+    <string name="some_shared">%1$s షేర్ చేశారు</string>
+    <string name="delete">తొలగించండి</string>
+    <string name="deleting">తొలగిస్తోంది</string>
+    <plurals name="delete_ask"><item quantity="one">ఈ జిప్‌ను తొలగించాలా?</item><item quantity="other">ఈ %1$s జిప్‌లను తొలగించాలా?</item></plurals>
+    <string name="delete_text">దీనితో %1$s ఖాళీ అవుతుంది. తొలగించాక తిరిగి తేలేరు. మీ అసలు జిప్ అలాగే ఉంటుంది.</string>
+    <string name="delete_keep">ఉంచండి</string>
+    <string name="deleted">తొలగించింది. %1$s ఖాళీ అయ్యింది.</string>
+    <plurals name="not_deleted"><item quantity="one">%1$s జిప్‌ను తొలగించడం కుదరలేదు. మీ Files యాప్‌లో ప్రయత్నించండి.</item><item quantity="other">%1$s జిప్‌లను తొలగించడం కుదరలేదు. మీ Files యాప్‌లో ప్రయత్నించండి.</item></plurals>
+    <string name="being_saved">ఈ జిప్‌లు ఇంకా సేవ్ అవుతున్నాయి</string>
+
+    <!-- Rejoin -->
+    <string name="rejoin_text">ఈ యాప్‌లో ముక్కలు చేసిన ఫైల్‌కు మాత్రమే. దాని ముక్కలు ఉన్న జిప్‌లన్నీ ఎంచుకోండి.</string>
+    <string name="rejoin_pick">ముక్కలు ఎంచుకోండి</string>
+    <string name="rejoining">ముక్కలను కలుపుతోంది</string>
+    <string name="rejoined">మీ ఫైల్ మళ్లీ ఒకటయ్యింది</string>
+    <string name="rejoined_text">“%1$s” ఇప్పుడు %2$s లో “%3$s” పేరుతో ఉంది.</string>
+    <plurals name="pieces_missing"><item quantity="one">“%1$s” కు %2$s ముక్కలు ఉన్నాయి, కానీ ముక్క %3$s లేదు. అన్నీ కలిపి ఎంచుకోండి.</item><item quantity="other">“%1$s” కు %2$s ముక్కలు ఉన్నాయి, కానీ ముక్కలు %3$s లేవు. అన్నీ కలిపి ఎంచుకోండి.</item></plurals>
+    <string name="and_more">%1$s, ఇంకా %2$s</string>
+
+    <!-- Settings and updates -->
+    <string name="widget_head">హోమ్ స్క్రీన్ విడ్జెట్</string>
+    <string name="widget_text">హోమ్ స్క్రీన్ నుండే సైజు మార్చి, మొదలుపెట్టండి.</string>
+    <string name="widget_by_hand">హోమ్ స్క్రీన్‌పై వేలు నొక్కి ఉంచి, విడ్జెట్‌లలో Zip splitter ఎంచుకోండి</string>
+    <string name="language">భాష</string>
+    <string name="note_switch">షేర్ చేసేటప్పుడు నోట్ చేర్చండి</string>
+    <string name="note_switch_text">అది ఎన్నో జిప్పో, ఎలా తెరవాలో చెబుతుంది. కొన్ని యాప్‌లు నోట్‌ను వదిలేస్తాయి.</string>
+    <string name="update_head">అప్‌డేట్‌లు</string>
+    <string name="version_now">మీ దగ్గర వెర్షన్ %1$s ఉంది.</string>
+    <string name="version_newest">మీ దగ్గర కొత్త వెర్షన్ %1$s ఉంది.</string>
+    <string name="whats_new">కొత్తగా ఏముంది</string>
+    <string name="update_text">మీరు యాప్ తెరిచినప్పుడు, రోజుకు ఒకసారి కొత్త వెర్షన్ ఉందా అని GitHub లో చూస్తుంది. మీ జిప్‌ల గురించి ఏమీ పంపదు.</string>
+    <string name="update_check">అప్‌డేట్ ఉందేమో చూడండి</string>
+    <string name="update_checking">అప్‌డేట్ కోసం చూస్తోంది</string>
+    <string name="update_to">%1$s కి అప్‌డేట్ చేయండి</string>
+    <string name="update_getting">వెర్షన్ %1$s వస్తోంది. ఇన్‌స్టాల్ అయ్యేటప్పుడు యాప్ మూసుకుంటుంది, తర్వాత మళ్లీ తెరవండి.</string>
+    <string name="update_allow">ఇక్కడ Zip splitter ను అనుమతించి, వెనుకకు రండి</string>
+    <string name="update_never">ఈ ఫోన్‌లో యాప్‌లు అప్‌డేట్‌లను ఇన్‌స్టాల్ చేయలేవు</string>
+    <string name="update_no_check">అప్‌డేట్ కోసం చూడటం కుదరలేదు. ఇంటర్నెట్ చూసుకుని మళ్లీ ప్రయత్నించండి.</string>
+    <string name="update_no_load">అప్‌డేట్ డౌన్‌లోడ్ కాలేదు. ఇంటర్నెట్ చూసుకుని మళ్లీ ప్రయత్నించండి.</string>
+    <string name="update_no_take">Android ఈ అప్‌డేట్‌ను తీసుకోలేదు. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="update_no_replace">ఈ అప్‌డేట్ మీ దగ్గర ఉన్న వెర్షన్ స్థానంలోకి రాలేదు. GitHub లోని విడుదలల పేజీ నుండి ఇన్‌స్టాల్ చేయండి.</string>
+    <string name="update_no_install">Android అప్‌డేట్‌ను ఇన్‌స్టాల్ చేయలేదు. మళ్లీ ప్రయత్నించండి.</string>
+
+    <!-- Widget -->
+    <string name="widget_about">సైజు మార్చి, విడగొట్టాల్సిన జిప్‌ను ఎంచుకోండి</string>
+    <string name="widget_choose">జిప్ ఎంచుకోండి</string>
+    <string name="widget_under">జిప్ గరిష్ఠ సైజు</string>
+    <string name="widget_under_mb">%1$s కంటే తక్కువ జిప్‌లు</string>
+    <string name="widget_next">%1$s కంటే తక్కువ జిప్‌లు, %2$s కి మార్చండి</string>
+
+    <!-- Notifications -->
+    <string name="note_running">సేవ్ అవుతోంది</string>
+    <string name="note_done">సేవ్ పూర్తయ్యింది</string>
+    <plurals name="done_saved"><item quantity="one">మీ జిప్ సేవ్ అయ్యింది</item><item quantity="other">మొత్తం %1$s జిప్‌లు సేవ్ అయ్యాయి</item></plurals>
+    <string name="done_photos">మీ ఫోటోలు చిన్నవయ్యాయి</string>
+    <string name="done_photos_text">జిప్‌లు సేవ్ చేయడానికి సిద్ధంగా ఉన్నాయి.</string>
+    <string name="not_finished">పూర్తి కాలేదు</string>
+    <string name="photos_at">ఫోటోలు చిన్నవి అవుతున్నాయి, %2$s లో %1$s</string>
+
+    <!-- What went wrong -->
+    <string name="no_space">మీ ఫోన్‌లో స్థలం అయిపోయింది. కొంత ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="no_memory">ఈ జిప్‌లోని ఫైళ్ల జాబితా ఈ ఫోన్ మెమరీకి చాలా పెద్దది.</string>
+    <string name="went_wrong">ఫైల్‌తో ఏదో సమస్య వచ్చింది. మళ్లీ ప్రయత్నించండి.</string>
+    <string name="six_hours">Android 6 గంటల తర్వాత పనిని ఆపేస్తుంది. కొనసాగించడానికి మళ్లీ మొదలుపెట్టండి.</string>
+    <string name="empty_zip">ఈ జిప్ ఖాళీగా ఉంది, విడగొట్టడానికి ఏమీ లేదు.</string>
+    <string name="zips_need">జిప్‌లకు %1$s కావాలి, మీ ఫోన్‌లో %2$s ఖాళీ ఉంది. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="file_needs">ఫైల్‌కు %1$s కావాలి. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="why_damaged">ఈ జిప్ పాడైంది.</string>
+    <string name="why_damaged_at">ఈ జిప్ “%1$s” దగ్గర పాడైంది.</string>
+    <string name="why_cut_short">ఈ జిప్ పాడైంది: “%1$s” మధ్యలోనే ఆగిపోయింది.</string>
+    <string name="why_list_long">ఈ జిప్‌లోని ఫైళ్ల జాబితా ఫోన్‌కు చాలా పెద్దది.</string>
+    <string name="why_list_bad">ఈ జిప్ పాడైంది: దీని ఫైళ్ల జాబితా చదవడం కుదరలేదు.</string>
+    <string name="why_incomplete">ఇది పూర్తి జిప్ కాదు. డౌన్‌లోడ్ చేసి ఉంటే, అది మధ్యలోనే ఆగిపోయి ఉండవచ్చు.</string>
+    <string name="why_multi">ఇది చాలా భాగాలున్న జిప్‌లో ఒక భాగం. ముందు భాగాలన్నీ కలిపి, తర్వాత వచ్చిన జిప్‌ను విడగొట్టండి.</string>
+    <string name="why_strong">ఈ జిప్ తన ఫైళ్ల జాబితాను గట్టి ఎన్‌క్రిప్షన్‌తో దాచింది, అందుకే ఇక్కడ విడగొట్టడం కుదరదు.</string>
+    <string name="why_too_small">పెద్ద ఫైల్‌లో ఒక ముక్క కూడా ఈ సైజులో పట్టదు. ఇంకా పెద్ద సైజు ఇవ్వండి.</string>
+    <string name="why_too_many">ఈ సైజుతో ఒక ఫైల్ 9,999 కంటే ఎక్కువ ముక్కలవుతుంది. ఇంకా పెద్ద సైజు ఇవ్వండి.</string>
+    <string name="why_went_away">చదువుతుండగా జిప్ మారింది లేదా కనిపించకుండా పోయింది. మళ్లీ ఎంచుకోండి.</string>
+    <string name="why_check_failed">తయారైన జిప్‌ను తనిఖీ చేస్తే తేడా వచ్చింది, అందుకే దాన్ని ఉంచలేదు.</string>
+    <string name="why_no_piece">“%1$s” లో ముక్క చేసిన ఫైల్ భాగం లేదు.</string>
+    <string name="why_mixed">ఈ ముక్కలు వేర్వేరు ఫైళ్లవి. ఒకే ఫైల్ ముక్కలను ఎంచుకోండి.</string>
+    <string name="why_piece_bad">“%1$s” పాడైంది.</string>
+    <string name="why_no_sum">ముక్కలన్నీ కలిపినా పూర్తి ఫైల్ రావడం లేదు. వాటిలో ఒకటి పాడై ఉండవచ్చు.</string>
+    <string name="why_piece_went">చదువుతుండగా ఒక ముక్క కనిపించకుండా పోయింది. ముక్కలను మళ్లీ ఎంచుకోండి.</string>
+    <string name="why_cant_open">ఆ ఫైల్ తెరవడం కుదరలేదు. మళ్లీ ఎంచుకోండి.</string>
+    <string name="why_no_downloads">మీ ఫోన్ Downloads లో కొత్త ఫైల్‌ను అనుమతించలేదు.</string>
+</resources>

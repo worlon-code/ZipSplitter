@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/screen" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="vertical">
+    <include layout="@layout/bar" />
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@color/field" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:paddingTop="8dp" android:paddingBottom="@dimen/side">
+            <TextView style="@style/Text" android:labelFor="@id/own_name" android:text="@string/own_name" android:textColor="@color/on_field" />
+            <EditText android:id="@+id/own_name" style="@style/Line" android:hint="@string/own_hint" android:inputType="textCapSentences" android:imeOptions="actionNext|flagNoExtractUi" android:maxLength="18" />
+            <TextView style="@style/Text" android:layout_marginTop="20dp" android:labelFor="@id/own_mb" android:text="@string/mb" android:textColor="@color/on_field" />
+            <EditText android:id="@+id/own_mb" style="@style/Line" android:layout_width="120dp" android:hint="0" android:inputType="numberDecimal" android:imeOptions="actionDone|flagNoExtractUi" android:maxLength="7" />
+        </LinearLayout>
+        <Button android:id="@+id/own_remove" style="@style/Btn" android:layout_margin="@dimen/side" android:text="@string/own_remove" />
+    </LinearLayout>
+    </ScrollView>
+    <Button android:id="@+id/own_save" style="@style/Btn.Main" android:layout_margin="12dp" android:minHeight="56dp" android:text="@string/own_save" />
+</LinearLayout>

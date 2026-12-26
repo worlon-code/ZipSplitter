@@ -62,9 +62,9 @@ public final class SizeWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         String size = Prefs.size(c);
         boolean ok = Prefs.limit(size) > 0;
-        String shown = (ok ? size : "?") + " MB";
+        String shown = (ok ? size : "?") + "\u00a0MB";
         if (layout == R.layout.widget_wide || layout == R.layout.widget_tall) {
-            v.setTextViewText(R.id.w_size, c.getString(R.string.widget_under) + " " + shown);
+            v.setTextViewText(R.id.w_size, c.getString(R.string.widget_under_mb, shown));
             v.removeAllViews(R.id.w_keys);
             int names = layout != R.layout.widget_tall ? 0 : own ? Math.min(Prefs.names(c), Prefs.APPS.length + 2) : Prefs.APPS.length;
             boolean named = Prefs.app(c) >= 0 && Prefs.app(c) < names; // the key with the name shows as chosen
@@ -72,7 +72,7 @@ public final class SizeWidget extends AppWidgetProvider {
                 boolean on = ok && !named && Prefs.limit(size) == mb * 1000000L;
                 RemoteViews k = new RemoteViews(c.getPackageName(), on ? R.layout.key_on : R.layout.key_off);
                 k.setTextViewText(R.id.key, String.valueOf(mb));
-                k.setContentDescription(R.id.key, mb + " MB" + (on ? ", chosen" : ""));
+                k.setContentDescription(R.id.key, chosen(c, mb + " MB", on));
                 k.setOnClickPendingIntent(R.id.key, set(c, mb));
                 v.addView(R.id.w_keys, k);
             }
@@ -83,7 +83,7 @@ public final class SizeWidget extends AppWidgetProvider {
                 boolean on = Prefs.app(c) == i;
                 RemoteViews k = new RemoteViews(c.getPackageName(), on ? R.layout.name_on : R.layout.name_off);
                 k.setTextViewText(R.id.key, Prefs.appName(c, i));
-                k.setContentDescription(R.id.key, Prefs.appName(c, i) + (on ? ", chosen" : ""));
+                k.setContentDescription(R.id.key, chosen(c, Prefs.appName(c, i), on));
                 k.setOnClickPendingIntent(R.id.key, tap(c, 100000 + i, new Intent().putExtra("app", i)));
                 v.addView(row, k);
             }
@@ -91,13 +91,14 @@ public final class SizeWidget extends AppWidgetProvider {
             int next = Prefs.SIZES[0];
             for (int i = Prefs.SIZES.length - 1; i >= 0; i--) if (Prefs.SIZES[i] * 1000000L > Prefs.limit(size)) next = Prefs.SIZES[i];
             v.setTextViewText(R.id.w_cycle, shown);
-            v.setContentDescription(R.id.w_cycle, "Zips under " + shown + ", change to " + next + " MB");
+            v.setContentDescription(R.id.w_cycle, c.getString(R.string.widget_next, shown, next + " MB"));
             v.setOnClickPendingIntent(R.id.w_cycle, set(c, next));
         }
-        Intent pick = new Intent(c, MainActivity.class).setAction(MainActivity.PICK).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        v.setOnClickPendingIntent(R.id.w_choose, PendingIntent.getActivity(c, 0, pick, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        v.setOnClickPendingIntent(R.id.w_choose, MainActivity.with(c, new Intent(c, SplitActivity.class).setAction(SplitActivity.PICK), 0));
         return v;
     }
+
+    private static String chosen(Context c, String what, boolean on) { return on ? c.getString(R.string.chosen, what) : what; }
 
     private static PendingIntent set(Context c, int mb) { return tap(c, mb, new Intent().putExtra("mb", mb)); }
 

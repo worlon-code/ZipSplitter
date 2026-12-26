@@ -35,12 +35,10 @@ final class Prefs {
     static int app(Context c) { int i = of(c).getInt("app", -1); return i < names(c) ? i : -1; }
     static void app(Context c, int i) { if (i >= 0 && i < names(c)) of(c).edit().putInt("app", i).apply(); }
     static int names(Context c) { return APPS.length + own(c).size(); }
-    static String appName(Context c, int i) {
-        if (i < APPS.length) return APPS[i] + " " + inWords(String.valueOf(APP_SIZES[i]));
-        String[] o = own(c).get(i - APPS.length);
-        return o[0] + " " + inWords(o[1]);
-    }
-    private static String inWords(String mb) {
+    /** A named size, as {name, size in MB}. */
+    static String[] named(Context c, int i) { return i < APPS.length ? new String[] {APPS[i], String.valueOf(APP_SIZES[i])} : own(c).get(i - APPS.length); }
+    static String appName(Context c, int i) { String[] o = named(c, i); return o[0] + " " + inWords(o[1]); }
+    static String inWords(String mb) {
         long n = limit(mb);
         if (n < 1000000000) return mb + "\u00a0MB"; // the number stays with its unit when the name takes two lines
         return String.valueOf(n / 1e9).replaceAll("\\.0$", "") + "\u00a0GB";
@@ -86,6 +84,10 @@ final class Prefs {
     static void few(Context c, boolean on) { of(c).edit().putBoolean("few", on).apply(); }
     static boolean whole(Context c) { return of(c).getBoolean("whole", false); }
     static void whole(Context c, boolean on) { of(c).edit().putBoolean("whole", on).apply(); }
+
+    /** Whether a note goes along with a shared zip. */
+    static boolean note(Context c) { return of(c).getBoolean("note", true); }
+    static void note(Context c, boolean on) { of(c).edit().putBoolean("note", on).apply(); }
 
     /** Whether the app has asked to show notifications. */
     static boolean asked(Context c) { return of(c).getBoolean("asked", false); }

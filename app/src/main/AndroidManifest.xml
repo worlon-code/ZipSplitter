@@ -13,17 +13,19 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/App">
         <activity
             android:name=".MainActivity"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize|stateHidden">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <!-- singleTask: another app that opens a zip here gets this app's own window, and there is only one split at a time -->
+        <activity android:name=".SplitActivity" android:exported="true" android:launchMode="singleTask" android:label="@string/split_head">
             <intent-filter android:label="@string/split_zip">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -37,6 +39,11 @@
                 <data android:mimeType="application/x-zip-compressed" />
             </intent-filter>
         </activity>
+        <activity android:name=".SizeActivity" android:exported="false" android:label="@string/size_head" android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity android:name=".OwnActivity" android:exported="false" android:label="@string/own_head" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".RejoinActivity" android:exported="false" android:label="@string/rejoin_head" />
+        <activity android:name=".SettingsActivity" android:exported="false" android:label="@string/settings" />
+        <activity android:name=".UpdateActivity" android:exported="false" android:label="@string/update_head" />
         <activity android:name=".FilesActivity" android:exported="false" android:label="@string/files_head" />
         <activity android:name=".PastActivity" android:exported="false" android:label="@string/past_head" />
         <receiver android:name=".Share" android:exported="false" />

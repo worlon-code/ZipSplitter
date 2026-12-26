@@ -1,50 +1,226 @@
 <resources>
-    <string name="app_name">Zip splitter</string>
-    <string name="split_zip">Split this zip</string>
+    <!-- The same names, sizes and brand names stay in every language: Zip splitter, MB, Download/Zip splitter. -->
+    <string name="app_name" translatable="false">Zip splitter</string>
+    <string name="update_url" translatable="false">https://api.github.com/repos/worlon-code/ZipSplitter/releases/latest</string>
+    <string name="dot" translatable="false">•</string>
+    <string name="language_code">en</string>
+    <string name="mb" translatable="false">MB</string>
+    <string name="size_mb" translatable="false">%1$s MB</string>
+
+    <plurals name="files"><item quantity="one">%1$s file</item><item quantity="other">%1$s files</item></plurals>
+    <plurals name="zips"><item quantity="one">%1$s zip</item><item quantity="other">%1$s zips</item></plurals>
+    <plurals name="photos"><item quantity="one">%1$s photo</item><item quantity="other">%1$s photos</item></plurals>
+    <string name="listed">%1$s, %2$s</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="stop">Stop</string>
+    <string name="stopped">Stopped.</string>
+
+    <!-- Home -->
     <string name="keep_under">Keep every zip under</string>
-    <string name="mb">MB</string>
+    <string name="change_size">%1$s MB, change the size</string>
+    <string name="more_sizes">More sizes</string>
     <string name="choose">Choose a zip</string>
     <string name="choose_other">Choose another zip</string>
+    <string name="stays">Your zip stays on this phone, and splitting works with no internet.</string>
+    <string name="now_saved">Saved</string>
+    <string name="now_unsaved">Not saved yet</string>
+    <string name="now_problem">Couldn’t be split</string>
+    <string name="past_head">Past splits</string>
+    <string name="past_text">Share earlier zips again, or delete them.</string>
+    <string name="rejoin_head">Rejoin a cut file</string>
+    <string name="rejoin_short">Put the pieces of one big file together.</string>
+    <string name="settings">Settings</string>
+    <string name="settings_text">Widget, language, notes and updates.</string>
+    <string name="settings_text_old">Widget, notes and updates.</string>
+    <string name="version_ready">Version %1$s is ready</string>
+    <string name="see_new">See what’s new</string>
+    <string name="no_picker">This phone has no file picker</string>
+    <string name="still_busy">Still busy with the last zip</string>
+
+    <!-- Split -->
+    <string name="split_zip">Split this zip</string>
+    <string name="split_head">Split a zip</string>
+    <string name="reading">Reading the zip</string>
+    <string name="planning">Working it out</string>
+    <string name="cant">This didn’t work</string>
+    <plurals name="becomes"><item quantity="one">%1$s zip</item><item quantity="other">%1$s zips</item></plurals>
+    <string name="fits">Fits in one zip</string>
+    <string name="fits_text">%1$s. That is under %2$s MB, so one zip is enough.</string>
+    <string name="saving">Saving</string>
+    <string name="saving_zip">Saving zip %1$s of %2$s</string>
+    <string name="may_leave">You can leave the app.</string>
+    <string name="keep_open">Keep the app open.</string>
+    <plurals name="zips_saved"><item quantity="one">%1$s zip saved</item><item quantity="other">%1$s zips saved</item></plurals>
+    <string name="saved_in">In %1$s</string>
+    <string name="opt_size">Size</string>
+    <string name="opt_size_mb">Under %1$s MB</string>
+    <string name="opt_size_app">%1$s, under %2$s MB</string>
+    <string name="opt_files">Files</string>
+    <string name="opt_files_all">All of them</string>
+    <string name="opt_files_some">%1$s of %2$s</string>
+    <string name="opt_photos">Photos</string>
+    <string name="photos_as_is">Kept as they are</string>
+    <string name="photos_smaller">Smaller: from %1$s to %2$s</string>
+    <string name="photos_same">They can’t get much smaller</string>
+    <plurals name="opt_big"><item quantity="one">%1$s file is over your size</item><item quantity="other">%1$s files are over your size</item></plurals>
+    <string name="big_cut_short">Cut into pieces</string>
+    <string name="big_whole_short">Kept whole</string>
+    <string name="how_fill">How to fill the zips</string>
+    <string name="order_short">In the zip’s order</string>
+    <string name="few_short">As few zips as possible</string>
+    <string name="mode_order">Keep the zip’s order\n<small>Files from one folder mostly stay together.</small></string>
+    <string name="mode_few">Make as few zips as possible\n<small>Files go wherever they fit.</small></string>
+    <string name="big_head">Files over your size</string>
+    <string name="big_cut">Cut into pieces\n<small>Every zip stays under your size. Rejoin the pieces before you open the file.</small></string>
+    <string name="big_whole">Keep whole\n<small>The file opens straight away, but its zip is over your size.</small></string>
+    <string name="photos_keep">Keep them as they are\n<small>Every photo stays exactly the same.</small></string>
+    <string name="photos_make">Make them smaller\n<small>You get fewer zips. Photos lose some detail, and moving photos become still ones. Your own zip isn’t changed.</small></string>
+    <string name="where">Saved zips go to %1$s on your phone.</string>
+    <plurals name="save_all"><item quantity="one">Save the zip</item><item quantity="other">Save all %1$s zips</item></plurals>
+    <plurals name="save_rest"><item quantity="one">Save the other zip</item><item quantity="other">Save the other %1$s zips</item></plurals>
+    <plurals name="more_zips"><item quantity="one">And %1$s more zip.</item><item quantity="other">And %1$s more zips.</item></plurals>
+    <string name="part_piece">%1$s, piece %2$s of %3$s of “%4$s”</string>
+    <string name="part_whole">%1$s, over your size, holds “%2$s”</string>
+    <string name="change_split">Change the split</string>
+    <string name="shared">Shared</string>
+    <string name="share">Share</string>
+    <string name="share_what">Share %1$s</string>
+    <string name="share_all">Share all</string>
+    <string name="share_the_zip">Share the zip</string>
+    <string name="share_zip">Share zip %1$s of %2$s</string>
+    <string name="share_again">All %1$s are shared. Start again</string>
+    <string name="share_too_many">That is too many to share at once. Share them one by one.</string>
+    <string name="one_by_one">A zip counts as shared once you pick an app for it. The app can’t see if it was sent.</string>
+    <string name="show_folder">Show the folder</string>
+    <string name="open_files">Open your Files app, then %1$s</string>
+
+    <!-- The note that goes along with a shared zip -->
+    <string name="note_one">%1$s, zip %2$s of %3$s</string>
+    <plurals name="note_all"><item quantity="one">%1$s, %2$s zip</item><item quantity="other">%1$s, %2$s zips</item></plurals>
+    <string name="note_text">%1$s. Each zip opens on its own. Save all %2$s to get every file.</string>
+    <string name="note_cut">A zip with a piece of a cut file has a text file in it that says how to put the pieces together.</string>
+
+    <!-- Size -->
+    <string name="size_head">Size</string>
+    <string name="for_app">For an app</string>
     <string name="names_text">These are for free accounts. Email makes files bigger, so 18 MB is the safe size for an email’s 25 MB limit. Send one zip in each email.</string>
+    <string name="use_size">Use this size</string>
+    <string name="chosen">%1$s, chosen</string>
     <string name="own_add">Add your own</string>
+    <string name="own_change">Change %1$s</string>
+    <string name="own_head">Your own size</string>
     <string name="own_name">Name</string>
     <string name="own_hint">Work mail</string>
     <string name="own_save">Save this size</string>
     <string name="own_remove">Remove</string>
-    <string name="own_cancel">Cancel</string>
-    <string name="files_choose">Choose which files</string>
+    <string name="own_no_name">Type a name, such as Work mail</string>
+    <string name="size_bad">Type a size of 0.1 MB or more</string>
+
+    <!-- Files -->
     <string name="files_head">Choose files</string>
     <string name="tick_all">Tick all</string>
     <string name="tick_none">Tick none</string>
-    <string name="shared">Shared</string>
-    <string name="one_by_one">A zip counts as shared once you pick an app for it. The app can’t see if it was sent.</string>
-    <string name="past_head">Past splits</string>
-    <string name="past_text">Share earlier zips again, or delete them to free space.</string>
-    <string name="past_open">See past splits</string>
+    <string name="tick_one">Tick a file</string>
+    <plurals name="use_all"><item quantity="one">Use %1$s file</item><item quantity="other">Use all %1$s files</item></plurals>
+    <plurals name="use_some"><item quantity="one">Use %1$s of %2$s file</item><item quantity="other">Use %1$s of %2$s files</item></plurals>
+    <plurals name="some_files"><item quantity="one">%1$s of %2$s file</item><item quantity="other">%1$s of %2$s files</item></plurals>
+    <string name="empty_folder">Empty folder</string>
+    <string name="all_of">All of %1$s</string>
+    <string name="open_what">Open %1$s</string>
+    <string name="ticked">%1$s, ticked</string>
+    <string name="unticked">%1$s, not ticked</string>
+    <string name="none_ticked">Nothing was ticked, so your files stay as they were</string>
+
+    <!-- Past splits -->
+    <string name="past_looking">Looking for your zips</string>
+    <string name="past_none">Zips that you save will show here.</string>
+    <string name="past_size">They take up %1$s.</string>
     <string name="past_note">Zips from before you last installed the app don’t show here. You can still find them in Download/Zip splitter.</string>
-    <string name="how_fill">How to fill them</string>
-    <string name="mode_order">Keep the zip’s order\n<small>Files from one folder mostly stay together.</small></string>
-    <string name="mode_few">Make as few zips as possible\n<small>Files go wherever they fit.</small></string>
-    <string name="big_cut">Cut into pieces\n<small>Every zip stays under your size. Rejoin the pieces before you open the file.</small></string>
-    <string name="big_whole">Keep whole\n<small>The file opens straight away, but its zip is over your size.</small></string>
-    <string name="stays">Your zip stays on this phone, and splitting works with no internet.</string>
-    <string name="stop">Stop</string>
-    <string name="share">Share</string>
-    <string name="share_all">Share all</string>
-    <string name="show_folder">Show the folder</string>
-    <string name="rejoin_head">Rejoin a cut file</string>
+    <string name="some_shared">%1$s shared</string>
+    <string name="delete">Delete</string>
+    <string name="deleting">Deleting</string>
+    <plurals name="delete_ask"><item quantity="one">Delete this zip?</item><item quantity="other">Delete these %1$s zips?</item></plurals>
+    <string name="delete_text">This frees %1$s and can’t be undone. The zip you split isn’t touched.</string>
+    <string name="delete_keep">Keep</string>
+    <string name="deleted">Deleted. %1$s is free again.</string>
+    <plurals name="not_deleted"><item quantity="one">%1$s zip couldn’t be deleted. Try your Files app.</item><item quantity="other">%1$s zips couldn’t be deleted. Try your Files app.</item></plurals>
+    <string name="being_saved">These zips are still being saved</string>
+
+    <!-- Rejoin -->
     <string name="rejoin_text">Only for a file that was cut into pieces here. Choose all the zips that hold its pieces.</string>
     <string name="rejoin_pick">Choose the pieces</string>
+    <string name="rejoining">Rejoining the pieces</string>
+    <string name="rejoined">Your file is whole again</string>
+    <string name="rejoined_text">“%1$s” is in %2$s as “%3$s”.</string>
+    <plurals name="pieces_missing"><item quantity="one">“%1$s” has %2$s pieces, and piece %3$s is missing. Choose all of them together.</item><item quantity="other">“%1$s” has %2$s pieces, and pieces %3$s are missing. Choose all of them together.</item></plurals>
+    <string name="and_more">%1$s and %2$s more</string>
+
+    <!-- Settings and updates -->
     <string name="widget_head">Home screen widget</string>
     <string name="widget_text">Set the size and start from your Home screen.</string>
-    <string name="widget_add">Add the widget</string>
+    <string name="widget_by_hand">Hold a finger on your Home screen, tap Widgets, then Zip splitter</string>
+    <string name="language">Language</string>
+    <string name="note_switch">Add a note when I share</string>
+    <string name="note_switch_text">It says which zip it is and how to open it. Some apps leave the note out.</string>
+    <string name="update_head">Updates</string>
+    <string name="version_now">You have version %1$s.</string>
+    <string name="version_newest">You have the newest version, %1$s.</string>
+    <string name="whats_new">What’s new</string>
+    <string name="update_text">The app asks GitHub for a newer version once a day when you open it. Nothing about your zips is sent.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking for updates</string>
+    <string name="update_to">Update to %1$s</string>
+    <string name="update_getting">Getting version %1$s. The app closes when it installs, so open it again after.</string>
+    <string name="update_allow">Allow Zip splitter here, then go back</string>
+    <string name="update_never">This phone doesn’t let apps install updates</string>
+    <string name="update_no_check">Couldn’t check for updates. Check your internet and try again.</string>
+    <string name="update_no_load">The update didn’t download. Check your internet and try again.</string>
+    <string name="update_no_take">Android didn’t take the update. Free some space and try again.</string>
+    <string name="update_no_replace">This update can’t replace the version you have. Install it from the releases page on GitHub.</string>
+    <string name="update_no_install">Android didn’t install the update. Try again.</string>
+
+    <!-- Widget -->
     <string name="widget_about">Set the size and choose a zip to split</string>
     <string name="widget_choose">Choose a zip</string>
     <string name="widget_under">Zips under</string>
+    <string name="widget_under_mb">Zips under %1$s</string>
+    <string name="widget_next">Zips under %1$s, change to %2$s</string>
+
+    <!-- Notifications -->
     <string name="note_running">Saving now</string>
     <string name="note_done">Finished saving</string>
-    <string name="update_head">Updates</string>
-    <string name="update_text">The app asks GitHub for a newer version once a day when you open it. Nothing about your zips is sent.</string>
-    <string name="update_check">Check for updates</string>
-    <string name="update_url" translatable="false">https://api.github.com/repos/worlon-code/ZipSplitter/releases/latest</string>
+    <plurals name="done_saved"><item quantity="one">Your zip is saved</item><item quantity="other">All %1$s zips are saved</item></plurals>
+    <string name="done_photos">Your photos are smaller</string>
+    <string name="done_photos_text">The zips are ready to save.</string>
+    <string name="not_finished">Not finished</string>
+    <string name="photos_at">Making photos smaller, %1$s of %2$s</string>
+
+    <!-- What went wrong -->
+    <string name="no_space">Your phone ran out of space. Free some up and try again.</string>
+    <string name="no_memory">This zip’s file list is too long for this phone’s memory.</string>
+    <string name="went_wrong">Something went wrong with the file. Try again.</string>
+    <string name="six_hours">Android ends a job after 6 hours. Start it again to go on.</string>
+    <string name="empty_zip">This zip is empty, so there is nothing to split.</string>
+    <string name="zips_need">The zips need %1$s, and your phone has %2$s free. Free some space up and try again.</string>
+    <string name="file_needs">The file needs %1$s. Free some space up and try again.</string>
+    <string name="why_damaged">This zip is damaged.</string>
+    <string name="why_damaged_at">This zip is damaged near “%1$s”.</string>
+    <string name="why_cut_short">This zip is damaged: “%1$s” is cut short.</string>
+    <string name="why_list_long">This zip’s file list is too long for a phone.</string>
+    <string name="why_list_bad">This zip is damaged: its file list can’t be read.</string>
+    <string name="why_incomplete">This isn’t a complete zip. If you downloaded it, the download may have stopped early.</string>
+    <string name="why_multi">This is one piece of a multi-part zip. Join its pieces first, then split the result.</string>
+    <string name="why_strong">This zip hides its file list with strong encryption, so it can’t be split here.</string>
+    <string name="why_too_small">That size is too small to hold even a piece of the biggest file. Try a larger one.</string>
+    <string name="why_too_many">That size would cut one file into more than 9,999 pieces. Try a larger one.</string>
+    <string name="why_went_away">The zip changed or went away while it was being read. Choose it again.</string>
+    <string name="why_check_failed">A check of a finished zip failed, so it wasn’t kept.</string>
+    <string name="why_no_piece">“%1$s” doesn’t hold a piece of a cut file.</string>
+    <string name="why_mixed">These pieces are from different files. Choose the pieces of one file.</string>
+    <string name="why_piece_bad">“%1$s” is damaged.</string>
+    <string name="why_no_sum">The pieces don’t add up to the whole file. One of them may be damaged.</string>
+    <string name="why_piece_went">A piece went away while it was being read. Choose the pieces again.</string>
+    <string name="why_cant_open">That file can’t be opened. Choose it again.</string>
+    <string name="why_no_downloads">Your phone didn’t allow a new file in Downloads.</string>
 </resources>

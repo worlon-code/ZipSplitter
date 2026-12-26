@@ -24,6 +24,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.util.ArrayList;
@@ -76,8 +77,29 @@ final class Files {
             }
             return new Picked(ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY), copy);
         } catch (FileNotFoundException | SecurityException e) {
-            throw new Zip.Problem("That file can’t be opened. Choose it again.");
+            throw new Zip.Problem(Zip.Why.CANT_OPEN);
         }
+    }
+
+    /** Holds the smaller photos of the open zip. Its file has no name any more, so the phone frees it when this closes or the app ends. */
+    static final class Store implements Zip.Source, Closeable {
+        private final RandomAccessFile file;
+        private final FileChannel channel;
+        Store(Context c) throws IOException {
+            File f = File.createTempFile("picked", ".photos", c.getCacheDir());
+            try { file = new RandomAccessFile(f, "rw"); } finally { if (!f.delete()) Log.w("ZipSplitter", "The photo store kept its name"); }
+            channel = file.getChannel();
+        }
+        /** Adds bytes and gives the place where they start. */
+        long add(byte[] b) throws IOException {
+            long at = file.length();
+            file.seek(at);
+            file.write(b);
+            return at;
+        }
+        @Override public long size() throws IOException { return channel.size(); }
+        @Override public int read(long pos, byte[] b, int off, int len) throws IOException { return channel.read(ByteBuffer.wrap(b, off, len), pos); }
+        @Override public void close() throws IOException { file.close(); }
     }
 
     static void clearCache(Context c) {
@@ -198,9 +220,9 @@ final class Files {
         boolean ok = false;
         try {
             uri = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-            if (uri == null) throw new Zip.Problem("Your phone didn’t allow a new file in Downloads.");
+            if (uri == null) throw new Zip.Problem(Zip.Why.NO_DOWNLOADS);
             try (ParcelFileDescriptor fd = r.openFileDescriptor(uri, "rw")) {
-                if (fd == null) throw new Zip.Problem("Your phone didn’t allow a new file in Downloads.");
+                if (fd == null) throw new Zip.Problem(Zip.Why.NO_DOWNLOADS);
                 OutputStream out = new BufferedOutputStream(new FileOutputStream(fd.getFileDescriptor()), 1 << 17);
                 writer.write(out);
                 out.flush();
@@ -213,7 +235,7 @@ final class Files {
             ok = true;
             return uri;
         } catch (IllegalStateException | IllegalArgumentException e) {
-            throw new Zip.Problem("Your phone didn’t allow a new file in Downloads.");
+            throw new Zip.Problem(Zip.Why.NO_DOWNLOADS);
         } finally {
             if (!ok && uri != null) r.delete(uri, null, null);
         }

@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/screen" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="vertical">
+    <include layout="@layout/bar" />
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@color/field" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:paddingTop="8dp" android:paddingBottom="@dimen/side" android:focusableInTouchMode="true">
+            <TextView style="@style/Text" android:labelFor="@id/size" android:text="@string/keep_under" android:textColor="@color/on_field" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="true">
+                <EditText android:id="@+id/size" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="80dp" android:background="@drawable/size_line" android:importantForAutofill="no" android:hint="0" android:imeOptions="actionDone|flagNoExtractUi" android:inputType="numberDecimal" android:maxLength="7" android:padding="0dp" android:selectAllOnFocus="true" android:textColor="@color/on_field" android:textColorHint="@color/soft" android:textSize="56sp" android:textStyle="bold" />
+                <TextView style="@style/Text" android:layout_width="wrap_content" android:layout_marginStart="10dp" android:text="@string/mb" android:textColor="@color/on_field" android:textSize="26sp" android:textStyle="bold" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/keys" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="14dp" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp" />
+        </LinearLayout>
+        <TextView style="@style/Text" android:textStyle="bold" android:accessibilityHeading="true" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:paddingTop="18dp" android:paddingBottom="4dp" android:text="@string/for_app" />
+        <LinearLayout android:id="@+id/apps" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <Button android:id="@+id/own_add" style="@style/Btn" android:layout_marginStart="@dimen/side" android:layout_marginEnd="@dimen/side" android:layout_marginTop="8dp" android:text="@string/own_add" />
+        <TextView style="@style/Text.Soft" android:padding="@dimen/side" android:text="@string/names_text" />
+    </LinearLayout>
+    </ScrollView>
+    <Button android:id="@+id/use" style="@style/Btn.Main" android:layout_margin="12dp" android:minHeight="56dp" android:text="@string/use_size" />
+</LinearLayout>

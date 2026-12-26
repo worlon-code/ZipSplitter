@@ -1,6 +1,5 @@
 package app.zipsplitter;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.net.Uri;
@@ -17,12 +16,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
 /** The zips that are still in Downloads from earlier splits, to share again or to delete. */
-public final class PastActivity extends Activity implements View.OnClickListener, AdapterView.OnItemClickListener {
+public final class PastActivity extends Screen implements AdapterView.OnItemClickListener {
     private List<Files.Split> all;  // null until they are read
     private Files.Split open;       // the one whose zips show, or null for the list of splits
     private String openKey;
@@ -30,8 +28,6 @@ public final class PastActivity extends Activity implements View.OnClickListener
     private boolean deleting;
     private ListView list;
     private View head, foot;
-    private AlertDialog question;
-    private final Runnable watcher = new Runnable() { @Override public void run() { draw(); } };
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override public int getCount() { return open != null ? open.uris.size() : all == null ? 0 : all.size(); }
         @Override public Object getItem(int i) { return i; }
@@ -43,7 +39,7 @@ public final class PastActivity extends Activity implements View.OnClickListener
 
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
-        setContentView(R.layout.list_screen);
+        put(R.layout.list_screen, R.string.past_head);
         findViewById(R.id.done).setVisibility(View.GONE);
         list = findViewById(R.id.list);
         head = getLayoutInflater().inflate(R.layout.past_head, list, false);
@@ -53,14 +49,11 @@ public final class PastActivity extends Activity implements View.OnClickListener
         list.setAdapter(adapter);
         list.setOnItemClickListener(this);
         for (int id : new int[] {R.id.share_next, R.id.share_all, R.id.delete}) head.findViewById(id).setOnClickListener(this);
-        Ui.pad(findViewById(R.id.screen), head.findViewById(R.id.field));
         if (old != null) openKey = old.getString("open");
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("open", openKey); }
-    @Override protected void onStart() { super.onStart(); Share.watcher = watcher; draw(); read(); }
-    @Override protected void onStop() { super.onStop(); if (Share.watcher == watcher) Share.watcher = null; }
-    @Override protected void onDestroy() { super.onDestroy(); if (question != null) question.dismiss(); }
+    @Override protected void onStart() { super.onStart(); read(); }
 
     private void read() {
         new Thread() {
@@ -79,17 +72,17 @@ public final class PastActivity extends Activity implements View.OnClickListener
         }.start();
     }
 
-    private void go(Files.Split s) {
+    private void show(Files.Split s) {
         open = s;
         openKey = s == null ? null : s.key;
         draw();
         list.setSelection(0);
     }
 
-    private void text(int id, String s) { TextView v = head.findViewById(id); v.setText(s); v.setVisibility(s == null ? View.GONE : View.VISIBLE); }
+    private void line(int id, String s) { show(id, s != null); if (s != null) text(id, s); }
 
     private String info(Files.Split s) {
-        return Ui.many(s.uris.size(), "zip") + ", " + Work.mb(s.size) + ", " + DateUtils.formatDateTime(this, s.at, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH);
+        return Ui.many(this, R.plurals.zips, s.uris.size()) + ", " + Work.mb(s.size) + ", " + DateUtils.formatDateTime(this, s.at, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_MONTH);
     }
 
     private int shared(Files.Split s) {
@@ -98,19 +91,19 @@ public final class PastActivity extends Activity implements View.OnClickListener
         return n;
     }
 
-    private void draw() {
+    @Override void draw() {
         marked = Prefs.shared(this);
         long size = 0;
         if (all != null) for (Files.Split s : all) size += s.size;
-        text(R.id.title, open != null ? open.title : getString(R.string.past_head));
-        text(R.id.sub, open != null ? info(open) : all == null ? "Looking for your zips" : all.isEmpty() ? "Zips that you save will show here." : "They take up " + Work.mb(size) + ".");
-        text(R.id.past_note, open != null && open.uris.size() > 1 ? getString(R.string.one_by_one) : null);
+        text(R.id.bar_title, open != null ? open.title : getString(R.string.past_head));
+        text(R.id.sub, open != null ? info(open) : all == null ? getString(R.string.past_looking) : all.isEmpty() ? getString(R.string.past_none) : getString(R.string.past_size, Work.mb(size)));
+        line(R.id.past_note, open != null && open.uris.size() > 1 ? getString(R.string.one_by_one) : null);
         foot.findViewById(R.id.past_old).setVisibility(open == null && all != null ? View.VISIBLE : View.GONE);
         head.findViewById(R.id.past_do).setVisibility(open == null ? View.GONE : View.VISIBLE);
         if (open != null) {
-            text(R.id.share_next, Share.label(open.uris, marked));
+            text(R.id.share_next, Share.label(this, open.uris, marked));
             head.findViewById(R.id.share_all).setVisibility(open.uris.size() > 1 ? View.VISIBLE : View.GONE);
-            text(R.id.delete, deleting ? "Deleting" : "Delete");
+            text(R.id.delete, getText(deleting ? R.string.deleting : R.string.delete));
             for (int id : new int[] {R.id.share_next, R.id.share_all, R.id.delete}) head.findViewById(id).setEnabled(!deleting);
         }
         adapter.notifyDataSetChanged();
@@ -122,12 +115,12 @@ public final class PastActivity extends Activity implements View.OnClickListener
             v.setPaddingRelative(getResources().getDimensionPixelSize(R.dimen.past_in), v.getPaddingTop(), 0, v.getPaddingBottom());
         }
         int n = shared(s);
-        String info = info(s) + (n == 0 ? "" : n == s.uris.size() ? ". Shared" : ". " + n + " shared");
+        String info = info(s) + (n == 0 ? "" : ". " + (n == s.uris.size() ? getString(R.string.shared) : getString(R.string.some_shared, Ui.count(n))));
         ((TextView) v.findViewById(R.id.f_name)).setText(s.title);
         ((TextView) v.findViewById(R.id.f_info)).setText(info);
         v.findViewById(R.id.f_box).setVisibility(View.GONE);
         v.findViewById(R.id.f_open).setVisibility(View.VISIBLE);
-        v.setContentDescription("Open " + s.title + ", " + info);
+        v.setContentDescription(getString(R.string.open_what, s.title + ", " + info));
         return v;
     }
 
@@ -144,31 +137,31 @@ public final class PastActivity extends Activity implements View.OnClickListener
         Button b = v.findViewById(R.id.p_share);
         b.setVisibility(View.VISIBLE);
         b.setEnabled(!deleting);
-        b.setContentDescription("Share " + open.names.get(i));
+        b.setContentDescription(getString(R.string.share_what, open.names.get(i)));
         b.setTag(i);
         b.setOnClickListener(this);
         return v;
     }
 
-    @Override public void onItemClick(AdapterView<?> l, View v, int place, long id) { if (open == null && id >= 0 && all != null && id < all.size()) go(all.get((int) id)); }
+    @Override public void onItemClick(AdapterView<?> l, View v, int place, long id) { if (open == null && id >= 0 && all != null && id < all.size()) show(all.get((int) id)); }
 
     @Override public void onClick(View v) {
         if (open == null || deleting) return;
         int id = v.getId();
-        if (id == R.id.p_share) Share.send(this, Collections.singletonList(open.uris.get((Integer) v.getTag())));
-        else if (id == R.id.share_next) Share.one(this, open.uris);
-        else if (id == R.id.share_all) Share.send(this, open.uris);
+        if (id == R.id.p_share) Share.send(this, open.title, open.uris, (Integer) v.getTag(), false);
+        else if (id == R.id.share_next) Share.one(this, open.title, open.uris, false);
+        else if (id == R.id.share_all) Share.send(this, open.title, open.uris, -1, false);
         else if (id == R.id.delete) ask(open);
     }
 
     private void ask(final Files.Split s) {
         Work w = Work.get(this);
-        if (w.busy && s.path.equals(w.folder)) { Toast.makeText(this, "These zips are still being saved", Toast.LENGTH_LONG).show(); return; }
+        if (w.busy && s.path.equals(w.folder)) { toast(R.string.being_saved); return; }
         int n = s.uris.size();
-        question = new AlertDialog.Builder(this).setTitle(n == 1 ? "Delete this zip?" : "Delete these " + n + " zips?")
-                .setMessage("This frees " + Work.mb(s.size) + " and can’t be undone. The zip you split isn’t touched.")
-                .setNegativeButton(n == 1 ? "Keep it" : "Keep them", null)
-                .setPositiveButton("Delete", new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int which) { delete(s); } }).show();
+        ask(new AlertDialog.Builder(this).setTitle(Ui.many(this, R.plurals.delete_ask, n))
+                .setMessage(getString(R.string.delete_text, Work.mb(s.size)))
+                .setNegativeButton(R.string.delete_keep, null)
+                .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int which) { delete(s); } }));
     }
 
     private void delete(final Files.Split s) {
@@ -183,7 +176,7 @@ public final class PastActivity extends Activity implements View.OnClickListener
                         Share.forget(PastActivity.this, gone);
                         Work.get(PastActivity.this).gone(gone);
                         boolean ok = gone.size() == s.uris.size();
-                        Toast.makeText(getApplicationContext(), ok ? "Deleted. " + Work.mb(s.size) + " is free again." : Ui.many(s.uris.size() - gone.size(), "zip") + " couldn’t be deleted. Try your Files app.", Toast.LENGTH_LONG).show();
+                        Toast.makeText(getApplicationContext(), ok ? getString(R.string.deleted, Work.mb(s.size)) : Ui.many(PastActivity.this, R.plurals.not_deleted, s.uris.size() - gone.size()), Toast.LENGTH_LONG).show();
                         if (ok) openKey = null;
                         read();
                     }
@@ -192,5 +185,5 @@ public final class PastActivity extends Activity implements View.OnClickListener
         }.start();
     }
 
-    @Override public void onBackPressed() { if (open != null && !deleting) go(null); else super.onBackPressed(); }
+    @Override public void onBackPressed() { if (open != null && !deleting) show(null); else super.onBackPressed(); }
 }

@@ -1,6 +1,5 @@
 package app.zipsplitter;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -10,13 +9,11 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.ListView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.List;
 
 /** What is inside the zip, folder by folder, with a tick for each file that goes into the smaller zips. */
-public final class FilesActivity extends Activity implements View.OnClickListener, AdapterView.OnItemClickListener {
-    private Work work;
+public final class FilesActivity extends Screen implements AdapterView.OnItemClickListener {
     private Tree tree;
     private Tree.Node at;
     private List<Tree.Node> rows;
@@ -33,7 +30,7 @@ public final class FilesActivity extends Activity implements View.OnClickListene
         super.onCreate(old);
         work = Work.get(this);
         if (work.zip == null || work.busy) { finish(); return; } // the phone cleared the app away meanwhile
-        setContentView(R.layout.list_screen);
+        put(R.layout.list_screen, R.string.files_head);
         if (old == null || work.tree == null) { work.tree = new Tree(work.zip.entries, work.out); work.at = work.tree.start; }
         tree = work.tree;
         list = findViewById(R.id.list);
@@ -43,8 +40,8 @@ public final class FilesActivity extends Activity implements View.OnClickListene
         list.setOnItemClickListener(this);
         for (int id : new int[] {R.id.tick_all, R.id.tick_none}) head.findViewById(id).setOnClickListener(this);
         findViewById(R.id.done).setOnClickListener(this);
-        Ui.pad(findViewById(R.id.screen), head.findViewById(R.id.field));
-        go(work.at);
+        at = work.at;
+        rows = at.rows();
     }
 
     private void go(Tree.Node n) {
@@ -55,23 +52,25 @@ public final class FilesActivity extends Activity implements View.OnClickListene
         draw();
     }
 
-    private void draw() {
-        ((TextView) head.findViewById(R.id.title)).setText(at == tree.start ? getString(R.string.files_head) : at.name);
-        ((TextView) head.findViewById(R.id.sub)).setText(at == tree.start ? work.title + ": " + info(at) : info(at));
+    @Override void draw() {
+        text(R.id.bar_title, at == tree.start ? getText(R.string.files_head) : at.name);
+        text(R.id.sub, at == tree.start ? work.title + "\n" + info(at) : info(at));
         Button done = findViewById(R.id.done);
         int on = tree.root.on, all = tree.root.files;
         done.setEnabled(!tree.none());
         done.setAlpha(tree.none() ? 0.45f : 1);
-        done.setText(tree.none() ? "Tick a file" : on == all ? "Use all " + Ui.many(all, "file") : "Use " + String.format("%,d", on) + " of " + Ui.many(all, "file"));
+        done.setText(tree.none() ? getString(R.string.tick_one) : on == all ? Ui.many(this, R.plurals.use_all, all) : some(R.plurals.use_some, on, all));
         adapter.notifyDataSetChanged();
     }
 
     /** How much of a folder is ticked. The sizes are as they are in the zip. */
-    private static String info(Tree.Node n) {
+    private String info(Tree.Node n) {
         if (n.file != null) return Work.mb(n.file.csize);
-        if (n.files == 0) return "Empty folder";
-        return n.on == n.files ? Ui.many(n.files, "file") + ", " + Work.mb(n.size) : String.format("%,d", n.on) + " of " + Ui.many(n.files, "file") + ", " + Work.mb(n.onSize);
+        if (n.files == 0) return getString(R.string.empty_folder);
+        return n.on == n.files ? getString(R.string.listed, Ui.many(this, R.plurals.files, n.files), Work.mb(n.size)) : getString(R.string.listed, some(R.plurals.some_files, n.on, n.files), Work.mb(n.onSize));
     }
+
+    private String some(int plural, int on, int all) { return getResources().getQuantityString(plural, all, Ui.count(on), Ui.count(all)); }
 
     private View row(Tree.Node n, View v, ViewGroup p) {
         if (v == null) v = getLayoutInflater().inflate(R.layout.row_file, p, false);
@@ -84,11 +83,11 @@ public final class FilesActivity extends Activity implements View.OnClickListene
         box.setChecked(folder ? n.all() : n.ticked);
         box.jumpDrawablesToCurrentState(); // a row that is used again starts with the right tick
         box.setTag(n);
-        box.setContentDescription(opens ? "All of " + n.name : null);
+        box.setContentDescription(opens ? getString(R.string.all_of, n.name) : null);
         box.setOnClickListener(opens ? this : null); // elsewhere the whole row is the tick
         box.setClickable(opens);
         box.setImportantForAccessibility(opens ? View.IMPORTANT_FOR_ACCESSIBILITY_YES : View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        v.setContentDescription(opens ? "Open " + n.name + ", " + info : n.name + ", " + info + (box.isChecked() ? ", ticked" : ", not ticked"));
+        v.setContentDescription(opens ? getString(R.string.open_what, n.name + ", " + info) : getString(box.isChecked() ? R.string.ticked : R.string.unticked, n.name + ", " + info));
         return v;
     }
 
@@ -115,7 +114,7 @@ public final class FilesActivity extends Activity implements View.OnClickListene
     /** Leaving by either way keeps the ticks. */
     @Override public void finish() {
         if (tree != null && work.tree == tree) {
-            if (tree.none()) Toast.makeText(this, "Nothing was ticked, so your files stay as they were", Toast.LENGTH_LONG).show(); else work.leaveOut(tree.out());
+            if (tree.none()) toast(R.string.none_ticked); else work.leaveOut(tree.out());
             work.tree = null;
         }
         super.finish();

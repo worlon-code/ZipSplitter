@@ -491,6 +491,18 @@ def low():
     home(); tap(find('Choose a(nother)? zip')); choose('Huge.zip')
     tap(find('2 photos', 40)); tap(find('Make them smaller.*')); print('A 20 MB photo and a normal one:', find(r'Smaller: from .* to 2\d.*', 120)['text']); shot('low-huge')
     tap(seek('Place in photos')); tap(find('Remove it.*')); print(find('One of the photos is too large for this phone’s memory. The photos still show where they were taken.', 60)['text']); shot('low-place')
+    with zipfile.ZipFile('Many.zip', 'w', zipfile.ZIP_STORED) as z:
+        for i in range(8000): z.writestr(f'Many/Day {i % 9}/note {i}.txt', rnd.randbytes(500))
+    with zipfile.ZipFile('Long.zip', 'w', zipfile.ZIP_STORED) as z:
+        for i in range(200_000): z.writestr(f'{i}', b'')
+    for f in ('Many.zip', 'Long.zip'): adb('push', f, '/sdcard/Download/' + f); sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{f}')
+    home(); tap(find('Choose a(nother)? zip')); choose('Many.zip'); find(r'\d+ zips', 60)
+    tap(seek('Files')); find('Many.zip.*8,000 files.*', 60); shot('low-files'); tap(find('Use all 8,000 files')); save(); find('In Download/Zip splitter/Many', 120)
+    folder = pull('Many'); assert sum(len(zipfile.ZipFile(f'{folder}/{f}').namelist()) for f in os.listdir(folder)) == 8000
+    tap(seek(r'Many-part01\.zip')); print('8,000 files, and in the first zip:', find(r'[\d,]+ files, .*', 60)['text']); shot('low-inside'); sh('input keyevent 4'); time.sleep(1)
+    together(['Stopped.zip']); print('A damaged zip, opened:', find('6 files are in .*', 60)['text'][:60])
+    home(); tap(find('Choose a(nother)? zip')); choose('Long.zip'); print('200,000 files:', find('This zip’s file list is too long for this phone’s memory.', 90)['text']); shot('low-long')
+    together(['Long.zip']); find('This zip’s file list is too long for this phone’s memory.', 90)
 
 
 failed = []

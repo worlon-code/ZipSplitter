@@ -196,6 +196,7 @@ final class Work {
                     read = Zip.rescue(source, lost, this);
                     if (read == null) throw p;
                 }
+                spare(read.entries.size());
             }
             @Override void after(boolean ok) {
                 title = name;
@@ -210,6 +211,11 @@ final class Work {
                 plan();
             }
         }.start(app.getString(R.string.reading));
+    }
+
+    /** A list that only just fits leaves no room to work with it. It is better to say so now than halfway. */
+    private static void spare(int files) {
+        if (new byte[1000000 + 250 * Math.min(files, 4000000)].length == 0) throw new OutOfMemoryError();
     }
 
     /** Says which files were left out because they are damaged. */
@@ -409,8 +415,18 @@ final class Work {
             @Override public void run() {
                 List<Zip.Part> p = new ArrayList<>();
                 String problem = null;
-                try { p = how.make(z, in, apart); } catch (Zip.Problem e) { problem = Ui.why(app, e); }
-                final int groups = Plan.folders(z.entries).size();
+                int g = 0;
+                try {
+                    p = how.make(z, in, apart);
+                    g = Plan.folders(z.entries).size();
+                } catch (Zip.Problem e) {
+                    problem = Ui.why(app, e);
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    Log.w("ZipSplitter", e);
+                    p = new ArrayList<>();
+                    problem = app.getString(e instanceof OutOfMemoryError ? R.string.no_memory : R.string.went_wrong);
+                }
+                final int groups = g;
                 final List<Zip.Part> list = p;
                 final String text = problem;
                 main.post(new Runnable() {

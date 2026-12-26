@@ -185,7 +185,7 @@ final class Photos {
                     long from = start + number(b, o + index, off), size = number(b, o + index + off, len);
                     o += index + off + len;
                     if (how == 1 && data != null) from += data[0];
-                    if (!kinds.containsKey(id) || parts > 1 || how > 1 || from < 0 || size < 14 || from + size > f.length) continue;
+                    if (!kinds.containsKey(id) || parts > 1 || how > 1 || from < 0 || size < 14 || size > f.length || from > f.length - size) continue;
                     int kind = kinds.get(id);
                     if (kind == 0) { long skip = 4 + (b.getInt((int) from) & 0xFFFFFFFFL); from += skip; size -= skip; }
                     if (size >= 14) found.add(new int[] {(int) from, (int) (from + size), kind});

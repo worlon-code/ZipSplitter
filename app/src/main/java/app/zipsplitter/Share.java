@@ -125,7 +125,7 @@ public final class Share extends BroadcastReceiver {
             StringBuilder s = new StringBuilder();
             for (int i = 0; i < Math.min(8, names.size()); i++) s.append(i == 0 ? "" : ", ").append(names.get(i));
             return names.isEmpty() ? null : names.size() > 8 ? c.getString(R.string.and_more, s, Ui.count(names.size() - 8)) : s.toString();
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException | OutOfMemoryError e) { // it goes along without this line
             return null;
         }
     }

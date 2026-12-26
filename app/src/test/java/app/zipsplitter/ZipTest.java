@@ -575,6 +575,55 @@ public class ZipTest {
         assertEquals(null, Photos.notes(random(3, 4000)));
     }
 
+    /** Changes a few bytes, or leaves the end out. */
+    private static byte[] spoil(byte[] b, Random r) {
+        b = b.clone();
+        for (int k = r.nextInt(8); k >= 0; k--) b[r.nextInt(3) > 0 ? r.nextInt(b.length) : b.length - 1 - r.nextInt(Math.min(b.length, 3000))] = (byte) (r.nextBoolean() ? r.nextInt(256) : r.nextInt(3) - 1);
+        return r.nextInt(5) == 0 ? Arrays.copyOf(b, r.nextInt(b.length) + 1) : b;
+    }
+
+    /** Nothing that a broken photo holds may stop the search for its place halfway. */
+    @Test public void copesWithBrokenPhotos() {
+        Random r = new Random(5);
+        List<byte[]> good = new ArrayList<>();
+        for (java.nio.ByteOrder order : new java.nio.ByteOrder[] {java.nio.ByteOrder.LITTLE_ENDIAN, java.nio.ByteOrder.BIG_ENDIAN}) {
+            byte[] all = notes(order);
+            good.add(heic(Arrays.copyOfRange(all, 10, all.length)));
+            good.add(Photos.withExif(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9, 0, 0, 0, 0, 0, 0, 0, 0}, all));
+        }
+        for (int i = 0; i < 400000; i++) {
+            byte[] b = spoil(good.get(i % good.size()), r);
+            Photos.notes(b);
+            Photos.exif(b);
+            Photos.withoutPlace(b);
+        }
+    }
+
+    /** A broken zip gives its good files or a reason, and what is made of it is as large as planned. */
+    @Test public void copesWithBrokenZips() throws IOException {
+        Random r = new Random(6);
+        byte[][] good = {folders(), zip(many()), zip(files())};
+        for (int i = 0; i < 1500; i++) {
+            Zip.Source f = source(spoil(good[i % 3], r));
+            Zip.Archive z = null;
+            try {
+                try { z = Zip.read(f, null); } catch (Zip.Problem p) { z = Zip.rescue(f, new ArrayList<String>(), null); }
+                if (z != null && !z.entries.isEmpty()) {
+                    Plan how = new Plan();
+                    how.fill = i % 4; how.into = i % 5 == 0 ? 6 : 0; how.limit = 5000 + r.nextInt(200000);
+                    List<Zip.Part> parts = how.make(z, z.entries, new ArrayList<Zip.Entry>());
+                    Zip.Part p = parts.get(r.nextInt(parts.size()));
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    Zip.write(f, p, out, null);
+                    assertEquals(p.size, out.size());
+                    new Tree(z.entries, new java.util.BitSet()).out();
+                }
+                Merge m = Merge.of(Collections.singletonList(f), Collections.singletonList("a.zip"), null);
+                for (Merge.Item it : m.items) try { Zip.unpack(it.from, it.entry, new ByteArrayOutputStream(), null); } catch (Zip.Problem damaged) { /* it says so */ }
+            } catch (Zip.Problem reason) { /* the person gets to read it */ }
+        }
+    }
+
     @Test public void givesNewNames() throws IOException {
         Map<String, byte[]> m = new LinkedHashMap<>();
         for (String n : new String[] {"a/IMG_1.HEIC", "a/img_1.jpg", "a/IMG_1.png", "b.png", "small.png"}) m.put(n, random(1, n.startsWith("small") ? 5000 : 300000));

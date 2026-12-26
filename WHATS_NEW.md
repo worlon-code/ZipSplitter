@@ -8,7 +8,6 @@ The app shows the part for a new version before it updates, and the release page
 - Photos can be made smaller before the split, so there are fewer zips to send.
 - A short note goes with each zip that you share. It says which zip it is and how to open it.
 - You see what's new before you update.
-- The app speaks Telugu and Hindi.
 
 ## 1.3
 

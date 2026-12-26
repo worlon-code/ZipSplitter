@@ -92,14 +92,33 @@ final class Photos {
                 }
                 notes = sharp ? null : exif(photo);
             }
-            ByteArrayOutputStream out = new ByteArrayOutputStream(1 << 20);
-            if (!b.compress(Bitmap.CompressFormat.JPEG, sharp ? SHARP : QUALITY, out)) return null;
+            Page out = new Page();
+            if (!b.compress(Bitmap.CompressFormat.JPEG, sharp ? SHARP : QUALITY, out)) {
+                if (out.full) throw new OutOfMemoryError(); // Android only says that it didn't work
+                return null;
+            }
+            b.recycle();
+            Zip.room(2L * out.size());
             byte[] all = withExif(out.toByteArray(), notes);
             return all.length <= photo.length * 0.9 ? all : null;
         } catch (IOException | RuntimeException e) { // an odd photo stays as it is
             return null;
         } finally {
             if (b != null) b.recycle();
+        }
+    }
+
+    /** Takes a photo, for as long as there is memory for it. */
+    private static final class Page extends ByteArrayOutputStream {
+        boolean full;
+        @Override public synchronized void write(byte[] b, int off, int len) {
+            try {
+                if (count + len > buf.length) Zip.room(2L * buf.length + len);
+                super.write(b, off, len);
+            } catch (OutOfMemoryError e) {
+                full = true;
+                throw e;
+            }
         }
     }
 

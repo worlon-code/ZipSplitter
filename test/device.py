@@ -503,6 +503,15 @@ def low():
     together(['Stopped.zip']); print('A damaged zip, opened:', find('6 files are in .*', 60)['text'][:60])
     home(); tap(find('Choose a(nother)? zip')); choose('Long.zip'); print('200,000 files:', find('This zip’s file list is too long for this phone’s memory.', 90)['text']); shot('low-long')
     together(['Long.zip']); find('This zip’s file list is too long for this phone’s memory.', 90)
+    for n in (15_000, 30_000, 45_000, 60_000): # somewhere here the list only just fits, and each step has to do its work or say why not
+        name, long = f'Edge{n}.zip', 'This zip’s file list is too long for this phone’s memory.'
+        with zipfile.ZipFile(name, 'w', zipfile.ZIP_STORED) as z:
+            for i in range(n): z.writestr(f'Edge/{i}', b'1')
+        adb('push', name, '/sdcard/Download/' + name); sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{name}')
+        home(); tap(find('Choose a(nother)? zip')); choose(name); said = find(r'\d+ zips|Fits in one zip|' + long, 90)['text']
+        if said != long:
+            tap(seek('Files')); time.sleep(5); home(); tap(find(re.escape(name))); save(); said += ', then: ' + find(r'In Download/Zip splitter/Edge.*|' + long, 120)['text']
+        print(f'{n:,} files:', said)
 
 
 failed = []

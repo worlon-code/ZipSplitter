@@ -196,7 +196,7 @@ final class Work {
                     read = Zip.rescue(source, lost, this);
                     if (read == null) throw p;
                 }
-                spare(read.entries.size());
+                Zip.room(250L * read.entries.size()); // a list that only just fits leaves none to work with it: better to say so now than halfway
             }
             @Override void after(boolean ok) {
                 title = name;
@@ -211,11 +211,6 @@ final class Work {
                 plan();
             }
         }.start(app.getString(R.string.reading));
-    }
-
-    /** A list that only just fits leaves no room to work with it. It is better to say so now than halfway. */
-    private static void spare(int files) {
-        if (new byte[1000000 + 250 * Math.min(files, 4000000)].length == 0) throw new OutOfMemoryError();
     }
 
     /** Says which files were left out because they are damaged. */

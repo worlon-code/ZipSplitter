@@ -1,0 +1,1 @@
+<RadioButton xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Radio" android:buttonTint="@color/ink" android:textColor="@color/ink" />

@@ -13,6 +13,13 @@
                 </LinearLayout>
                 <Switch android:id="@+id/note_on" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="12dp" android:clickable="false" android:focusable="false" android:importantForAccessibility="no" />
             </LinearLayout>
+            <LinearLayout android:id="@+id/inside" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:gravity="center_vertical" android:background="?android:attr/selectableItemBackground" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:paddingTop="9dp" android:paddingBottom="9dp">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView style="@style/Text" android:textStyle="bold" android:text="@string/inside_switch" />
+                    <TextView style="@style/Text.Soft" android:textSize="15sp" android:text="@string/inside_switch_text" />
+                </LinearLayout>
+                <Switch android:id="@+id/inside_on" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="12dp" android:clickable="false" android:focusable="false" android:importantForAccessibility="no" />
+            </LinearLayout>
         </LinearLayout>
         <TextView style="@style/Text.Soft" android:padding="@dimen/side" android:text="@string/stays" />
     </LinearLayout>

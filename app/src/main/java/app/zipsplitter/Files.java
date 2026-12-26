@@ -14,6 +14,7 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 import android.util.Log;
+import android.webkit.MimeTypeMap;
 
 import java.io.BufferedOutputStream;
 import java.io.Closeable;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -81,7 +83,7 @@ final class Files {
         }
     }
 
-    /** Holds the smaller photos of the open zip. Its file has no name any more, so the phone frees it when this closes or the app ends. */
+    /** Holds the changed photos of the open zip. Its file has no name any more, so the phone frees it when this closes or the app ends. */
     static final class Store implements Zip.Source, Closeable {
         private final RandomAccessFile file;
         private final FileChannel channel;
@@ -133,7 +135,7 @@ final class Files {
         for (int k = 1; ; k++) {
             String path = HOME + base + (k == 1 ? "" : " (" + k + ")") + "/";
             try (Cursor q = c.getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[] {MediaStore.Downloads._ID},
-                    MediaStore.Downloads.RELATIVE_PATH + "=?", new String[] {path}, null)) {
+                    MediaStore.Downloads.RELATIVE_PATH + " LIKE ? ESCAPE '\\'", new String[] {path.replaceAll("[\\\\%_]", "\\\\$0") + "%"}, null)) {
                 if (q == null || q.getCount() == 0) return path;
             }
         }
@@ -160,6 +162,7 @@ final class Files {
             while (q.moveToNext()) {
                 String path = q.getString(4), name = q.getString(1);
                 if (path == null || name == null) continue;
+                if (path.indexOf('/', HOME.length()) != path.length() - 1 && path.length() > HOME.length()) continue; // files that came out of zips
                 boolean alone = path.length() <= HOME.length();
                 String key = alone ? path + name : path;
                 Split s = all.get(key);
@@ -208,12 +211,13 @@ final class Files {
 
     interface Writer { void write(OutputStream out) throws IOException; }
 
-    /** Saves one file. It shows up in Downloads only once it is whole and has passed its check. */
-    static Uri save(Context c, String folder, String name, Writer writer, Zip.Part check) throws IOException {
+    /** Saves one file. It shows up in Downloads only once it is whole and has passed its check. kind: null to go by the name's ending. */
+    static Uri save(Context c, String folder, String name, String kind, Writer writer, Zip.Part check) throws IOException {
         ContentResolver r = c.getContentResolver();
         ContentValues v = new ContentValues();
         v.put(MediaStore.Downloads.DISPLAY_NAME, name);
-        v.put(MediaStore.Downloads.MIME_TYPE, "application/zip");
+        if (kind == null) kind = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT));
+        v.put(MediaStore.Downloads.MIME_TYPE, kind == null ? "application/octet-stream" : kind);
         v.put(MediaStore.Downloads.RELATIVE_PATH, folder);
         v.put(MediaStore.Downloads.IS_PENDING, 1);
         Uri uri = null;
@@ -226,7 +230,7 @@ final class Files {
                 OutputStream out = new BufferedOutputStream(new FileOutputStream(fd.getFileDescriptor()), 1 << 17);
                 writer.write(out);
                 out.flush();
-                fd.getFileDescriptor().sync();
+                if (check != null) fd.getFileDescriptor().sync();
             }
             if (check != null) try (Picked back = open(c, uri, null)) { Zip.check(back, check); }
             v.clear();

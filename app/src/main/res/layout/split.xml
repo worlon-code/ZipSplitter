@@ -15,7 +15,9 @@
         <LinearLayout android:id="@+id/options" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle|end" android:paddingTop="4dp">
             <include android:id="@+id/go_size" layout="@layout/row_go" />
             <include android:id="@+id/go_files" layout="@layout/row_go" />
+            <include android:id="@+id/go_gmail" layout="@layout/row_go" />
             <include android:id="@+id/go_photos" layout="@layout/row_go" />
+            <include android:id="@+id/go_place" layout="@layout/row_go" />
             <include android:id="@+id/go_big" layout="@layout/row_go" />
             <include android:id="@+id/go_order" layout="@layout/row_go" />
         </LinearLayout>

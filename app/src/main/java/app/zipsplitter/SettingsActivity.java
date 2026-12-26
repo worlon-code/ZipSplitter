@@ -19,31 +19,40 @@ public final class SettingsActivity extends Screen {
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
         put(R.layout.settings, R.string.settings);
-        taps(R.id.go_widget, R.id.go_language, R.id.go_update, R.id.note);
+        taps(R.id.go_widget, R.id.go_language, R.id.go_update, R.id.note, R.id.inside);
         AppWidgetManager m = getSystemService(AppWidgetManager.class);
         show(R.id.go_widget, m != null && m.isRequestPinAppWidgetSupported());
         show(R.id.go_language, Build.VERSION.SDK_INT >= 33); // older phones have one language for all apps
         row(R.id.go_widget, getText(R.string.widget_head), getText(R.string.widget_text));
         Locale l = getResources().getConfiguration().getLocales().get(0);
         row(R.id.go_language, getText(R.string.language), new Locale(getString(R.string.language_code)).getDisplayLanguage(l));
-        findViewById(R.id.note).setAccessibilityDelegate(new View.AccessibilityDelegate() { // the whole row is the switch
-            @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo i) {
-                super.onInitializeAccessibilityNodeInfo(v, i);
-                i.setClassName(Switch.class.getName());
-                i.setCheckable(true);
-                i.setChecked(Prefs.note(SettingsActivity.this));
-            }
-        });
+        findViewById(R.id.note).setAccessibilityDelegate(new Toggle(R.id.note_on));
+        findViewById(R.id.inside).setAccessibilityDelegate(new Toggle(R.id.inside_on));
+    }
+
+    /** Tells a screen reader that the whole row is the switch. */
+    private final class Toggle extends View.AccessibilityDelegate {
+        private final int on;
+        Toggle(int on) { this.on = on; }
+        @Override public void onInitializeAccessibilityNodeInfo(View v, AccessibilityNodeInfo i) {
+            super.onInitializeAccessibilityNodeInfo(v, i);
+            i.setClassName(Switch.class.getName());
+            i.setCheckable(true);
+            i.setChecked(((Switch) v.findViewById(on)).isChecked());
+        }
     }
 
     @Override void draw() {
         row(R.id.go_update, getText(R.string.update_head), update.version != null ? getString(R.string.version_ready, update.version) : getString(R.string.version_now, update.installed()));
         ((Switch) findViewById(R.id.note_on)).setChecked(Prefs.note(this));
+        ((Switch) findViewById(R.id.inside_on)).setChecked(Prefs.inside(this));
+        can(R.id.inside, Prefs.note(this)); // it is a part of the note
     }
 
     @Override public void onClick(View v) {
         int id = v.getId();
         if (id == R.id.note) { Prefs.note(this, !Prefs.note(this)); draw(); }
+        else if (id == R.id.inside) { Prefs.inside(this, !Prefs.inside(this)); draw(); }
         else if (id == R.id.go_update) go(UpdateActivity.class);
         else if (id == R.id.go_language) language();
         else if (id == R.id.go_widget) {

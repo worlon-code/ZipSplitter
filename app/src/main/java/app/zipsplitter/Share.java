@@ -10,9 +10,13 @@ import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** Shares saved zips, and marks each one as shared once the person has picked an app for it. */
@@ -25,7 +29,46 @@ public final class Share extends BroadcastReceiver {
         Set<String> all = Prefs.shared(c);
         for (String id : ids) all.add(id);
         Prefs.shared(c, all);
+        moved(c);
+    }
+
+    /** A mark changed, so everything that names the next zip is out of date. */
+    private static void moved(Context c) {
         if (watcher != null) watcher.run();
+        SizeWidget.refresh(c);
+        Saver.next(c);
+    }
+
+    // ---- The last split, for the widget and the notification
+
+    /** Keeps what was saved last, so that it can be shared with the app closed. uris: null for nothing. */
+    static void last(Context c, String title, boolean cut, List<Uri> uris) {
+        JSONArray a = new JSONArray();
+        if (uris != null && uris.size() <= 1000) {
+            a.put(title).put(cut).put(System.currentTimeMillis());
+            for (Uri u : uris) a.put(u.toString());
+        }
+        Prefs.last(c, a);
+        SizeWidget.refresh(c);
+    }
+
+    /** The zips saved last, or null when all of them are shared or when that was more than a day ago. */
+    static List<Uri> waiting(Context c) {
+        JSONArray a = Prefs.last(c);
+        long age = System.currentTimeMillis() - a.optLong(2);
+        if (a.length() < 4 || age < 0 || age > 24 * 3600 * 1000L) return null;
+        List<Uri> l = new ArrayList<>();
+        for (int i = 3; i < a.length(); i++) l.add(Uri.parse(a.optString(i)));
+        return next(l, Prefs.shared(c)) < 0 ? null : l;
+    }
+
+    /** Shares the next of them, or gives false when there is none. */
+    static boolean waitingOne(Activity a) {
+        List<Uri> l = waiting(a);
+        if (l == null) return false;
+        JSONArray last = Prefs.last(a);
+        one(a, last.optString(0), l, last.optBoolean(1));
+        return true;
     }
 
     static String id(Uri u) { return u.getLastPathSegment(); }
@@ -48,24 +91,43 @@ public final class Share extends BroadcastReceiver {
         int next = uris.size() == 1 ? 0 : next(uris, marked);
         if (next >= 0) { send(a, title, uris, next, cut); return; }
         forget(a, uris);
-        if (watcher != null) watcher.run();
+        moved(a);
     }
 
     static void forget(Context c, List<Uri> uris) {
         Set<String> marked = new HashSet<>(Prefs.shared(c));
         for (Uri u : uris) marked.remove(id(u));
         Prefs.shared(c, marked);
+        String last = Prefs.last(c).toString().replace("\\/", "/");
+        for (Uri u : uris) if (last.contains('"' + u.toString() + '"')) { last(c, null, false, null); break; }
     }
 
     /** Shares all zips of a split when i is -1, or else the one at place i. title: what was split. cut: a zip holds a piece of a cut file. */
     static void send(Activity a, String title, List<Uri> uris, int i, boolean cut) {
-        send(a, new ArrayList<>(i < 0 ? uris : uris.subList(i, i + 1)), uris.size() > 1 && Prefs.note(a) ? note(a, title, i, uris.size(), cut) : null);
+        send(a, new ArrayList<>(i < 0 ? uris : uris.subList(i, i + 1)), uris.size() > 1 && Prefs.note(a) ? note(a, title, i, uris.size(), cut, i >= 0 && Prefs.inside(a) ? inside(a, uris.get(i)) : null) : null);
     }
 
     /** The subject and the text that go along with a zip. */
-    static String[] note(Context c, String title, int i, int n, boolean cut) {
+    static String[] note(Context c, String title, int i, int n, boolean cut, String inside) {
         String which = i < 0 ? c.getResources().getQuantityString(R.plurals.note_all, n, title, Ui.count(n)) : c.getString(R.string.note_one, title, Ui.count(i + 1), Ui.count(n));
-        return new String[] {which, c.getString(R.string.note_text, which, Ui.count(n)) + (cut ? " " + c.getString(R.string.note_cut) : "")};
+        return new String[] {which, c.getString(R.string.note_text, which, Ui.count(n)) + (cut ? " " + c.getString(R.string.note_cut) : "") + (inside == null ? "" : "\n\n" + c.getString(R.string.note_inside, inside))};
+    }
+
+    /** The main folders and files in a saved zip, in one line, or null when it can't be read. */
+    private static String inside(Context c, Uri zip) {
+        try (Files.Picked f = Files.open(c, zip, null)) {
+            List<String> names = new ArrayList<>();
+            for (Map.Entry<String, List<Zip.Entry>> g : Plan.folders(Zip.read(f, null).entries).entrySet()) {
+                int n = 0;
+                for (Zip.Entry e : g.getValue()) if (!e.folder) { n++; if (g.getKey().isEmpty()) names.add(Zip.plainName(e.text)); }
+                if (n > 0 && !g.getKey().isEmpty()) names.add(g.getKey() + " (" + Ui.many(c, R.plurals.files, n) + ")");
+            }
+            StringBuilder s = new StringBuilder();
+            for (int i = 0; i < Math.min(8, names.size()); i++) s.append(i == 0 ? "" : ", ").append(names.get(i));
+            return names.isEmpty() ? null : names.size() > 8 ? c.getString(R.string.and_more, s, Ui.count(names.size() - 8)) : s.toString();
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     private static void send(Activity a, ArrayList<Uri> all, String[] note) {
@@ -81,7 +143,7 @@ public final class Share extends BroadcastReceiver {
         PendingIntent picked = PendingIntent.getBroadcast(a, 0, new Intent(a, Share.class).putExtra("ids", ids), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
         try {
             a.startActivity(Intent.createChooser(i, null, picked.getIntentSender())
-                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {new ComponentName(a, SplitActivity.class)})); // no use to share with itself
+                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {new ComponentName(a, SplitActivity.class), new ComponentName(a, OpenActivity.class)})); // no use to share with itself
         } catch (RuntimeException e) { // too many files for one message between apps
             Toast.makeText(a, R.string.share_too_many, Toast.LENGTH_LONG).show();
         }

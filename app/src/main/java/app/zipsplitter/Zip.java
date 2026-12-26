@@ -651,7 +651,7 @@ public final class Zip {
         List<Seg> out = new ArrayList<>();
         long at = 0;
         int count = list.size();
-        room(400L * count);
+        room(300L * count);
         long[] starts = new long[count];
         for (int k = 0; k < count; k++) {
             Entry e = list.get(k);

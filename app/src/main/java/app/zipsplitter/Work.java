@@ -196,7 +196,7 @@ final class Work {
                     read = Zip.rescue(source, lost, this);
                     if (read == null) throw p;
                 }
-                Zip.room(250L * read.entries.size()); // a list that only just fits leaves none to work with it: better to say so now than halfway
+                Zip.room(400L * read.entries.size()); // a list that only just fits leaves none to work with it: better to say so now than halfway
             }
             @Override void after(boolean ok) {
                 title = name;

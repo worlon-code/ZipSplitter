@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.os.StatFs;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.system.ErrnoException;
@@ -28,6 +29,7 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,6 +41,9 @@ import java.util.Set;
 /** Reading a picked file from any place in it, and saving new ones to Downloads. */
 final class Files {
     static final String HOME = Environment.DIRECTORY_DOWNLOADS + "/Zip splitter/";
+    private static final String MADE = "Made";
+    /** Where the zips that the person makes go. */
+    static final String NEW_ZIPS = HOME + MADE + "/";
     private Files() {}
 
     static final class Picked implements Zip.Source, Closeable {
@@ -104,6 +109,80 @@ final class Files {
         @Override public void close() throws IOException { file.close(); }
     }
 
+    static final OutputStream NOWHERE = new OutputStream() {
+        @Override public void write(int b) {}
+        @Override public void write(byte[] b, int o, int n) {}
+    };
+
+    /** A picked file's bytes, from the start. */
+    static InputStream stream(Context c, Uri uri) throws IOException {
+        try {
+            InputStream in = c.getContentResolver().openInputStream(uri);
+            if (in != null) return in;
+        } catch (SecurityException gone) { /* said below */ }
+        throw new Zip.Problem(Zip.Why.CANT_OPEN);
+    }
+
+    /** A picked file, for a new zip. */
+    static Work.Pick pick(Context c, Uri uri) {
+        Work.Pick p = new Work.Pick();
+        p.name = fit(name(c, uri));
+        long size = -1, time = 0;
+        try (Cursor q = c.getContentResolver().query(uri, null, null, null, null)) {
+            if (q != null && q.moveToFirst()) {
+                int s = q.getColumnIndex(OpenableColumns.SIZE), t = q.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+                if (s >= 0 && !q.isNull(s)) size = q.getLong(s);
+                if (t >= 0 && !q.isNull(t)) time = q.getLong(t);
+            }
+        } catch (RuntimeException ignored) { /* some apps tell neither */ }
+        p.size = Math.max(0, size);
+        p.files = 1;
+        p.all.add(new Work.Src("", uri, size, time));
+        return p;
+    }
+
+    /** A picked folder with all that is in it, for a new zip. */
+    static Work.Pick tree(Context c, Uri tree, Zip.Progress progress) throws IOException {
+        Work.Pick p = new Work.Pick();
+        String root = DocumentsContract.getTreeDocumentId(tree);
+        p.folder = true;
+        p.name = fit(name(c, DocumentsContract.buildDocumentUriUsingTree(tree, root)));
+        p.all.add(new Work.Src("", null, 0, 0));
+        ArrayDeque<String[]> todo = new ArrayDeque<>();
+        todo.add(new String[] {root, ""});
+        String[] columns = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED};
+        while (!todo.isEmpty()) {
+            String[] at = todo.poll();
+            progress.at(0);
+            Zip.room(400L * p.all.size());
+            try (Cursor q = c.getContentResolver().query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, at[0]), columns, null, null, null)) {
+                if (q == null) throw new Zip.Problem(Zip.Why.CANT_OPEN);
+                while (q.moveToNext()) {
+                    String path = at[1] + "/" + fit(q.getString(1));
+                    if (DocumentsContract.Document.MIME_TYPE_DIR.equals(q.getString(2))) {
+                        p.all.add(new Work.Src(path, null, 0, q.getLong(4)));
+                        todo.add(new String[] {q.getString(0), path});
+                    } else {
+                        long size = q.isNull(3) ? -1 : q.getLong(3);
+                        p.all.add(new Work.Src(path, DocumentsContract.buildDocumentUriUsingTree(tree, q.getString(0)), size, q.getLong(4)));
+                        p.size += Math.max(0, size);
+                        p.files++;
+                    }
+                }
+            } catch (SecurityException gone) {
+                throw new Zip.Problem(Zip.Why.CANT_OPEN);
+            }
+        }
+        return p;
+    }
+
+    /** One name in a zip's path, with nothing that would lead elsewhere. */
+    private static String fit(String name) {
+        String s = name == null ? "" : name.replace('/', '_').replace('\\', '_').trim();
+        return s.isEmpty() || s.equals(".") || s.equals("..") ? "file" : s;
+    }
+
     static void clearCache(Context c) {
         File[] old = c.getCacheDir().listFiles();
         if (old != null) for (File f : old) if (f.getName().startsWith("picked")) f.delete();
@@ -132,7 +211,7 @@ final class Files {
 
     /** A folder in Downloads that this app hasn't used yet, so a second go never mixes with the first. */
     static String folder(Context c, String base) {
-        for (int k = 1; ; k++) {
+        for (int k = base.equalsIgnoreCase(MADE) ? 2 : 1; ; k++) { // that folder is for new zips
             String path = HOME + base + (k == 1 ? "" : " (" + k + ")") + "/";
             try (Cursor q = c.getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[] {MediaStore.Downloads._ID},
                     MediaStore.Downloads.RELATIVE_PATH + " LIKE ? ESCAPE '\\'", new String[] {path.replaceAll("[\\\\%_]", "\\\\$0") + "%"}, null)) {
@@ -163,6 +242,7 @@ final class Files {
                 String path = q.getString(4), name = q.getString(1);
                 if (path == null || name == null) continue;
                 if (path.indexOf('/', HOME.length()) != path.length() - 1 && path.length() > HOME.length()) continue; // files that came out of zips
+                if (path.equalsIgnoreCase(NEW_ZIPS)) continue; // zips that the person made are no split
                 boolean alone = path.length() <= HOME.length();
                 String key = alone ? path + name : path;
                 Split s = all.get(key);
@@ -210,9 +290,11 @@ final class Files {
     }
 
     interface Writer { void write(OutputStream out) throws IOException; }
+    /** Reads a saved file back, and throws when it isn't right. */
+    interface Check { void check(Picked back) throws IOException; }
 
     /** Saves one file. It shows up in Downloads only once it is whole and has passed its check. kind: null to go by the name's ending. */
-    static Uri save(Context c, String folder, String name, String kind, Writer writer, Zip.Part check) throws IOException {
+    static Uri save(Context c, String folder, String name, String kind, Writer writer, Check check) throws IOException {
         ContentResolver r = c.getContentResolver();
         ContentValues v = new ContentValues();
         v.put(MediaStore.Downloads.DISPLAY_NAME, name);
@@ -232,7 +314,7 @@ final class Files {
                 out.flush();
                 if (check != null) fd.getFileDescriptor().sync();
             }
-            if (check != null) try (Picked back = open(c, uri, null)) { Zip.check(back, check); }
+            if (check != null) try (Picked back = open(c, uri, null)) { check.check(back); }
             v.clear();
             v.put(MediaStore.Downloads.IS_PENDING, 0);
             r.update(uri, v, null, null);

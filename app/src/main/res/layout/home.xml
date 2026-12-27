@@ -17,8 +17,9 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle" android:paddingTop="6dp" android:paddingBottom="6dp">
             <include android:id="@+id/go_update" layout="@layout/row_go" />
             <include android:id="@+id/go_zip" layout="@layout/row_go" />
+                        <include android:id="@+id/go_open" layout="@layout/row_go" />
+            <include android:id="@+id/go_make" layout="@layout/row_go" />
             <include android:id="@+id/go_past" layout="@layout/row_go" />
-            <include android:id="@+id/go_open" layout="@layout/row_go" />
             <include android:id="@+id/go_settings" layout="@layout/row_go" />
         </LinearLayout>
     </LinearLayout>

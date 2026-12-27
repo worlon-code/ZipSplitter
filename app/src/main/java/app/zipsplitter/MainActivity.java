@@ -16,7 +16,7 @@ public final class MainActivity extends Screen {
         put(R.layout.home, 0);
         show(R.id.back, false);
         findViewById(R.id.bar).setPaddingRelative(getResources().getDimensionPixelSize(R.dimen.side) - getResources().getDimensionPixelSize(R.dimen.nudge), findViewById(R.id.bar).getPaddingTop(), 0, findViewById(R.id.bar).getPaddingBottom());
-        taps(R.id.size_open, R.id.more_sizes, R.id.choose, R.id.go_update, R.id.go_zip, R.id.go_past, R.id.go_open, R.id.go_settings);
+        taps(R.id.size_open, R.id.more_sizes, R.id.choose, R.id.go_update, R.id.go_zip, R.id.go_past, R.id.go_open, R.id.go_make, R.id.go_settings);
         row(R.id.go_past, getText(R.string.past_head), getText(R.string.past_text));
         row(R.id.go_settings, getText(R.string.settings), getText(Build.VERSION.SDK_INT >= 33 ? R.string.settings_text : R.string.settings_text_old));
         if (old == null) SizeWidget.refresh(this); // it may still show another language
@@ -52,11 +52,12 @@ public final class MainActivity extends Screen {
 
         show(R.id.go_update, update.version != null);
         row(R.id.go_update, getString(R.string.version_ready, update.version), getText(R.string.see_new));
-        boolean mine = work.busy && work.job != Work.Job.JOIN;
+        boolean mine = work.splitting();
         show(R.id.go_zip, mine || work.zip != null || work.message != null);
         row(R.id.go_zip, work.title == null ? getText(R.string.split_head) : work.title, mine ? work.busyText : work.zip == null ? getText(R.string.now_problem)
                 : work.allSaved() ? getText(R.string.now_saved) : getText(R.string.now_unsaved));
-        row(R.id.go_open, getText(R.string.open_head), work.busy && !mine ? work.busyText : getText(R.string.open_short));
+        row(R.id.go_open, getText(R.string.open_head), work.busy && work.job == Work.Job.JOIN ? work.busyText : getText(R.string.open_short));
+        row(R.id.go_make, getText(R.string.make_head), work.busy && work.job == Work.Job.MAKE ? work.busyText : getText(R.string.make_short));
     }
 
     @Override public void onClick(View v) {
@@ -71,6 +72,7 @@ public final class MainActivity extends Screen {
         else if (id == R.id.go_zip) go(SplitActivity.class);
         else if (id == R.id.go_past) go(PastActivity.class);
         else if (id == R.id.go_open) go(OpenActivity.class);
+        else if (id == R.id.go_make) go(MakeActivity.class);
         else if (id == R.id.go_settings) go(SettingsActivity.class);
         else if (id == R.id.go_update) go(UpdateActivity.class);
     }

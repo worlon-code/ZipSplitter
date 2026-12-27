@@ -1,13 +1,24 @@
 package app.zipsplitter;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,6 +45,7 @@ final class Merge {
 
     final List<Item> items = new ArrayList<>();
     final List<Zip.Entry> locked = new ArrayList<>(); // they need a password, or an app that knows their method
+    boolean proven;  // whether the last password that was given to unlock() opened a whole file
     int twins;       // the same file in more than one zip
     int cuts;        // files that were in pieces
     long size;       // of all items
@@ -46,6 +58,100 @@ final class Merge {
     final List<String> lost = new ArrayList<>();    // files that are damaged, as far as is known
     boolean stops;                                  // the end of one of the zips is missing
     private final Map<String, Item> known = new HashMap<>();
+
+    private static final OutputStream NOWHERE = new OutputStream() {
+        @Override public void write(int b) {}
+        @Override public void write(byte[] b, int o, int n) {}
+    };
+
+    private static final long PROOF = 100_000_000; // a bigger file is proven only when it comes out
+    private static final int SAMPLE = 24;
+
+    /**
+     * Gives the password to each locked file that has none yet and that it may open, but only once it has opened one of
+     * them from start to end. keys: by place in items. guess: a saved password, which is looked for in a few files first,
+     * since most zips aren't its. proven: false when no file was small enough, or telling enough, to open as proof.
+     * Returns how many got it.
+     */
+    int unlock(String[] keys, String password, boolean guess, final Zip.Progress progress) throws IOException {
+        proven = false;
+        List<Integer> open = new ArrayList<>(), fit = new ArrayList<>();
+        for (int i = 0; i < items.size(); i++) if (keys[i] == null && items.get(i).entry.locked) open.add(i);
+        // A few files, spread over the zips, usually tell: most zips have one password for all
+        int yes = 0, looked = Math.min(SAMPLE, open.size());
+        for (int k = 0; k < looked; k++) if (fits(open.get((int) ((long) k * open.size() / looked)), password, progress)) yes++;
+        if (guess && yes == 0) return 0; // a saved password that isn't this zip's
+        // All of them fit: the rest are taken to fit too, and one that doesn't is found when it comes out
+        if (yes == looked) fit.addAll(open); else fit.addAll(fitting(open, password, progress));
+        if (fit.isEmpty()) return 0;
+        List<Integer> proofs = new ArrayList<>(); // the smallest prove it soonest
+        for (int i : fit) {
+            Zip.Entry e = items.get(i).entry;
+            // An empty file behind the old lock passes on one byte alone, so it proves nothing
+            if (e.usize <= PROOF && (e.method == Lock.AES || e.usize > 0)) proofs.add(i);
+        }
+        Collections.sort(proofs, new Comparator<Integer>() {
+            @Override public int compare(Integer a, Integer b) { return Long.compare(items.get(a).entry.usize, items.get(b).entry.usize); }
+        });
+        for (int k = 0; k < Math.min(4, proofs.size()) && !proven; k++) {
+            Item it = items.get(proofs.get(k));
+            try {
+                Zip.unpack(it.from, it.entry, NOWHERE, progress == null ? null : new Zip.Progress() {
+                    @Override public void at(double share) throws IOException { progress.at(0); }
+                }, password);
+                proven = true;
+            } catch (Zip.Problem p) {
+                if (p.why != Zip.Why.DAMAGED_AT) throw p;
+            }
+        }
+        if (!proven && !proofs.isEmpty()) return 0;
+        for (int i : fit) keys[i] = password;
+        return fit.size();
+    }
+
+    private boolean fits(int i, String password, Zip.Progress progress) throws IOException {
+        if (progress != null) progress.at(0); // so it can be stopped
+        return Lock.fits(items.get(i).from, items.get(i).entry, password);
+    }
+
+    /** Looks at every one of these files, on all the phone's cores, since each takes its own long sum. */
+    private List<Integer> fitting(final List<Integer> open, final String password, Zip.Progress progress) throws IOException {
+        int hands = Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors()));
+        final boolean[] fit = new boolean[open.size()];
+        final AtomicInteger next = new AtomicInteger();
+        ExecutorService pool = Executors.newFixedThreadPool(hands);
+        try {
+            List<Future<Void>> all = new ArrayList<>();
+            for (int h = 0; h < hands; h++) all.add(pool.submit(new Callable<Void>() {
+                @Override public Void call() throws IOException {
+                    for (int k; !Thread.currentThread().isInterrupted() && (k = next.getAndIncrement()) < open.size(); ) {
+                        fit[k] = fits(open.get(k), password, null);
+                    }
+                    return null;
+                }
+            }));
+            for (Future<Void> one : all) {
+                while (true) {
+                    if (progress != null) progress.at(0);
+                    try {
+                        one.get(100, TimeUnit.MILLISECONDS);
+                        break;
+                    } catch (TimeoutException notYet) { /* look whether to stop */ }
+                }
+            }
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof IOException) throw (IOException) e.getCause();
+            if (e.getCause() instanceof OutOfMemoryError) throw (OutOfMemoryError) e.getCause();
+            throw new IllegalStateException(e.getCause());
+        } catch (InterruptedException e) {
+            throw new Zip.Stopped();
+        } finally {
+            pool.shutdownNow();
+        }
+        List<Integer> l = new ArrayList<>();
+        for (int k = 0; k < fit.length; k++) if (fit[k]) l.add(open.get(k));
+        return l;
+    }
 
     static Merge of(List<? extends Zip.Source> files, List<String> names, Zip.Progress progress) throws IOException {
         Merge m = new Merge();
@@ -186,7 +292,7 @@ final class Merge {
         for (Zip.Entry e : z.entries) {
             if (n++ % 512 == 0) Zip.room(0);
             if (e.folder) continue;
-            if (!Zip.opens(e)) { locked.add(e); continue; }
+            if (!Zip.opens(e) && !Lock.can(e)) { locked.add(e); continue; }
             StringBuilder folder = new StringBuilder();
             String name = null;
             for (String s : e.text.split("[/\\\\]")) {
@@ -203,7 +309,8 @@ final class Merge {
             for (int k = 2; ; k++) { // phones don't tell a.txt from A.txt
                 Item have = known.get((folder + name).toLowerCase(Locale.ROOT));
                 if (have == null) break;
-                if (have.entry.crc == e.crc && have.entry.usize == e.usize) { twin = have; break; }
+                // AES keeps no checksum of a file, so two of those are never known to be the same
+                if (have.entry.crc == e.crc && have.entry.usize == e.usize && have.entry.locked == e.locked && e.method != Lock.AES && have.entry.method != Lock.AES) { twin = have; break; }
                 name = stem + " (" + k + ")" + end;
             }
             Item it = new Item(from, e, folder.toString(), name);

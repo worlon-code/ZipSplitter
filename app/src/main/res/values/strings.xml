@@ -32,8 +32,8 @@
     <string name="now_problem">Couldn’t be split</string>
     <string name="past_head">Past splits</string>
     <string name="past_text">Share earlier zips again, or delete them.</string>
-    <string name="open_head">Open zips together</string>
-    <string name="open_short">Every file from several zips, in one folder.</string>
+    <string name="open_head">Unzip</string>
+    <string name="open_short">Open zips, also ones with a password.</string>
     <string name="settings">Settings</string>
     <string name="settings_text">Widget, language, notes and updates.</string>
     <string name="settings_text_old">Widget, notes and updates.</string>
@@ -184,7 +184,7 @@
     <!-- Open zips together -->
     <plurals name="pieces_missing"><item quantity="one">“%1$s” has %2$s pieces, and piece %3$s is missing. Choose all of them together.</item><item quantity="other">“%1$s” has %2$s pieces, and pieces %3$s are missing. Choose all of them together.</item></plurals>
     <string name="open_these">Open these zips together</string>
-    <string name="open_text">Choose all the zips at once. Their files go into one folder in Downloads, and cut files are put back together. For a zip in parts, choose all its parts.</string>
+    <string name="open_text">Choose a zip, or several at once. You then pick the files to take out, into one folder in Downloads. Cut files are put back together. For a zip in parts, choose all its parts.</string>
     <string name="open_pick">Choose the zips</string>
     <string name="opening">Opening the zips</string>
     <string name="opening_at">File %1$s of %2$s</string>
@@ -266,7 +266,7 @@
     <string name="why_list_long">This zip’s file list is too long for a phone.</string>
     <string name="why_list_bad">This zip is damaged: its file list can’t be read.</string>
     <string name="why_incomplete">This isn’t a complete zip. If you downloaded it, the download may have stopped early.</string>
-    <string name="why_multi">This is one part of a zip in parts. Go back to the first screen, tap Open zips together and choose all its parts.</string>
+    <string name="why_multi">This is one part of a zip in parts. Go back to the first screen, tap Unzip and choose all its parts.</string>
     <string name="why_strong">This zip hides its file list with strong encryption, so it can’t be split here.</string>
     <string name="why_too_small">That size is too small to hold even a piece of the biggest file. Try a larger one.</string>
     <string name="why_too_many">That size would cut one file into more than 9,999 pieces. Try a larger one.</string>
@@ -277,4 +277,71 @@
     <string name="why_no_sum">The pieces don’t add up to the whole file. One of them may be damaged.</string>
     <string name="why_cant_open">That file can’t be opened. Choose it again.</string>
     <string name="why_no_downloads">Your phone didn’t allow a new file in Downloads.</string>
+    <string name="wrong_password">That password doesn’t open it. Try again.</string>
+
+    <!-- Unzip, make a zip and saved passwords -->
+    <string name="make_head">Make a zip</string>
+    <string name="make_short">Put your files in a new zip.</string>
+    <string name="pick_text">%1$s. Untick the files you don’t want.</string>
+    <string name="pick_saved">Opened with a saved password.</string>
+    <string name="needs_password">Needs password</string>
+    <string name="unlocked">Unlocked</string>
+    <string name="saves_to">Saves to %1$s</string>
+    <string name="other_zips">Choose other zips</string>
+    <string name="password_head">This zip needs a password</string>
+    <string name="password">Password</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="show_what">Show the password for %1$s</string>
+    <string name="delete_what">Delete the password for %1$s</string>
+    <string name="remember">Remember this password</string>
+    <string name="remember_text">Zips with the same password then open by themselves</string>
+    <string name="unzip_now">Unzip</string>
+    <string name="checking_password">Checking the password…</string>
+    <string name="add_files">Add files</string>
+    <string name="add_folder">Add a folder</string>
+    <string name="nothing_chosen">Add the files or folders to put in the zip.</string>
+    <string name="folder_info">Folder, %1$s, %2$s</string>
+    <string name="remove_what">Remove %1$s</string>
+    <string name="name">Name</string>
+    <string name="password_optional">Password (you can leave it empty)</string>
+    <string name="no_password">No password</string>
+    <string name="lock_strong">Strong lock</string>
+    <string name="lock_strong_text">Computers need 7-Zip or WinRAR to open it</string>
+    <string name="lock_weak">Opens almost anywhere</string>
+    <string name="lock_weak_text">A weak lock that is easy to break</string>
+    <string name="forget_warning">If you forget the password, nobody can get the files back.</string>
+    <string name="pack_size">Size</string>
+    <string name="pack_small">Smaller</string>
+    <string name="pack_small_text">Photos and videos barely shrink</string>
+    <string name="pack_fast">Faster</string>
+    <string name="pack_fast_text">Packs without shrinking</string>
+    <string name="make_now">Make the zip</string>
+    <string name="reading_files">Looking at your files…</string>
+    <string name="packing">Making the zip…</string>
+    <string name="checking_zip">Checking the zip…</string>
+    <string name="zip_is_saved">%1$s is saved</string>
+    <string name="made_sizes">%1$s of files made a %2$s zip.</string>
+    <string name="split_it">Split it into zips under %1$s MB</string>
+    <string name="make_another">Make another zip</string>
+    <string name="saved_head">Saved passwords</string>
+    <string name="saved_text">See, add or delete them.</string>
+    <string name="auto_switch">Try them on locked zips</string>
+    <string name="vault_note">Kept encrypted on this phone only. Removing the app also removes them.</string>
+    <string name="vault_lock">Showing one asks for your screen lock.</string>
+    <string name="vault_no_lock">This phone has no screen lock, so anyone who holds it can see them.</string>
+    <string name="add_password">Add a password</string>
+    <string name="delete_all">Delete all</string>
+    <string name="delete_one_ask">Delete the saved password for %1$s?</string>
+    <string name="delete_all_ask">Delete all saved passwords?</string>
+    <string name="what_for">What is it for?</string>
+    <string name="keep_password">Save</string>
+    <string name="none_saved">No saved passwords yet.</string>
+    <string name="vault_failed">The phone couldn’t keep the password.</string>
+    <plurals name="pick_need"><item quantity="one">%1$s of them needs a password.</item><item quantity="other">%1$s of them need a password.</item></plurals>
+    <plurals name="unzip_files"><item quantity="one">Unzip %1$s file</item><item quantity="other">Unzip %1$s files</item></plurals>
+    <plurals name="password_more"><item quantity="one">%1$s file needs another password</item><item quantity="other">%1$s files need another password</item></plurals>
+    <plurals name="skip_locked"><item quantity="one">Skip the locked file</item><item quantity="other">Skip the %1$s locked files</item></plurals>
+    <plurals name="still_locked"><item quantity="one">%1$s file still has its password, so it stayed in its zip.</item><item quantity="other">%1$s files still have their password, so they stayed in their zip.</item></plurals>
+    <string name="odd_password">Computers may not open a password with these letters. English letters and numbers are safest.</string>
 </resources>

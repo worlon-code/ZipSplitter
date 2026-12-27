@@ -38,7 +38,7 @@ public final class Zip {
     /** What can go wrong. The app has a sentence for each, in the person's language. */
     public enum Why {
         DAMAGED, DAMAGED_AT, CUT_SHORT, LIST_LONG, LIST_BAD, INCOMPLETE, MULTI, STRONG, TOO_SMALL, TOO_MANY, WENT_AWAY, CHECK_FAILED,
-        ZIP_BAD, NO_SUM, ALL_LOCKED, CANT_OPEN, NO_DOWNLOADS
+        ZIP_BAD, NO_SUM, ALL_LOCKED, CANT_OPEN, NO_DOWNLOADS, WRONG_PASSWORD
     }
 
     /** A problem that the person can be told about. what: the names and sizes that its sentence needs. */
@@ -153,7 +153,7 @@ public final class Zip {
         return n == b.length ? b : Arrays.copyOf(b, n);
     }
 
-    private static int fill(Source f, long pos, byte[] b, int len) throws IOException {
+    static int fill(Source f, long pos, byte[] b, int len) throws IOException {
         int n = 0;
         while (n < len) {
             int r = f.read(pos + n, b, n, len - n);
@@ -915,11 +915,20 @@ public final class Zip {
     static boolean opens(Entry e) { return !e.locked && (e.method == 0 && e.csize == e.usize || e.method == 8); }
 
     /** Unpacks one file, and checks that it is whole. */
-    static void unpack(Source f, Entry e, OutputStream out, Progress progress) throws IOException {
+    static void unpack(Source f, Entry e, OutputStream out, Progress progress) throws IOException { unpack(f, e, out, progress, null); }
+
+    /** password: for a locked file, else null. */
+    static void unpack(Source f, Entry e, OutputStream out, Progress progress, String password) throws IOException {
+        Lock.Open lock = null;
+        if (e.locked) {
+            lock = Lock.open(f, e, password);
+            if (lock == null) throw new Problem(Why.WRONG_PASSWORD, e.text);
+        }
+        int method = lock == null ? e.method : lock.method;
         CRC32 crc = new CRC32();
-        byte[] in = new byte[1 << 16], b = e.method == 0 ? in : new byte[1 << 17];
-        long pos = e.data, end = e.data + e.csize, done = 0;
-        Inflater z = e.method == 0 ? null : new Inflater(true);
+        byte[] in = new byte[1 << 16], b = method == 0 ? in : new byte[1 << 17];
+        long pos = lock == null ? e.data : lock.pos, end = lock == null ? e.data + e.csize : lock.end, done = 0;
+        Inflater z = method == 0 ? null : new Inflater(true);
         try {
             while (done < e.usize) {
                 if (progress != null) progress.at((double) done / e.usize);
@@ -928,6 +937,7 @@ public final class Zip {
                     n = pos >= end ? 0 : fill(f, pos, in, (int) Math.min(in.length, end - pos));
                     if (n <= 0) throw new Problem(Why.DAMAGED_AT, e.text);
                     pos += n;
+                    if (lock != null) lock.clear(in, n);
                     if (z != null) z.setInput(in, 0, n);
                 } else n = 0;
                 if (z != null) {
@@ -943,6 +953,16 @@ public final class Zip {
             throw new Problem(Why.DAMAGED_AT, e.text);
         } finally {
             if (z != null) z.end();
+        }
+        if (lock != null) { // AES's tag is over all its bytes, also those that unpacking didn't need
+            while (pos < end) {
+                int n = fill(f, pos, in, (int) Math.min(in.length, end - pos));
+                if (n <= 0) throw new Problem(Why.DAMAGED_AT, e.text);
+                pos += n;
+                lock.clear(in, n);
+            }
+            if (!lock.sound(f)) throw new Problem(Why.DAMAGED_AT, e.text);
+            if (!lock.crc) return;
         }
         if ((int) crc.getValue() != e.crc) throw new Problem(Why.DAMAGED_AT, e.text);
     }

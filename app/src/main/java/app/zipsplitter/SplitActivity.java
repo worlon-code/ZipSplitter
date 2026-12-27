@@ -1,9 +1,7 @@
 package app.zipsplitter;
 
-import android.Manifest;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -63,7 +61,7 @@ public final class SplitActivity extends Screen {
         replan();
     }
 
-    private boolean nothing() { return work.zip == null && work.message == null && !(work.busy && work.job != Work.Job.JOIN); }
+    private boolean nothing() { return work.zip == null && work.message == null && !work.splitting(); }
 
     /** The size may have been changed on another screen or on the widget. */
     private void replan() { if (work.zip != null && !work.busy && !Prefs.goal(this).equals(work.goal) && (changing || !work.allSaved())) work.plan(); }
@@ -129,23 +127,16 @@ public final class SplitActivity extends Screen {
 
     /** The one big button: it stops, saves, shares or starts again, whichever comes next. */
     private void main() {
-        if (work.busy) { if (work.job != Work.Job.JOIN) work.stop(); }
+        if (work.busy) { if (work.splitting()) work.stop(); }
         else if (work.zip == null) pick(ZIP);
         else if (work.allSaved()) Share.one(this, work.base, work.mail(), work.cut());
         else { work.save(); askToShow(); }
     }
 
-    /** Asks once to show notifications. The job goes on meanwhile, and goes on in the background whatever the answer is. */
-    private void askToShow() {
-        if (Build.VERSION.SDK_INT < 33 || !work.busy || Prefs.asked(this) || Saver.mayShow(this)) return;
-        Prefs.asked(this, true);
-        requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
-    }
-
     // ---- What the screen shows
 
     @Override void draw() {
-        boolean busy = work.busy, mine = busy && work.job != Work.Job.JOIN, ready = work.zip != null && !work.parts.isEmpty();
+        boolean busy = work.busy, mine = work.splitting(), ready = work.zip != null && !work.parts.isEmpty();
         int kept = work.saved.size() - Collections.frequency(work.saved, null);
         String now = mine ? work.job + work.busyText + kept + ready : null;
         ((ProgressBar) findViewById(R.id.busy_bar)).setProgress(work.share);

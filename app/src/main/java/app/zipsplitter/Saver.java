@@ -138,7 +138,7 @@ public final class Saver extends Service {
     }
 
     private static PendingIntent app(Context c) {
-        return MainActivity.with(c, new Intent(c, Work.get(c).job == Work.Job.JOIN ? OpenActivity.class : SplitActivity.class), 1);
+        return MainActivity.with(c, new Intent(c, Work.get(c).job == Work.Job.JOIN ? OpenActivity.class : Work.get(c).job == Work.Job.MAKE ? MakeActivity.class : SplitActivity.class), 1);
     }
 
     private static NotificationManager manager(Context c) {

@@ -41,7 +41,7 @@ def sh(cmd, **k): return adb('shell', cmd, **k)
 
 def nodes():
     for _ in range(8):
-        out = sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && cat /sdcard/ui.xml', check=False)
+        out = sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml 2>/dev/null', check=False)
         if '<node' in out: break
         time.sleep(1)
     found = []
@@ -140,6 +140,7 @@ def on_screen(what): return any(re.fullmatch(what, n.get('text', '')) for n in n
 
 def home():
     """Go back to the first screen."""
+    sh('input keyevent 224; wm dismiss-keyguard', check=False)
     for _ in range(8):
         seen = nodes()
         if any(re.fullmatch('app.zipsplitter:id/(more_sizes|go_settings)', n.get('resource-id', '')) for n in seen): return
@@ -242,7 +243,12 @@ def save():
     return button
 
 
-def notes(): return sh('dumpsys notification --noredact')
+def notes():
+    for tries in range(5):
+        try: return sh('dumpsys notification --noredact')
+        except SystemExit as e:
+            if tries == 4: raise
+            print('The emulator went away, once more:', str(e)[-90:]); wait(); time.sleep(4)
 
 
 def split():
@@ -576,7 +582,8 @@ def passwords():
         n = find('Download', 3, optional=True)
         if n: tap(n)
         else: tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
-    tap(seek('Pics')); tap(find('(?i)use this folder|select|allow access to .*')); n = find('(?i)allow', 5, optional=True)
+    tap(seek('Pics')); tap(find('(?i)use this folder|select', 8, optional=True) or find('android:id/button1', by='resource-id')) # Android 10 gives that button no words here
+    n = find('(?i)allow', 20, optional=True) # this question can take its time
     if n: tap(n)
     find('Folder, 1 file, .*', 30); shot('make')
     scroll(); tap(find(r'.*:id/password', by='resource-id')); sh('input text open123'); sh('input keyevent 4'); time.sleep(1)

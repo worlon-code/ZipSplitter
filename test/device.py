@@ -550,6 +550,7 @@ def type_into(what, text):
 
 def passwords():
     print('12. Passwords: unzip a locked zip, keep the password, and make a locked zip')
+    if sdk > 32: sh('pm grant app.zipsplitter android.permission.POST_NOTIFICATIONS') # the update part installed the app afresh
     open('Locked.zip', 'wb').write(base64.b64decode(LOCKED))
     open('one.txt', 'wb').write(b'the first file\n' * 500)
     open('two.bin', 'wb').write(rnd.randbytes(2_000_000))
@@ -575,7 +576,7 @@ def passwords():
         n = find('Download', 3, optional=True)
         if n: tap(n)
         else: tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
-    tap(seek('Pics')); tap(find('(?i)use this folder|select')); n = find('(?i)allow', 5, optional=True)
+    tap(seek('Pics')); tap(find('(?i)use this folder|select|allow access to .*')); n = find('(?i)allow', 5, optional=True)
     if n: tap(n)
     find('Folder, 1 file, .*', 30); shot('make')
     scroll(); tap(find(r'.*:id/password', by='resource-id')); sh('input text open123'); sh('input keyevent 4'); time.sleep(1)

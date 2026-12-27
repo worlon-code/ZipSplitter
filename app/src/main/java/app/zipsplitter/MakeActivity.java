@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.text.Editable;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -130,7 +131,9 @@ public final class MakeActivity extends Screen {
         int id = v.getId();
         if (id == R.id.remove) work.remove((Integer) v.getTag());
         else if (id == R.id.add_files) ask(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), FILES);
-        else if (id == R.id.add_folder) ask(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE);
+        else if (id == R.id.add_folder) // In the phone's storage, because Android 10 has no button to take a folder under its Downloads shortcut
+            ask(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                    DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")), TREE);
         else if (id == R.id.eye) PasswordActivity.reveal(password, (TextView) v);
         else if (id == R.id.remember) work.remember = ((android.widget.CheckBox) v).isChecked();
         else if (id == R.id.strong || id == R.id.weak) work.weak = id == R.id.weak;

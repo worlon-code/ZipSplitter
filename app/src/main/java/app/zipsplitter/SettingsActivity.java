@@ -19,11 +19,12 @@ public final class SettingsActivity extends Screen {
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
         put(R.layout.settings, R.string.settings);
-        taps(R.id.go_widget, R.id.go_language, R.id.go_update, R.id.note, R.id.inside);
+        taps(R.id.go_widget, R.id.go_saved, R.id.go_language, R.id.go_update, R.id.note, R.id.inside);
         AppWidgetManager m = getSystemService(AppWidgetManager.class);
         show(R.id.go_widget, m != null && m.isRequestPinAppWidgetSupported());
         show(R.id.go_language, Build.VERSION.SDK_INT >= 33); // older phones have one language for all apps
         row(R.id.go_widget, getText(R.string.widget_head), getText(R.string.widget_text));
+        row(R.id.go_saved, getText(R.string.saved_head), getText(R.string.saved_text));
         Locale l = getResources().getConfiguration().getLocales().get(0);
         row(R.id.go_language, getText(R.string.language), new Locale(getString(R.string.language_code)).getDisplayLanguage(l));
         findViewById(R.id.note).setAccessibilityDelegate(new Toggle(R.id.note_on));
@@ -54,6 +55,7 @@ public final class SettingsActivity extends Screen {
         if (id == R.id.note) { Prefs.note(this, !Prefs.note(this)); draw(); }
         else if (id == R.id.inside) { Prefs.inside(this, !Prefs.inside(this)); draw(); }
         else if (id == R.id.go_update) go(UpdateActivity.class);
+        else if (id == R.id.go_saved) go(SavedActivity.class);
         else if (id == R.id.go_language) language();
         else if (id == R.id.go_widget) {
             AppWidgetManager m = getSystemService(AppWidgetManager.class);

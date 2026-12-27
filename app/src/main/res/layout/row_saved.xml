@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:gravity="center_vertical" android:paddingStart="@dimen/side" android:paddingEnd="8dp" android:paddingTop="6dp" android:paddingBottom="6dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/f_name" style="@style/Text" android:textStyle="bold" android:maxLines="2" android:ellipsize="middle" />
+        <TextView android:id="@+id/f_info" style="@style/Text.Soft" />
+    </LinearLayout>
+    <Button android:id="@+id/reveal" style="@style/Btn" android:layout_width="wrap_content" android:minHeight="48dp" android:paddingStart="10dp" android:paddingEnd="10dp" android:background="?android:attr/selectableItemBackground" />
+    <Button android:id="@+id/remove" style="@style/Btn" android:layout_width="wrap_content" android:minHeight="48dp" android:paddingStart="10dp" android:paddingEnd="10dp" android:textColor="@color/bad" android:background="?android:attr/selectableItemBackground" android:text="@string/delete" />
+</LinearLayout>

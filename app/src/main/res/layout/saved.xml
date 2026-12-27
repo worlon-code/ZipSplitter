@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/screen" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="vertical">
+    <include layout="@layout/bar" />
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@color/field" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:paddingTop="8dp" android:paddingBottom="@dimen/side">
+            <Switch android:id="@+id/auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textSize="16sp" android:textStyle="bold" android:textColor="@color/on_field" android:text="@string/auto_switch" />
+            <TextView android:id="@+id/note" style="@style/Text" android:layout_marginTop="8dp" android:textSize="14sp" android:textColor="@color/on_field" />
+        </LinearLayout>
+        <TextView android:id="@+id/nothing" style="@style/Text" android:padding="@dimen/side" android:text="@string/none_saved" />
+        <LinearLayout android:id="@+id/list" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle" />
+    </LinearLayout>
+    </ScrollView>
+    <Button android:id="@+id/main" style="@style/Btn.Main" android:layout_margin="12dp" android:minHeight="56dp" android:text="@string/add_password"/>
+    <Button android:id="@+id/all" style="@style/Btn" android:layout_marginStart="@dimen/side" android:layout_marginEnd="@dimen/side" android:layout_marginBottom="12dp" android:text="@string/delete_all" />
+</LinearLayout>

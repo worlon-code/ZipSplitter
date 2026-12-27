@@ -26,8 +26,8 @@
     <string name="now_problem">बाँटी नहीं जा सकी</string>
     <string name="past_head">पुरानी ज़िप</string>
     <string name="past_text">पहले सेव की गई ज़िप फिर से शेयर करें या मिटाएँ।</string>
-    <string name="open_head">कई ज़िप एक साथ खोलें</string>
-    <string name="open_short">कई ज़िप की सभी फ़ाइलें, एक फ़ोल्डर में।</string>
+    <string name="open_head">अनज़िप करें</string>
+    <string name="open_short">ज़िप खोलें, पासवर्ड वाली भी।</string>
     <string name="settings">सेटिंग</string>
     <string name="settings_text">विजेट, भाषा, नोट और अपडेट।</string>
     <string name="settings_text_old">विजेट, नोट और अपडेट।</string>
@@ -178,7 +178,7 @@
     <!-- Open zips together -->
     <plurals name="pieces_missing"><item quantity="one">“%1$s” के %2$s टुकड़े हैं, और टुकड़ा %3$s नहीं मिला। सभी को एक साथ चुनें।</item><item quantity="other">“%1$s” के %2$s टुकड़े हैं, और टुकड़े %3$s नहीं मिले। सभी को एक साथ चुनें।</item></plurals>
     <string name="open_these">ये ज़िप एक साथ खोलें</string>
-    <string name="open_text">सभी ज़िप एक बार में चुनें। उनकी फ़ाइलें डाउनलोड के एक फ़ोल्डर में जाती हैं, और कटी हुई फ़ाइलें फिर जुड़ जाती हैं। ज़िप हिस्सों में हो, तो उसके सभी हिस्से चुनें।</string>
+    <string name="open_text">एक ज़िप या एक साथ कई ज़िप चुनें। फिर निकालने वाली फ़ाइलें चुनें; वे Downloads के एक फ़ोल्डर में जाएँगी। कटी हुई फ़ाइलें वापस जुड़ जाती हैं। हिस्सों वाली ज़िप के सभी हिस्से चुनें।</string>
     <string name="open_pick">ज़िप चुनें</string>
     <string name="opening">ज़िप खुल रही हैं</string>
     <string name="opening_at">%2$s में से फ़ाइल %1$s</string>
@@ -260,7 +260,7 @@
     <string name="why_list_long">इस ज़िप की फ़ाइल सूची फ़ोन के लिए बहुत लंबी है।</string>
     <string name="why_list_bad">यह ज़िप खराब है: इसकी फ़ाइल सूची पढ़ी नहीं जा सकती।</string>
     <string name="why_incomplete">यह पूरी ज़िप नहीं है। अगर आपने इसे डाउनलोड किया है, तो शायद डाउनलोड बीच में रुक गया था।</string>
-    <string name="why_multi">यह हिस्सों में बँटी ज़िप का एक हिस्सा है। पहली स्क्रीन पर जाएँ, “कई ज़िप एक साथ खोलें” पर टैप करें और उसके सभी हिस्से चुनें।</string>
+    <string name="why_multi">यह हिस्सों में बँटी ज़िप का एक हिस्सा है। पहली स्क्रीन पर जाएँ, “अनज़िप करें” पर टैप करें और उसके सभी हिस्से चुनें।</string>
     <string name="why_strong">यह ज़िप अपनी फ़ाइल सूची को मज़बूत एन्क्रिप्शन से छिपाती है, इसलिए इसे यहाँ बाँटा नहीं जा सकता।</string>
     <string name="why_too_small">इस साइज़ में सबसे बड़ी फ़ाइल का एक टुकड़ा भी नहीं आएगा। बड़ा साइज़ चुनें।</string>
     <string name="why_too_many">इस साइज़ से एक फ़ाइल के 9,999 से ज़्यादा टुकड़े बनेंगे। बड़ा साइज़ चुनें।</string>
@@ -271,4 +271,71 @@
     <string name="why_no_sum">टुकड़े मिलाकर पूरी फ़ाइल नहीं बनती। शायद उनमें से कोई खराब है।</string>
     <string name="why_cant_open">वह फ़ाइल नहीं खुल सकी। उसे फिर चुनें।</string>
     <string name="why_no_downloads">आपके फ़ोन ने Downloads में नई फ़ाइल की अनुमति नहीं दी।</string>
+
+    <!-- Unzip, make a zip and saved passwords -->
+    <string name="wrong_password">इस पासवर्ड से यह नहीं खुलती। फिर कोशिश करें।</string>
+    <string name="make_head">ज़िप बनाएँ</string>
+    <string name="make_short">अपनी फ़ाइलों को नई ज़िप में रखें।</string>
+    <string name="pick_text">%1$s। जो फ़ाइलें नहीं चाहिए, उनका निशान हटाएँ।</string>
+    <string name="pick_saved">सहेजे गए पासवर्ड से खुल गई।</string>
+    <string name="needs_password">पासवर्ड चाहिए</string>
+    <string name="unlocked">ताला खुला</string>
+    <string name="saves_to">%1$s में सेव होगा</string>
+    <string name="other_zips">दूसरी ज़िप चुनें</string>
+    <string name="password_head">इस ज़िप को पासवर्ड चाहिए</string>
+    <string name="password">पासवर्ड</string>
+    <string name="show">दिखाएँ</string>
+    <string name="hide">छिपाएँ</string>
+    <string name="show_what">%1$s का पासवर्ड दिखाएँ</string>
+    <string name="delete_what">%1$s का पासवर्ड मिटाएँ</string>
+    <string name="remember">यह पासवर्ड याद रखें</string>
+    <string name="remember_text">फिर इसी पासवर्ड वाली ज़िप अपने-आप खुलेंगी</string>
+    <string name="unzip_now">अनज़िप करें</string>
+    <string name="checking_password">पासवर्ड जाँचा जा रहा है…</string>
+    <string name="add_files">फ़ाइलें जोड़ें</string>
+    <string name="add_folder">फ़ोल्डर जोड़ें</string>
+    <string name="nothing_chosen">ज़िप में रखने के लिए फ़ाइलें या फ़ोल्डर जोड़ें।</string>
+    <string name="folder_info">फ़ोल्डर, %1$s, %2$s</string>
+    <string name="remove_what">%1$s हटाएँ</string>
+    <string name="name">नाम</string>
+    <string name="password_optional">पासवर्ड (चाहें तो खाली छोड़ें)</string>
+    <string name="no_password">बिना पासवर्ड</string>
+    <string name="lock_strong">मज़बूत ताला</string>
+    <string name="lock_strong_text">कंप्यूटर पर खोलने के लिए 7-Zip या WinRAR चाहिए</string>
+    <string name="lock_weak">लगभग हर जगह खुलता है</string>
+    <string name="lock_weak_text">कमज़ोर ताला, जिसे तोड़ना आसान है</string>
+    <string name="forget_warning">पासवर्ड भूल गए तो कोई भी फ़ाइलें वापस नहीं ला सकता।</string>
+    <string name="pack_size">आकार</string>
+    <string name="pack_small">छोटी ज़िप</string>
+    <string name="pack_small_text">फ़ोटो और वीडियो लगभग छोटे नहीं होते</string>
+    <string name="pack_fast">तेज़</string>
+    <string name="pack_fast_text">बिना छोटा किए पैक करता है</string>
+    <string name="make_now">ज़िप बनाएँ</string>
+    <string name="reading_files">आपकी फ़ाइलें देखी जा रही हैं…</string>
+    <string name="packing">ज़िप बन रही है…</string>
+    <string name="checking_zip">ज़िप जाँची जा रही है…</string>
+    <string name="zip_is_saved">%1$s सेव हो गई</string>
+    <string name="made_sizes">%1$s की फ़ाइलों से %2$s की ज़िप बनी।</string>
+    <string name="split_it">%1$s MB से छोटी ज़िप में बाँटें</string>
+    <string name="make_another">एक और ज़िप बनाएँ</string>
+    <string name="saved_head">सहेजे गए पासवर्ड</string>
+    <string name="saved_text">देखें, जोड़ें या मिटाएँ।</string>
+    <string name="auto_switch">ताले वाली ज़िप पर इन्हें आज़माएँ</string>
+    <string name="vault_note">सिर्फ़ इसी फ़ोन पर एन्क्रिप्ट करके रखे जाते हैं। ऐप हटाने पर ये भी हट जाते हैं।</string>
+    <string name="vault_lock">पासवर्ड देखने के लिए आपका स्क्रीन लॉक पूछा जाएगा।</string>
+    <string name="vault_no_lock">इस फ़ोन पर स्क्रीन लॉक नहीं है, इसलिए जिसके हाथ में फ़ोन हो वह इन्हें देख सकता है।</string>
+    <string name="add_password">पासवर्ड जोड़ें</string>
+    <string name="delete_all">सभी मिटाएँ</string>
+    <string name="delete_one_ask">%1$s का सहेजा गया पासवर्ड मिटाएँ?</string>
+    <string name="delete_all_ask">सभी सहेजे गए पासवर्ड मिटाएँ?</string>
+    <string name="what_for">यह किसके लिए है?</string>
+    <string name="keep_password">सेव करें</string>
+    <string name="none_saved">अभी कोई पासवर्ड सहेजा नहीं है।</string>
+    <string name="vault_failed">फ़ोन पासवर्ड नहीं रख सका।</string>
+    <plurals name="pick_need"><item quantity="one">इनमें से %1$s को पासवर्ड चाहिए।</item><item quantity="other">इनमें से %1$s को पासवर्ड चाहिए।</item></plurals>
+    <plurals name="unzip_files"><item quantity="one">%1$s फ़ाइल अनज़िप करें</item><item quantity="other">%1$s फ़ाइलें अनज़िप करें</item></plurals>
+    <plurals name="password_more"><item quantity="one">%1$s फ़ाइल को दूसरा पासवर्ड चाहिए</item><item quantity="other">%1$s फ़ाइलों को दूसरा पासवर्ड चाहिए</item></plurals>
+    <plurals name="skip_locked"><item quantity="one">ताले वाली %1$s फ़ाइल छोड़ें</item><item quantity="other">ताले वाली %1$s फ़ाइलें छोड़ें</item></plurals>
+    <plurals name="still_locked"><item quantity="one">%1$s फ़ाइल पर पासवर्ड लगा है, इसलिए वह ज़िप में ही रही।</item><item quantity="other">%1$s फ़ाइलों पर पासवर्ड लगा है, इसलिए वे ज़िप में ही रहीं।</item></plurals>
+    <string name="odd_password">ऐसे अक्षरों वाला पासवर्ड कंप्यूटर पर शायद न खुले। अंग्रेज़ी अक्षर और अंक सबसे सुरक्षित हैं।</string>
 </resources>

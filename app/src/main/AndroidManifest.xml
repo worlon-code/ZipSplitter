@@ -49,6 +49,9 @@
                 <data android:mimeType="application/x-zip-compressed" />
             </intent-filter>
         </activity>
+        <activity android:name=".PasswordActivity" android:exported="false" android:label="@string/password" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".MakeActivity" android:exported="false" android:label="@string/make_head" android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity android:name=".SavedActivity" android:exported="false" android:label="@string/saved_head" />
         <activity android:name=".InsideActivity" android:exported="false" android:label="@string/inside_head" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".NextActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
         <activity android:name=".SettingsActivity" android:exported="false" android:label="@string/settings" />

@@ -31,6 +31,7 @@ final class Ui {
             case NO_SUM: return c.getString(R.string.why_no_sum);
             case CANT_OPEN: return c.getString(R.string.why_cant_open);
             case NO_DOWNLOADS: return c.getString(R.string.why_no_downloads);
+            case WRONG_PASSWORD: return c.getString(R.string.wrong_password);
             default: return c.getString(R.string.went_wrong);
         }
         return c.getString(s, p.what);

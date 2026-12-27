@@ -1,5 +1,6 @@
 package app.zipsplitter;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
@@ -117,6 +118,13 @@ abstract class Screen extends Activity implements View.OnClickListener {
             if (i == now) group.check(b.getId());
         }
         ask(new AlertDialog.Builder(this).setTitle(title).setView(v).setNegativeButton(R.string.cancel, null));
+    }
+
+    /** Asks once to show notifications. The job goes on meanwhile, and goes on in the background whatever the answer is. */
+    void askToShow() {
+        if (Build.VERSION.SDK_INT < 33 || !work.busy || Prefs.asked(this) || Saver.mayShow(this)) return;
+        Prefs.asked(this, true);
+        requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 0);
     }
 
     static final int ZIP = 1, ZIPS = 2;

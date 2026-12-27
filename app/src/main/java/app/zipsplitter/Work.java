@@ -11,6 +11,8 @@ import android.system.OsConstants;
 import android.util.Log;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -18,9 +20,11 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -32,7 +36,7 @@ import java.util.concurrent.Future;
  * on the main thread; only the inside of a task runs on the worker.
  */
 final class Work {
-    enum Job { READ, PHOTOS, SAVE, JOIN }
+    enum Job { READ, PHOTOS, SAVE, JOIN, MAKE }
 
     private static Work me;
     static Work get(Context c) {
@@ -78,6 +82,45 @@ final class Work {
     int share;                   // 0 to 1000
     String plannedFor, goal;     // what the parts are for: the size as typed, and all of Prefs.goal
 
+    // What the chosen zips hold, while the person picks what comes out
+    Merge found;                 // null when there are none
+    BitSet off = new BitSet();   // the files that stay in, by their place in found.items
+    String[] keys;               // their passwords, by the same place
+    String zipName;              // of the first of them
+    boolean bySaved;             // a saved password opened some
+    boolean wrong;               // the password that was just tried opens nothing
+    private List<String> bases;  // of their names, for the folder
+    private String unsaved;      // a password to keep once a file has come out with it
+    private final List<Files.Picked> held = new ArrayList<>(); // the chosen zips, and only the worker touches them
+
+    /** Something that goes into a new zip: a file, or a folder with all that is in it. */
+    static final class Pick {
+        String name;
+        boolean folder;
+        long size;
+        int files;
+        final List<Src> all = new ArrayList<>();
+    }
+    static final class Src {
+        final String path; // under the pick's name: "" for the file itself, such as "/Day 1/a.jpg" in a folder
+        final Uri uri;     // null for a folder
+        final long size, time;
+        Src(String path, Uri uri, long size, long time) { this.path = path; this.uri = uri; this.size = size; this.time = time; }
+    }
+    /** A zip that was just made. */
+    static final class Made {
+        Uri uri;
+        String name;
+        long was, now;
+    }
+    final List<Pick> picks = new ArrayList<>();
+    Made made;
+    String madeSaid;             // what there is to say about making one
+    boolean madeBad;
+    // What the person has typed and chosen for it
+    String newName = "", password = "";
+    boolean weak, faster, remember;
+
     private Work(Context app) {
         this.app = app;
         forgetPhotos();
@@ -88,7 +131,9 @@ final class Work {
 
     /** Keeps what there is to say with the screen that it is about. */
     private void say(String text, boolean problem) {
-        if (job == Job.JOIN) { joined = text; joinedBad = problem; } else { message = text; bad = problem; }
+        if (job == Job.JOIN) { joined = text; joinedBad = problem; }
+        else if (job == Job.MAKE) { madeSaid = text; madeBad = problem; }
+        else { message = text; bad = problem; }
     }
 
     private abstract class Task implements Runnable, Zip.Progress {
@@ -140,7 +185,7 @@ final class Work {
                     busy = false;
                     if (text != null) say(text, true);
                     if (stopped) say(app.getString(late ? R.string.six_hours : R.string.stopped), false);
-                    String said = job == Job.JOIN ? joined : message;
+                    String said = job == Job.JOIN ? joined : job == Job.MAKE ? madeSaid : message;
                     after(ok);
                     if (away) {
                         boolean looking = Screen.open > 0, quiet = stopped && !late; // a person who stopped it knows
@@ -166,6 +211,8 @@ final class Work {
     }
 
     boolean saving() { return busy && job == Job.SAVE; }
+    /** Whether the job in hand is the split's. */
+    boolean splitting() { return busy && job != Job.JOIN && job != Job.MAKE; }
     void stop() { stop = true; }
     void timeUp() { late = true; stop = true; }
 
@@ -496,7 +543,9 @@ final class Work {
                                 @Override public void at(double s) throws IOException { task.at((before + s * p.size) / all); }
                             });
                         }
-                    }, p);
+                    }, new Files.Check() {
+                        @Override public void check(Files.Picked back) throws IOException { Zip.check(back, p); }
+                    });
                     done += p.size;
                     main.post(new Runnable() { @Override public void run() { if (parts == list) saved.set(k, uri); } });
                 }
@@ -507,60 +556,35 @@ final class Work {
         }.startAway(app.getString(R.string.saving), title);
     }
 
-    /** Unpacks several zips into one folder, with any cut files put back together. */
+    /** Reads the chosen zips, with any cut files put back together, and tries the saved passwords on them. */
     void join(final List<Uri> files) {
         if (busy || files.isEmpty()) return;
         job = Job.JOIN;
         joinedFolder = null;
+        drop();
+        final List<String> saved = Vault.toTry(app);
         new Task() {
             Merge m;
-            String to;
-            int whole;
+            String[] k;
+            String first;
+            final List<String> names = new ArrayList<>(), stems = new ArrayList<>();
+            boolean used;
             @Override void work() throws IOException {
-                List<Files.Picked> all = new ArrayList<>();
-                List<String> names = new ArrayList<>(), bases = new ArrayList<>();
-                List<Uri> made = new ArrayList<>();
                 boolean ok = false;
                 try {
-                    for (Uri u : files) { all.add(Files.open(app, u, this)); names.add(Files.name(app, u)); bases.add(Files.base(Files.name(app, u))); }
-                    m = Merge.of(all, names, this);
-                    if (m.set != null || m.half != null || m.items.isEmpty()) return;
-                    if (Files.free() < m.size + 20000000) throw new NoRoom(app.getString(R.string.files_need, mb(m.size), mb(Math.max(0, Files.free()))));
-                    String folder = Files.folder(app, "Opened/" + Merge.title(bases));
-                    final Task task = this;
-                    final String count = Ui.count(m.items.size());
-                    long done = 0;
-                    for (int i = 0; i < m.items.size(); i++) {
-                        final Merge.Item it = m.items.get(i);
-                        final long before = done;
-                        final String at = Ui.count(i + 1);
-                        main.post(new Runnable() { @Override public void run() { busyText = app.getString(R.string.opening_at, at, count); } });
-                        task.at((double) done / Math.max(1, m.size));
-                        Uri saved = null;
-                        for (Merge.Item from = it; from != null && saved == null; from = from.spare) { // the same file can be whole in another zip
-                            final Merge.Item one = from;
-                            try {
-                                saved = Files.save(app, folder + it.folder, it.name, null, new Files.Writer() {
-                                    @Override public void write(java.io.OutputStream out) throws IOException {
-                                        Zip.unpack(one.from, one.entry, out, new Zip.Progress() {
-                                            @Override public void at(double s) throws IOException { task.at((before + s * it.entry.usize) / Math.max(1, m.size)); }
-                                        });
-                                    }
-                                }, null);
-                            } catch (Zip.Problem p) {
-                                if (p.why != Zip.Why.DAMAGED_AT) throw p;
-                            }
-                        }
-                        if (saved != null) made.add(saved); else m.lost.add(it.folder + it.name);
-                        done += it.entry.usize;
+                    for (Uri u : files) {
+                        held.add(Files.open(app, u, this));
+                        names.add(Files.name(app, u));
+                        stems.add(Files.base(Files.name(app, u)));
                     }
-                    if (made.isEmpty()) throw new Zip.Problem(Zip.Why.ZIP_BAD, names.get(0));
-                    whole = made.size();
-                    to = folder;
+                    first = names.get(0);
+                    m = Merge.of(held, names, this);
+                    if (m.set != null || m.half != null || m.items.isEmpty()) return;
+                    k = new String[m.items.size()];
+                    for (String password : saved) used |= m.unlock(k, password, true, this) > 0;
                     ok = true;
                 } finally {
-                    for (Files.Picked s : all) s.close();
-                    if (!ok) for (Uri u : made) app.getContentResolver().delete(u, null, null); // no half a folder
+                    if (!ok) release();
                 }
             }
             @Override void after(boolean ok) {
@@ -577,19 +601,257 @@ final class Work {
                     say(app.getResources().getQuantityString(R.plurals.pieces_missing, n, m.half, Ui.count(m.pieces), which), true);
                     return;
                 }
-                if (to == null) { say(app.getString(R.string.none_inside), true); return; }
+                if (m.items.isEmpty()) { say(app.getString(R.string.none_inside), true); return; }
+                found = m; keys = k; bySaved = used; bases = stems; zipName = first;
+            }
+        }.start(app.getString(R.string.opening));
+    }
+
+    /** Closes the chosen zips. Only for the worker. */
+    private void release() {
+        for (Files.Picked p : held) p.close();
+        held.clear();
+    }
+
+    /** Forgets the chosen zips. */
+    void drop() {
+        found = null; keys = null; off = new BitSet(); bySaved = false; wrong = false; unsaved = null;
+        worker.execute(new Runnable() { @Override public void run() { release(); } });
+    }
+
+    /** How many of the chosen files still need a password. */
+    int need() {
+        int n = 0;
+        if (found != null) for (int i = 0; i < keys.length; i++) if (!off.get(i) && keys[i] == null && found.items.get(i).entry.locked) n++;
+        return n;
+    }
+
+    /** How many files would come out now. */
+    int ready() {
+        int n = 0;
+        if (found != null) for (int i = 0; i < keys.length; i++) if (!off.get(i) && (keys[i] != null || !found.items.get(i).entry.locked)) n++;
+        return n;
+    }
+
+    /** Tries a password that the person typed. wrong tells whether it opened nothing. */
+    void unlock(final String typed, final boolean keep) {
+        if (busy || found == null || typed.isEmpty()) return;
+        job = Job.JOIN;
+        wrong = false;
+        final Merge m = found;
+        final String[] k = keys.clone();
+        final String name = zipName;
+        new Task() {
+            int got;
+            @Override void work() throws IOException { got = m.unlock(k, typed, false, this); }
+            @Override void after(boolean ok) {
+                if (!ok || found != m) return;
+                if (got == 0) { wrong = true; return; }
+                keys = k;
+                if (!keep) return;
+                if (m.proven) Vault.add(app, name, typed); else unsaved = typed; // kept only once it has opened a file
+            }
+        }.start(app.getString(R.string.checking_password));
+    }
+
+    /** Takes the chosen files out of the zips into one new folder. */
+    void unzip() {
+        if (busy || found == null || ready() == 0) return;
+        job = Job.JOIN;
+        joinedFolder = null;
+        final Merge m = found;
+        final String[] k = keys.clone();
+        final BitSet skip = (BitSet) off.clone();
+        final List<String> stems = bases;
+        final int left = need();
+        new Task() {
+            String to;
+            int whole;
+            long total;
+            final Set<String> worked = new HashSet<>(); // the passwords that opened a file
+            final List<Integer> other = new ArrayList<>(); // the files that turned out to have another one
+            final List<String> lost = new ArrayList<>(m.lost);
+            @Override void work() throws IOException {
+                List<Integer> chosen = new ArrayList<>();
+                for (int i = 0; i < m.items.size(); i++) {
+                    if (skip.get(i) || k[i] == null && m.items.get(i).entry.locked) continue;
+                    chosen.add(i);
+                    total += m.items.get(i).entry.usize;
+                }
+                if (Files.free() < total + 20000000) throw new NoRoom(app.getString(R.string.files_need, mb(total), mb(Math.max(0, Files.free()))));
+                String folder = Files.folder(app, "Opened/" + Merge.title(stems));
+                List<Uri> out = new ArrayList<>();
+                boolean ok = false;
+                try {
+                    final Task task = this;
+                    final String count = Ui.count(chosen.size());
+                    long done = 0;
+                    for (int n = 0; n < chosen.size(); n++) {
+                        final int i = chosen.get(n);
+                        final Merge.Item it = m.items.get(i);
+                        final long before = done;
+                        final String at = Ui.count(n + 1);
+                        main.post(new Runnable() { @Override public void run() { busyText = app.getString(R.string.opening_at, at, count); } });
+                        task.at((double) done / Math.max(1, total));
+                        Uri saved = null;
+                        boolean shut = false;
+                        for (Merge.Item from = it; from != null && saved == null; from = from.spare) { // the same file can be whole in another zip
+                            final Merge.Item one = from;
+                            try {
+                                saved = Files.save(app, folder + it.folder, it.name, null, new Files.Writer() {
+                                    @Override public void write(java.io.OutputStream out) throws IOException {
+                                        Zip.unpack(one.from, one.entry, out, new Zip.Progress() {
+                                            @Override public void at(double s) throws IOException { task.at((before + s * it.entry.usize) / Math.max(1, total)); }
+                                        }, k[i]);
+                                    }
+                                }, null);
+                            } catch (Zip.Problem p) {
+                                if (p.why != Zip.Why.DAMAGED_AT && p.why != Zip.Why.WRONG_PASSWORD) throw p;
+                                shut |= p.why == Zip.Why.WRONG_PASSWORD;
+                            }
+                        }
+                        if (saved != null) out.add(saved); else if (shut) other.add(i); else lost.add(it.folder + it.name);
+                        if (saved != null && k[i] != null) worked.add(k[i]);
+                        done += it.entry.usize;
+                    }
+                    if (out.isEmpty() && other.isEmpty()) throw new Zip.Problem(Zip.Why.ZIP_BAD, zipName);
+                    whole = out.size();
+                    to = folder;
+                    ok = true;
+                } finally {
+                    if (!ok) for (Uri u : out) app.getContentResolver().delete(u, null, null); // no half a folder
+                }
+                if (other.isEmpty()) release();
+            }
+            @Override void after(boolean ok) {
+                if (!ok) return; // the list stays, for another try
+                if (unsaved != null && worked.contains(unsaved)) Vault.add(app, zipName, unsaved);
+                unsaved = null;
+                if (!other.isEmpty()) { // what is left to take out is ticked, and asks for its password
+                    for (int i : other) keys[i] = null;
+                    off.set(0, m.items.size());
+                    for (int i : other) off.clear(i);
+                    String some = whole == 0 ? "" : app.getResources().getQuantityString(R.plurals.opened_text, whole, Ui.count(whole), to.substring(0, to.length() - 1)) + "\n\n";
+                    say(some + Ui.many(app, R.plurals.password_more, other.size()), true);
+                    return;
+                }
+                found = null; keys = null;
                 joinedFolder = to;
                 String text = app.getResources().getQuantityString(R.plurals.opened_text, whole, Ui.count(whole), to.substring(0, to.length() - 1));
                 if (!m.damaged.isEmpty()) text += "\n\n" + app.getString(R.string.opened_damaged, some(m.damaged, 3));
-                text += left(m.lost, m.stops);
+                text += left(lost, m.stops);
                 if (m.cuts > 0) text += "\n\n" + Ui.many(app, R.plurals.opened_cut, m.cuts);
                 if (m.twins > 0) text += "\n\n" + Ui.many(app, R.plurals.opened_twins, m.twins);
+                if (left > 0) text += "\n\n" + Ui.many(app, R.plurals.still_locked, left);
                 if (!m.locked.isEmpty()) text += "\n\n" + app.getResources().getQuantityString(R.plurals.opened_locked, m.locked.size(), Ui.count(m.locked.size()), Gmail.names(m.locked, 3));
                 say(text, false);
             }
             @Override String doneTitle() { return app.getString(R.string.opened); }
             @Override String doneText() { return joined; }
-        }.startAway(app.getString(R.string.opening), Ui.many(app, R.plurals.zips, files.size()));
+        }.startAway(app.getString(R.string.opening), Ui.many(app, R.plurals.files, ready()));
+    }
+
+    // ---- Making a zip
+
+    /** Adds files that the person chose. */
+    void add(final List<Uri> files) { gather(files, null); }
+    /** Adds a folder that the person chose, with all that is in it. */
+    void addFolder(Uri tree) { gather(null, tree); }
+
+    private void gather(final List<Uri> files, final Uri tree) {
+        if (busy) return;
+        job = Job.MAKE;
+        made = null;
+        new Task() {
+            final List<Pick> got = new ArrayList<>();
+            @Override void work() throws IOException {
+                if (tree != null) got.add(Files.tree(app, tree, this));
+                else for (Uri u : files) {
+                    got.add(Files.pick(app, u));
+                    at(0);
+                }
+            }
+            @Override void after(boolean ok) { if (ok) picks.addAll(got); }
+        }.start(app.getString(R.string.reading_files));
+    }
+
+    void remove(int i) {
+        if (busy || i < 0 || i >= picks.size()) return;
+        picks.remove(i);
+        made = null;
+        changed();
+    }
+
+    /** The name of a new zip when the person types none: that of the first thing in it. */
+    String usualName() { return picks.isEmpty() ? "" : picks.get(0).name.replaceAll("(?<=.)\\.[^.]{1,8}$", ""); }
+
+    /** Puts what was chosen into one new zip, and opens it again to check every file before it shows in Downloads. */
+    void make(String typed) {
+        if (busy || picks.isEmpty()) return;
+        job = Job.MAKE;
+        made = null;
+        final List<Pick> list = new ArrayList<>(picks);
+        String stem = Files.base(typed.trim().isEmpty() ? usualName() : typed.trim());
+        final String name = stem + ".zip", pw = password;
+        final int lock = weak ? Pack.WEAK : Pack.STRONG, level = faster ? 0 : 6;
+        final boolean keep = remember;
+        new Task() {
+            final Made m = new Made();
+            @Override void work() throws IOException {
+                List<Pack.Item> items = new ArrayList<>();
+                Set<String> taken = new HashSet<>();
+                long all = 0;
+                for (Pick p : list) {
+                    String top = Pack.unique(taken, p.name);
+                    for (final Src s : p.all) {
+                        String path = top + s.path;
+                        if (!s.path.isEmpty() && s.uri != null) path = Pack.unique(taken, path);
+                        all += Math.max(0, s.size);
+                        items.add(new Pack.Item(s.uri == null ? path + "/" : path, s.size, s.time, s.uri == null ? null : new Pack.Input() {
+                            @Override public InputStream open() throws IOException { return Files.stream(app, s.uri); }
+                        }));
+                    }
+                }
+                final long total = all;
+                if (Files.free() < total + 20000000) throw new NoRoom(app.getString(R.string.files_need, mb(total), mb(Math.max(0, Files.free()))));
+                final Task task = this;
+                final int count = items.size();
+                final List<Pack.Item> in = items;
+                Uri uri = Files.save(app, Files.NEW_ZIPS, name, "application/zip", new Files.Writer() {
+                    @Override public void write(OutputStream out) throws IOException {
+                        Pack.write(in, out, pw, lock, level, total, new Zip.Progress() {
+                            @Override public void at(double s) throws IOException { task.at(s * 0.7); }
+                        });
+                    }
+                }, new Files.Check() {
+                    @Override public void check(Files.Picked back) throws IOException {
+                        main.post(new Runnable() { @Override public void run() { busyText = app.getString(R.string.checking_zip); } });
+                        Zip.Archive z = Zip.read(back, null);
+                        if (z.entries.size() != count) throw new Zip.Problem(Zip.Why.CHECK_FAILED);
+                        for (int i = 0; i < z.entries.size(); i++) {
+                            final double at = (double) i / count;
+                            task.at(0.7 + 0.3 * at);
+                            if (!z.entries.get(i).folder) Zip.unpack(back, z.entries.get(i), Files.NOWHERE, new Zip.Progress() {
+                                @Override public void at(double s) throws IOException { task.at(0.7 + 0.3 * at); }
+                            }, pw);
+                        }
+                        m.now = back.size();
+                    }
+                });
+                m.uri = uri;
+                m.name = Files.name(app, uri); // the phone adds a number when the name is taken
+                m.was = total;
+            }
+            @Override void after(boolean ok) {
+                if (!ok) return;
+                made = m;
+                if (keep && !pw.isEmpty()) Vault.add(app, m.name, pw);
+                password = ""; newName = ""; remember = false;
+                picks.clear();
+            }
+            @Override String doneTitle() { return app.getString(R.string.zip_is_saved, m.name); }
+            @Override String doneText() { return app.getString(R.string.saved_in, Files.NEW_ZIPS.substring(0, Files.NEW_ZIPS.length() - 1)); }
+        }.startAway(app.getString(R.string.packing), name);
     }
 
     /** A size in words. It rounds down, so a zip just under the limit never reads as the limit. */

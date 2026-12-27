@@ -1,5 +1,5 @@
 """Uses the finished app on a running emulator the way a person would, then compares what it saved with the original zip."""
-import collections, hashlib, html, os, random, re, subprocess, sys, time, zipfile
+import base64, collections, hashlib, html, os, random, re, shutil, subprocess, sys, time, zipfile
 
 APK, OUT, OLD = sys.argv[1:4]
 os.makedirs(OUT, exist_ok=True)
@@ -41,7 +41,7 @@ def sh(cmd, **k): return adb('shell', cmd, **k)
 
 def nodes():
     for _ in range(8):
-        out = sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && cat /sdcard/ui.xml', check=False)
+        out = sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; cat /sdcard/ui.xml 2>/dev/null', check=False)
         if '<node' in out: break
         time.sleep(1)
     found = []
@@ -140,6 +140,7 @@ def on_screen(what): return any(re.fullmatch(what, n.get('text', '')) for n in n
 
 def home():
     """Go back to the first screen."""
+    sh('input keyevent 224; wm dismiss-keyguard', check=False)
     for _ in range(8):
         seen = nodes()
         if any(re.fullmatch('app.zipsplitter:id/(more_sizes|go_settings)', n.get('resource-id', '')) for n in seen): return
@@ -242,7 +243,12 @@ def save():
     return button
 
 
-def notes(): return sh('dumpsys notification --noredact')
+def notes():
+    for tries in range(5):
+        try: return sh('dumpsys notification --noredact')
+        except SystemExit as e:
+            if tries == 4: raise
+            print('The emulator went away, once more:', str(e)[-90:]); wait(); time.sleep(4)
 
 
 def split():
@@ -262,9 +268,9 @@ def split():
     scroll(); shot('list')
 
 
-def together(files, folder=None):
-    """Open zips together: choose these files, in this folder of the zip splitter's or in Downloads."""
-    home(); tap(seek('Open zips together')); tap(find('Choose the zips')); time.sleep(3)
+def together(files, folder=None, out=True):
+    """Unzip: choose these files, in this folder of the zip splitter's or in Downloads."""
+    home(); tap(seek('Unzip')); tap(find('Choose the zips')); time.sleep(3)
     if not find(re.escape(files[0]), 3, optional=True):
         tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
         for d in ('Zip splitter', folder) if folder else ():
@@ -272,6 +278,7 @@ def together(files, folder=None):
             if n: tap(n)
     for k, f in enumerate(files): tap(seek(re.escape(f)), long=k == 0)
     shot('together-chosen'); tap(find('(?i)select|open'))
+    if out: shot('what-is-inside'); tap(find(r'Unzip [\d,]+ files?', 90))
 
 
 def opened(name):
@@ -280,14 +287,14 @@ def opened(name):
 
 
 def rejoin():
-    print('2. Open zips together: a cut file, a zip in parts and a damaged zip')
+    print('2. Unzip: a cut file, a zip in parts and a damaged zip')
     holds = [f for f in sorted(os.listdir('Trip')) if b'piece' in zipfile.ZipFile('Trip/' + f).comment]
     os.rename('Trip', 'Trip zips'); together(holds, 'Trip')
     find(r'\d+ files? (is|are) in Download/Zip splitter/Opened/Trip\..*1 cut file was put back together\..*', 60); shot('together')
     whole = zipfile.ZipFile('Trip.zip'); got = opened('Trip')
     for f, b in got.items(): assert b == whole.read(next(n for n in whole.namelist() if n.endswith(f))), f
     assert any(f.endswith('video.mp4') for f in got), list(got); print('MATCH: the cut file, and', len(got) - 1, 'more from the same zips')
-    together(['Parts.zip.001', 'Parts.zip.003']); find('“Parts.zip” comes in parts. Choose these too: Parts.zip.002.', 30); shot('part-missing')
+    together(['Parts.zip.001', 'Parts.zip.003'], out=False); find('“Parts.zip” comes in parts. Choose these too: Parts.zip.002.', 30); shot('part-missing')
     together(['Parts.zip.001', 'Parts.zip.002', 'Parts.zip.003']); find('8 files are in Download/Zip splitter/Opened/Parts.', 30); shot('parts')
     whole = zipfile.ZipFile('Parts.zip'); assert opened('Parts') == {n: whole.read(n) for n in whole.namelist()}; print('MATCH: the zip in 3 parts')
     home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 5; input keyevent 66'); tap(find('Choose a zip')); choose('Stopped.zip')
@@ -526,7 +533,7 @@ def low():
     tap(seek(r'Many-part01\.zip')); print('8,000 files, and in the first zip:', find(r'[\d,]+ files, .*', 60)['text']); shot('low-inside'); sh('input keyevent 4'); time.sleep(1)
     together(['Stopped.zip']); print('A damaged zip, opened:', find('6 files are in .*', 60)['text'][:60])
     home(); tap(find('Choose a(nother)? zip')); choose('Long.zip'); print('200,000 files:', find('This zip’s file list is too long for this phone’s memory.', 90)['text']); shot('low-long')
-    together(['Long.zip']); find('This zip’s file list is too long for this phone’s memory.', 90)
+    together(['Long.zip'], out=False); find('This zip’s file list is too long for this phone’s memory.', 90)
     for n in (15_000, 30_000, 45_000, 60_000): # somewhere here the list only just fits, and each step has to do its work or say why not
         name, long = f'Edge{n}.zip', 'This zip’s file list is too long for this phone’s memory.'
         with zipfile.ZipFile(name, 'w', zipfile.ZIP_STORED) as z:
@@ -538,8 +545,79 @@ def low():
         print(f'{n:,} files:', said)
 
 
+# Made by 7-Zip with the password secret123, locked with AES
+LOCKED = 'UEsDBDMAAQBjAC9/m10AAAAAHAAAAAAAAAAJAAsAZW1wdHkudHh0AZkHAAIAQUUDAADUtgnG5RMpqblxmp184md0xw+EMbrrfWqZR2w4UEsDBDMAAQBjAC9/m10AAAAAQwAAAOABAAAJAAsAaGVsbG8udHh0AZkHAAIAQUUDCACFs9Zsf2f+ZOUn54hQy1iMTnkkSmS+66FBHZO3WFMOcMjj4sj+NX2nSfV4mJDLDOH02sFw22XKX5gc8lBk3rC+IM0yUEsDBDMAAQBjAC9/m10AAAAAJgAAAAoAAAAIAAsAdGlueS5iaW4BmQcAAgBBRQMAADmavEMj1G74Fx4i+uUJkLAxup4zR6EyhkA5ADQCHukDD7kwnUFwUEsBAj8AMwABAGMAL3+bXQAAAAAcAAAAAAAAAAkALwAAAAAAAAAgAAAAAAAAAGVtcHR5LnR4dAoAIAAAAAAAAQAYAIDfn9/sld0BAAAAAAAAAAAAAAAAAAAAAAGZBwACAEFFAwAAUEsBAj8AMwABAGMAL3+bXQAAAABDAAAA4AEAAAkALwAAAAAAAAAgAAAATgAAAGhlbGxvLnR4dAoAIAAAAAAAAQAYAAAVXeDsld0BAAAAAAAAAAAAAAAAAAAAAAGZBwACAEFFAwgAUEsBAj8AMwABAGMAL3+bXQAAAAAmAAAACgAAAAgALwAAAAAAAAAgAAAAwwAAAHRpbnkuYmluCgAgAAAAAAABABgAABVd4OyV3QEAAAAAAAAAAAAAAAAAAAAAAZkHAAIAQUUDAABQSwUGAAAAAAMAAwAxAQAAGgEAAAAA'
+
+
+def type_into(what, text):
+    tap(find(what, by='resource-id')); sh(f'input text {text}'); time.sleep(1)
+    if not on_screen('Unzip|Make the zip'): sh('input keyevent 4'); time.sleep(1) # the keyboard is in the way
+
+
+def passwords():
+    print('12. Passwords: unzip a locked zip, keep the password, and make a locked zip')
+    if sdk > 32: sh('pm grant app.zipsplitter android.permission.POST_NOTIFICATIONS') # the update part installed the app afresh
+    open('Locked.zip', 'wb').write(base64.b64decode(LOCKED))
+    open('one.txt', 'wb').write(b'the first file\n' * 500)
+    open('two.bin', 'wb').write(rnd.randbytes(2_000_000))
+    open('inside.txt', 'wb').write(b'in a folder\n' * 50)
+    sh('mkdir -p /sdcard/Download/Pics')
+    for f, to in (('Locked.zip', ''), ('one.txt', ''), ('two.bin', ''), ('inside.txt', 'Pics/')):
+        adb('push', f, f'/sdcard/Download/{to}{f}'); sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/{to}{f}')
+    want = {'hello.txt': b'hello from another tool\n' * 20, 'tiny.bin': bytes(range(10)), 'empty.txt': b''}
+    together(['Locked.zip']); find('This zip needs a password'); shot('password')
+    type_into(r'.*:id/password', 'wrong'); tap(find('Unzip')); find('That password .*', 30); shot('password-wrong')
+    tap(find(r'.*:id/password', by='resource-id')); sh('input keyevent 123; ' + 'input keyevent 67; ' * 8); sh('input text secret123'); sh('input keyevent 4'); time.sleep(1)
+    tap(find('Remember this password')); tap(find('Unzip'))
+    find(r'3 files are in Download/Zip splitter/Opened/Locked\..*', 60); shot('unlocked')
+    assert opened('Locked') == want; print('MATCH: the 3 locked files')
+    together(['Locked.zip'], out=False); find(r'Opened with a saved password\..*', 40); shot('opened-by-itself')
+    tap(find('Unzip 3 files')); find(r'3 files are in Download/Zip splitter/Opened/Locked \(2\)\..*', 60); print('The saved password opened it')
+
+    home(); tap(seek('Make a zip')); tap(find('Add files')); time.sleep(3)
+    if not find('one.txt', 3, optional=True): tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
+    tap(seek('one.txt'), long=True); tap(seek('two.bin')); tap(find('(?i)select|open'))
+    find('two.bin', 30); tap(seek('Add a folder')); time.sleep(3)
+    if not find('Pics', 10, optional=True): # the folder picker may start at the top of the phone
+        n = find('Download', 20, optional=True) # and it can take a while to show what is there
+        if n: tap(n)
+        else: tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
+    tap(seek('Pics')); tap(find('(?i)use this folder|select', 8, optional=True) or find('android:id/button1', by='resource-id')) # Android 10 gives that button no words here
+    n = find('(?i)allow', 20, optional=True) # this question can take its time
+    if n: tap(n)
+    find('Folder, 1 file, .*', 30); shot('make')
+    scroll(); tap(find(r'.*:id/password', by='resource-id')); sh('input text open123'); sh('input keyevent 4'); time.sleep(1)
+    tap(seek('(?s)Opens almost anywhere.*')); shot('make-locked'); tap(find('Make the zip'))
+    said = find(r'.*\.zip is saved', 90)['text']; shot('made'); name = said[:-len(' is saved')]
+    subprocess.run(['rm', '-f', 'made.zip']); adb('pull', f'/sdcard/Download/Zip splitter/Made/{name}', 'made.zip')
+    z = zipfile.ZipFile('made.zip'); z.setpassword(b'open123')
+    got = {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
+    assert got == {'one.txt': open('one.txt', 'rb').read(), 'two.bin': open('two.bin', 'rb').read(), 'Pics/inside.txt': open('inside.txt', 'rb').read()}, list(got)
+    assert all(i.flag_bits & 1 for i in z.infolist() if not i.is_dir()); print('MATCH: the locked zip that the app made,', name)
+
+    # and with the strong lock, which Python can't open, so 7-Zip does
+    tap(find('Make another zip')); tap(find('Add files')); time.sleep(3)
+    if not find('one.txt', 3, optional=True): tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
+    tap(seek('one.txt'), long=True); tap(seek('two.bin')); tap(find('(?i)select|open'))
+    find('two.bin', 30); scroll(); tap(find(r'.*:id/password', by='resource-id')); sh('input text strong456'); sh('input keyevent 4'); time.sleep(1); tap(find('Make the zip'))
+    said = find(r'.*\.zip is saved', 90)['text']; name = said[:-len(' is saved')]; adb('pull', f'/sdcard/Download/Zip splitter/Made/{name}', 'strong.zip')
+    seven = shutil.which('7z') or r'C:\Program Files\7-Zip\7z.exe'
+    r = subprocess.run([seven, 't', '-pstrong456', 'strong.zip'], capture_output=True, text=True, errors='replace')
+    assert r.returncode == 0 and 'Everything is Ok' in r.stdout, r.stdout[-600:]; print('MATCH: the strong lock opens in 7-Zip')
+
+    home(); tap(seek('Past splits')); time.sleep(3); assert not on_screen('Made'), 'A new zip shows as a split'
+    home(); tap(seek('Settings')); tap(seek('Saved passwords')); find('Locked.zip'); shot('saved-passwords')
+    assert not on_screen('secret123'); tap(find('Show')); find('secret123'); tap(find('Hide'))
+    sh('locksettings set-pin 1234'); time.sleep(2)
+    try:
+        home(); tap(seek('Settings')); tap(seek('Saved passwords')); tap(find('Show')); time.sleep(3); shot('prove'); sh('input text 1234; input keyevent 66')
+        find('secret123'); print('The password showed after the screen lock'); tap(find('Hide'))
+    finally: sh('locksettings clear --old 1234', check=False)
+    tap(find('Delete')); tap([n for n in nodes() if n.get('text', '').lower() == 'delete'][-1]); find('No saved passwords yet.'); print('The password showed, and was deleted')
+
+
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update, low):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update, passwords, low):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

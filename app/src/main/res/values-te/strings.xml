@@ -26,8 +26,8 @@
     <string name="now_problem">విడగొట్టడం కుదరలేదు</string>
     <string name="past_head">పాత జిప్‌లు</string>
     <string name="past_text">ముందు సేవ్ చేసిన జిప్‌లను మళ్లీ షేర్ చేయండి లేదా తొలగించండి.</string>
-    <string name="open_head">జిప్‌లన్నీ కలిపి తెరవండి</string>
-    <string name="open_short">చాలా జిప్‌లలోని ఫైళ్లన్నీ ఒకే ఫోల్డర్‌లోకి.</string>
+    <string name="open_head">అన్‌జిప్</string>
+    <string name="open_short">జిప్‌లు తెరవండి, పాస్‌వర్డ్ ఉన్నవి కూడా.</string>
     <string name="settings">సెట్టింగ్‌లు</string>
     <string name="settings_text">విడ్జెట్, భాష, నోట్, అప్‌డేట్‌లు.</string>
     <string name="settings_text_old">విడ్జెట్, నోట్, అప్‌డేట్‌లు.</string>
@@ -178,7 +178,7 @@
     <!-- Open zips together -->
     <plurals name="pieces_missing"><item quantity="one">“%1$s” కు %2$s ముక్కలు ఉన్నాయి, కానీ ముక్క %3$s లేదు. అన్నీ కలిపి ఎంచుకోండి.</item><item quantity="other">“%1$s” కు %2$s ముక్కలు ఉన్నాయి, కానీ ముక్కలు %3$s లేవు. అన్నీ కలిపి ఎంచుకోండి.</item></plurals>
     <string name="open_these">ఈ జిప్‌లను కలిపి తెరవండి</string>
-    <string name="open_text">జిప్‌లన్నీ ఒకేసారి ఎంచుకోండి. వాటి ఫైళ్లు డౌన్‌లోడ్స్‌లో ఒకే ఫోల్డర్‌లోకి వస్తాయి, ముక్కలైన ఫైళ్లు మళ్లీ కలుస్తాయి. జిప్ భాగాలుగా ఉంటే, దాని భాగాలన్నీ ఎంచుకోండి.</string>
+    <string name="open_text">ఒక జిప్ లేదా ఒకేసారి అనేకం ఎంచుకోండి. తర్వాత బయటికి తీయాల్సిన ఫైళ్లు ఎంచుకోండి; అవి Downloads లో ఒక ఫోల్డర్‌లోకి వెళ్తాయి. ముక్కలైన ఫైళ్లు మళ్లీ కలుస్తాయి. భాగాలుగా ఉన్న జిప్ అయితే దాని భాగాలన్నీ ఎంచుకోండి.</string>
     <string name="open_pick">జిప్‌లు ఎంచుకోండి</string>
     <string name="opening">జిప్‌లను తెరుస్తోంది</string>
     <string name="opening_at">%2$s లో ఫైల్ %1$s</string>
@@ -260,7 +260,7 @@
     <string name="why_list_long">ఈ జిప్‌లోని ఫైళ్ల జాబితా ఫోన్‌కు చాలా పెద్దది.</string>
     <string name="why_list_bad">ఈ జిప్ పాడైంది: దీని ఫైళ్ల జాబితా చదవడం కుదరలేదు.</string>
     <string name="why_incomplete">ఇది పూర్తి జిప్ కాదు. డౌన్‌లోడ్ చేసి ఉంటే, అది మధ్యలోనే ఆగిపోయి ఉండవచ్చు.</string>
-    <string name="why_multi">ఇది భాగాలుగా ఉన్న జిప్‌లో ఒక భాగం. మొదటి స్క్రీన్‌కు వెళ్లి, “జిప్‌లన్నీ కలిపి తెరవండి” నొక్కి, దాని భాగాలన్నీ ఎంచుకోండి.</string>
+    <string name="why_multi">ఇది భాగాలుగా ఉన్న జిప్‌లో ఒక భాగం. మొదటి స్క్రీన్‌కు వెళ్లి, “అన్‌జిప్” నొక్కి, దాని భాగాలన్నీ ఎంచుకోండి.</string>
     <string name="why_strong">ఈ జిప్ తన ఫైళ్ల జాబితాను గట్టి ఎన్‌క్రిప్షన్‌తో దాచింది, అందుకే ఇక్కడ విడగొట్టడం కుదరదు.</string>
     <string name="why_too_small">పెద్ద ఫైల్‌లో ఒక ముక్క కూడా ఈ సైజులో పట్టదు. ఇంకా పెద్ద సైజు ఇవ్వండి.</string>
     <string name="why_too_many">ఈ సైజుతో ఒక ఫైల్ 9,999 కంటే ఎక్కువ ముక్కలవుతుంది. ఇంకా పెద్ద సైజు ఇవ్వండి.</string>
@@ -271,4 +271,71 @@
     <string name="why_no_sum">ముక్కలన్నీ కలిపినా పూర్తి ఫైల్ రావడం లేదు. వాటిలో ఒకటి పాడై ఉండవచ్చు.</string>
     <string name="why_cant_open">ఆ ఫైల్ తెరవడం కుదరలేదు. మళ్లీ ఎంచుకోండి.</string>
     <string name="why_no_downloads">మీ ఫోన్ Downloads లో కొత్త ఫైల్‌ను అనుమతించలేదు.</string>
+
+    <!-- Unzip, make a zip and saved passwords -->
+    <string name="wrong_password">ఆ పాస్‌వర్డ్‌తో ఇది తెరుచుకోదు. మళ్లీ ప్రయత్నించండి.</string>
+    <string name="make_head">జిప్ తయారు చేయండి</string>
+    <string name="make_short">మీ ఫైళ్లను కొత్త జిప్‌లో పెట్టండి.</string>
+    <string name="pick_text">%1$s. మీకు వద్దనుకున్న ఫైళ్ల టిక్ తీసేయండి.</string>
+    <string name="pick_saved">సేవ్ చేసిన పాస్‌వర్డ్‌తో తెరుచుకుంది.</string>
+    <string name="needs_password">పాస్‌వర్డ్ కావాలి</string>
+    <string name="unlocked">తాళం తెరుచుకుంది</string>
+    <string name="saves_to">%1$s లో సేవ్ అవుతుంది</string>
+    <string name="other_zips">వేరే జిప్‌లు ఎంచుకోండి</string>
+    <string name="password_head">ఈ జిప్‌కు పాస్‌వర్డ్ కావాలి</string>
+    <string name="password">పాస్‌వర్డ్</string>
+    <string name="show">చూపండి</string>
+    <string name="hide">దాచండి</string>
+    <string name="show_what">%1$s పాస్‌వర్డ్ చూపండి</string>
+    <string name="delete_what">%1$s పాస్‌వర్డ్ తొలగించండి</string>
+    <string name="remember">ఈ పాస్‌వర్డ్‌ను గుర్తుంచుకో</string>
+    <string name="remember_text">తర్వాత ఇదే పాస్‌వర్డ్ ఉన్న జిప్‌లు వాటంతట అవే తెరుచుకుంటాయి</string>
+    <string name="unzip_now">అన్‌జిప్ చేయండి</string>
+    <string name="checking_password">పాస్‌వర్డ్ సరిచూస్తోంది…</string>
+    <string name="add_files">ఫైళ్లు చేర్చండి</string>
+    <string name="add_folder">ఫోల్డర్ చేర్చండి</string>
+    <string name="nothing_chosen">జిప్‌లో పెట్టాల్సిన ఫైళ్లు లేదా ఫోల్డర్లు చేర్చండి.</string>
+    <string name="folder_info">ఫోల్డర్, %1$s, %2$s</string>
+    <string name="remove_what">%1$s తీసేయండి</string>
+    <string name="name">పేరు</string>
+    <string name="password_optional">పాస్‌వర్డ్ (ఖాళీగా వదిలేయవచ్చు)</string>
+    <string name="no_password">పాస్‌వర్డ్ లేదు</string>
+    <string name="lock_strong">బలమైన తాళం</string>
+    <string name="lock_strong_text">కంప్యూటర్‌లో తెరవడానికి 7-Zip లేదా WinRAR కావాలి</string>
+    <string name="lock_weak">దాదాపు ఎక్కడైనా తెరుచుకుంటుంది</string>
+    <string name="lock_weak_text">సులభంగా పగలగొట్టగల బలహీనమైన తాళం</string>
+    <string name="forget_warning">పాస్‌వర్డ్ మర్చిపోతే ఫైళ్లను ఎవరూ తిరిగి తీయలేరు.</string>
+    <string name="pack_size">పరిమాణం</string>
+    <string name="pack_small">చిన్న జిప్</string>
+    <string name="pack_small_text">ఫోటోలు, వీడియోలు పెద్దగా తగ్గవు</string>
+    <string name="pack_fast">వేగంగా</string>
+    <string name="pack_fast_text">తగ్గించకుండా ప్యాక్ చేస్తుంది</string>
+    <string name="make_now">జిప్ తయారు చేయండి</string>
+    <string name="reading_files">మీ ఫైళ్లను చూస్తోంది…</string>
+    <string name="packing">జిప్ తయారవుతోంది…</string>
+    <string name="checking_zip">జిప్‌ను సరిచూస్తోంది…</string>
+    <string name="zip_is_saved">%1$s సేవ్ అయింది</string>
+    <string name="made_sizes">%1$s ఫైళ్లతో %2$s జిప్ తయారైంది.</string>
+    <string name="split_it">%1$s MB లోపు జిప్‌లుగా విడగొట్టండి</string>
+    <string name="make_another">మరో జిప్ తయారు చేయండి</string>
+    <string name="saved_head">సేవ్ చేసిన పాస్‌వర్డ్‌లు</string>
+    <string name="saved_text">చూడండి, చేర్చండి లేదా తొలగించండి.</string>
+    <string name="auto_switch">తాళం ఉన్న జిప్‌లపై వీటిని ప్రయత్నించు</string>
+    <string name="vault_note">ఈ ఫోన్‌లోనే ఎన్‌క్రిప్ట్ చేసి ఉంచుతాం. యాప్ తీసేస్తే ఇవీ పోతాయి.</string>
+    <string name="vault_lock">పాస్‌వర్డ్ చూడాలంటే మీ స్క్రీన్ లాక్ అడుగుతుంది.</string>
+    <string name="vault_no_lock">ఈ ఫోన్‌కు స్క్రీన్ లాక్ లేదు, కాబట్టి ఫోన్ చేతిలో ఉన్న ఎవరైనా వీటిని చూడగలరు.</string>
+    <string name="add_password">పాస్‌వర్డ్ చేర్చండి</string>
+    <string name="delete_all">అన్నీ తొలగించండి</string>
+    <string name="delete_one_ask">%1$s కోసం సేవ్ చేసిన పాస్‌వర్డ్ తొలగించాలా?</string>
+    <string name="delete_all_ask">సేవ్ చేసిన పాస్‌వర్డ్‌లన్నీ తొలగించాలా?</string>
+    <string name="what_for">ఇది దేని కోసం?</string>
+    <string name="keep_password">సేవ్ చేయండి</string>
+    <string name="none_saved">ఇంకా సేవ్ చేసిన పాస్‌వర్డ్‌లు లేవు.</string>
+    <string name="vault_failed">ఫోన్ పాస్‌వర్డ్‌ను ఉంచలేకపోయింది.</string>
+    <plurals name="pick_need"><item quantity="one">వీటిలో %1$s ఫైల్‌కు పాస్‌వర్డ్ కావాలి.</item><item quantity="other">వీటిలో %1$s ఫైళ్లకు పాస్‌వర్డ్ కావాలి.</item></plurals>
+    <plurals name="unzip_files"><item quantity="one">%1$s ఫైల్ అన్‌జిప్ చేయండి</item><item quantity="other">%1$s ఫైళ్లు అన్‌జిప్ చేయండి</item></plurals>
+    <plurals name="password_more"><item quantity="one">%1$s ఫైల్‌కు మరో పాస్‌వర్డ్ కావాలి</item><item quantity="other">%1$s ఫైళ్లకు మరో పాస్‌వర్డ్ కావాలి</item></plurals>
+    <plurals name="skip_locked"><item quantity="one">తాళం ఉన్న ఫైల్‌ను వదిలేయండి</item><item quantity="other">తాళం ఉన్న %1$s ఫైళ్లను వదిలేయండి</item></plurals>
+    <plurals name="still_locked"><item quantity="one">%1$s ఫైల్‌కు పాస్‌వర్డ్ అలాగే ఉంది, అందుకే అది జిప్‌లోనే ఉండిపోయింది.</item><item quantity="other">%1$s ఫైళ్లకు పాస్‌వర్డ్ అలాగే ఉంది, అందుకే అవి జిప్‌లోనే ఉండిపోయాయి.</item></plurals>
+    <string name="odd_password">ఇలాంటి అక్షరాలున్న పాస్‌వర్డ్ కంప్యూటర్‌లో తెరుచుకోకపోవచ్చు. ఇంగ్లీష్ అక్షరాలు, అంకెలు వాడటం మంచిది.</string>
 </resources>

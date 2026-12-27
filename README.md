@@ -16,7 +16,10 @@ Splits a big zip into smaller, ordinary zips that each stay under a size you set
 - Lists your past splits, to share them again or delete them.
 - Goes on saving while you use other apps or turn the screen off, and shows how far it is in a notification. When it's done, share the next zip from the notification or the widget.
 - Cuts a single file that is over your size into pieces.
-- Opens several zips together into one folder, puts cut files back together, and opens zips in parts (`.z01`, `.zip.001`).
+- Unzips one zip or several into one folder, with a tick for each file, puts cut files back together, and opens zips in parts (`.z01`, `.zip.001`).
+- Unzips files that have a password, locked with AES or with the old ZipCrypto. PKWARE's strong encryption isn't supported.
+- Keeps passwords, if you ask it to, and tries them on a locked zip by itself. They are encrypted with a key that stays in the phone, and you can see or delete them under Settings.
+- Makes a new zip from files and folders, with a password if you want one. Each file is opened again and checked before the zip shows in Downloads.
 - Saves the good files of a damaged zip.
 - Speaks English, Telugu and Hindi, and follows the phone's language.
 - Saves to `Download/Zip splitter`. Needs Android 10 or later.
@@ -44,6 +47,8 @@ Each push runs the tests and builds the app in GitHub Actions. That build is sig
 
 - `Zip.java`: reads, plans, writes and rescues zips. It uses no Android code.
 - `Merge.java`: opens several zips into one folder, with their pieces and parts.
+- `Lock.java`: passwords. `Pack.java`: makes new zips. Neither uses Android code.
+- `Vault.java`: the saved passwords.
 - `Plan.java`: the ways to fill the zips. `Gmail.java`: the files that Gmail refuses.
 - `Photos.java`: makes a photo smaller, or takes its place out.
 - `Tree.java`: the files of a zip by folder, with their ticks. It uses no Android code either.
@@ -53,7 +58,7 @@ Each push runs the tests and builds the app in GitHub Actions. That build is sig
 - `Saver.java`: keeps a save going in the background, with its notification.
 - `Update.java`: finds, downloads and installs a new release.
 - `Screen.java`: what every screen shares. `Ui.java` and `Keys.java` hold its small parts.
-- `MainActivity.java` (the first screen), `SplitActivity.java`, `SizeActivity.java`, `OwnActivity.java`, `FilesActivity.java`, `PastActivity.java`, `OpenActivity.java`, `InsideActivity.java`, `NextActivity.java`, `UpdateActivity.java` and `SettingsActivity.java`: the screens.
+- `MainActivity.java` (the first screen), `SplitActivity.java`, `SizeActivity.java`, `OwnActivity.java`, `FilesActivity.java`, `PastActivity.java`, `OpenActivity.java`, `PasswordActivity.java`, `MakeActivity.java`, `SavedActivity.java`, `InsideActivity.java`, `NextActivity.java`, `UpdateActivity.java` and `SettingsActivity.java`: the screens.
 - `SizeWidget.java`: the widget.
 - `res/values`, `res/values-te` and `res/values-hi`: the words in English, Telugu and Hindi. A new text goes into all three.
 - `test/device.py`: uses the app on an emulator and compares what it saved with the original.

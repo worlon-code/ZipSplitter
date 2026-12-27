@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp" android:gravity="center_vertical" android:paddingStart="@dimen/side" android:paddingEnd="8dp" android:paddingTop="6dp" android:paddingBottom="6dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/f_name" style="@style/Text" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+        <TextView android:id="@+id/f_info" style="@style/Text.Soft" />
+    </LinearLayout>
+    <Button android:id="@+id/remove" style="@style/Btn" android:layout_width="48dp" android:minHeight="48dp" android:paddingStart="0dp" android:paddingEnd="0dp" android:textSize="22sp" android:background="?android:attr/selectableItemBackgroundBorderless" android:text="×" />
+</LinearLayout>

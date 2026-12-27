@@ -2,6 +2,13 @@
 
 The app shows the part for a new version before it updates, and the release page shows it too. Write one short line for each change, for the people who use the app. Newest first.
 
+## 1.6
+
+- Unzip files that have a password.
+- Pick which files to take out of a zip.
+- Save zip passwords, and locked zips then open by themselves.
+- Make a new zip from your files and folders, with a password if you like.
+
 ## 1.5
 
 - For Gmail, files that it refuses go into zips of their own, so the other zips arrive.

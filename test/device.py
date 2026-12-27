@@ -578,8 +578,8 @@ def passwords():
     if not find('one.txt', 3, optional=True): tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
     tap(seek('one.txt'), long=True); tap(seek('two.bin')); tap(find('(?i)select|open'))
     find('two.bin', 30); tap(seek('Add a folder')); time.sleep(3)
-    if not find('Pics', 3, optional=True): # the folder picker may start at the top of the phone
-        n = find('Download', 3, optional=True)
+    if not find('Pics', 10, optional=True): # the folder picker may start at the top of the phone
+        n = find('Download', 20, optional=True) # and it can take a while to show what is there
         if n: tap(n)
         else: tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
     tap(seek('Pics')); tap(find('(?i)use this folder|select', 8, optional=True) or find('android:id/button1', by='resource-id')) # Android 10 gives that button no words here

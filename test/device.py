@@ -468,8 +468,8 @@ def outside():
     sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Office.zip'); time.sleep(3)
     number = re.search(r'_id=(\d+), _display_name=Office\.zip', sh('content query --uri content://media/external/file --projection _id:_display_name'))[1]
     zip = f'content://media/external/file/{number}'
-    ways = {'opened': f'-a android.intent.action.VIEW -d {zip} -t application/zip', 'shared': f'-a android.intent.action.SEND -t application/zip --eu android.intent.extra.STREAM {zip}'}
-    for way, intent in ways.items():
+    ways = {'opened': f'-a android.intent.action.VIEW -d {zip} -t application/zip', 'shared': f'-a android.intent.action.SEND -d {zip} -t application/zip --eu android.intent.extra.STREAM {zip}'}
+    for way, intent in ways.items(): # am lets the app read only the -d zip
         for answer in ('Unzip', 'Split'):
             sh('am force-stop app.zipsplitter')
             sh(f'am start -W {intent} --grant-read-uri-permission -n app.zipsplitter/.AskActivity')

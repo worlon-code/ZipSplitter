@@ -34,7 +34,7 @@ public final class AskActivity extends Screen {
         ClipData c = i.getClipData();
         Uri uri = null;
         if (Intent.ACTION_VIEW.equals(i.getAction())) uri = i.getData();
-        if (Intent.ACTION_SEND.equals(i.getAction()) && c != null && c.getItemCount() > 0) uri = c.getItemAt(0).getUri();
+        if (Intent.ACTION_SEND.equals(i.getAction())) uri = c != null && c.getItemCount() > 0 ? c.getItemAt(0).getUri() : (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM);
         if (uri != null && "content".equals(uri.getScheme())) zip = uri;
     }
 

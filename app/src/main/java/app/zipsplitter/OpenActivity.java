@@ -41,7 +41,7 @@ public final class OpenActivity extends Screen implements AdapterView.OnItemClic
         list.setOnItemClickListener(this);
         for (int id : new int[] {R.id.tick_all, R.id.tick_none}) head.findViewById(id).setOnClickListener(this);
         foot.findViewById(R.id.other).setOnClickListener(this);
-        taps(R.id.main, R.id.show);
+        taps(R.id.main, R.id.show, R.id.old);
         if (old == null) take(getIntent());
     }
 
@@ -49,6 +49,10 @@ public final class OpenActivity extends Screen implements AdapterView.OnItemClic
 
     /** Another app shares some zips with this screen, or AskActivity passes one on. */
     private void take(Intent i) {
+        if (i != null && AskActivity.PICK.equals(i.getAction()) && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) { // from the app's icon
+            if (work.busy) toast(R.string.still_busy); else pick(ZIPS);
+            return;
+        }
         if (i == null || !Intent.ACTION_SEND_MULTIPLE.equals(i.getAction()) && !Intent.ACTION_VIEW.equals(i.getAction()) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (work.busy) toast(R.string.still_busy); else open(i);
     }
@@ -84,6 +88,8 @@ public final class OpenActivity extends Screen implements AdapterView.OnItemClic
         if (work.joined != null) text(R.id.message, work.joined);
         ((TextView) findViewById(R.id.message)).setTextColor(getColor(work.joinedBad ? R.color.bad : R.color.ink));
         show(R.id.show, !mine && work.joinedFolder != null);
+        show(R.id.old, !mine && !work.joinedOld.isEmpty());
+        if (!work.joinedOld.isEmpty()) text(R.id.old, getString(R.string.old_delete, Work.mb(work.joinedOldSize)));
         text(R.id.main, getText(mine ? R.string.stop : R.string.open_pick));
         can(R.id.main, mine || !work.busy);
     }
@@ -97,7 +103,7 @@ public final class OpenActivity extends Screen implements AdapterView.OnItemClic
         else if (work.bySaved) sub = getString(R.string.pick_saved) + "\n" + sub;
         if (work.joined != null && work.joinedBad) sub += "\n\n" + work.joined; // why the last try stopped
         ((TextView) head.findViewById(R.id.sub)).setText(sub);
-        ((TextView) foot.findViewById(R.id.to)).setText(getString(R.string.saves_to, Files.HOME + "Opened"));
+        ((TextView) foot.findViewById(R.id.to)).setText(getString(R.string.saves_to, Place.words(this, Place.home(this) + "Opened/")));
         foot.findViewById(R.id.other).setEnabled(!work.busy);
         adapter.notifyDataSetChanged();
         int chosen = work.ready() + locked;
@@ -113,7 +119,12 @@ public final class OpenActivity extends Screen implements AdapterView.OnItemClic
             box.setClickable(false); // the whole row is the tick
             box.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
-        Merge.Item it = shown.items.get(i);
+        final Merge.Item it = shown.items.get(i);
+        View see = v.findViewById(R.id.f_see);
+        see.setVisibility(SeeActivity.can(it.entry, work.keys[i]) ? View.VISIBLE : View.INVISIBLE);
+        see.setContentDescription(getString(R.string.open_what, it.name));
+        see.setTag(i);
+        see.setOnClickListener(this);
         String info = Work.mb(it.entry.usize);
         if (!it.folder.isEmpty()) info = getString(R.string.listed, it.folder.substring(0, it.folder.length() - 1), info);
         if (it.entry.locked) info = getString(R.string.listed, info, getString(work.keys[i] == null ? R.string.needs_password : R.string.unlocked));
@@ -135,7 +146,14 @@ public final class OpenActivity extends Screen implements AdapterView.OnItemClic
 
     @Override public void onClick(View v) {
         int id = v.getId();
-        if (id == R.id.show) showFolder(work.joinedFolder);
+        if (id == R.id.f_see) {
+            int i = (Integer) v.getTag();
+            if (shown == null || work.found != shown || i >= shown.items.size()) return;
+            Merge.Item it = shown.items.get(i);
+            SeeActivity.open(this, it.from, null, it.entry, work.keys[i], it.name);
+        }
+        else if (id == R.id.old) askOld(false);
+        else if (id == R.id.show) showFolder(work.joinedFolder);
         else if (id == R.id.tick_all || id == R.id.tick_none) {
             if (work.found == null) return;
             work.off.clear();

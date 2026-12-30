@@ -29,8 +29,8 @@
     <string name="open_head">अनज़िप करें</string>
     <string name="open_short">ज़िप खोलें, पासवर्ड वाली भी।</string>
     <string name="settings">सेटिंग</string>
-    <string name="settings_text">विजेट, भाषा, नोट और अपडेट।</string>
-    <string name="settings_text_old">विजेट, नोट और अपडेट।</string>
+    <string name="settings_text">विजेट, भाषा, सेव की जगह, नोट और अपडेट।</string>
+    <string name="settings_text_old">विजेट, सेव की जगह, नोट और अपडेट।</string>
     <string name="version_ready">वर्शन %1$s तैयार है</string>
     <string name="see_new">देखें, नया क्या है</string>
     <string name="no_picker">इस फ़ोन में फ़ाइल चुनने वाला ऐप नहीं है</string>
@@ -182,7 +182,7 @@
     <!-- Open zips together -->
     <plurals name="pieces_missing"><item quantity="one">“%1$s” के %2$s टुकड़े हैं, और टुकड़ा %3$s नहीं मिला। सभी को एक साथ चुनें।</item><item quantity="other">“%1$s” के %2$s टुकड़े हैं, और टुकड़े %3$s नहीं मिले। सभी को एक साथ चुनें।</item></plurals>
     <string name="open_these">ये ज़िप एक साथ खोलें</string>
-    <string name="open_text">एक ज़िप या एक साथ कई ज़िप चुनें। फिर निकालने वाली फ़ाइलें चुनें; वे Downloads के एक फ़ोल्डर में जाएँगी। कटी हुई फ़ाइलें वापस जुड़ जाती हैं। हिस्सों वाली ज़िप के सभी हिस्से चुनें।</string>
+    <string name="open_text">एक ज़िप या एक साथ कई ज़िप चुनें। फिर निकालने वाली फ़ाइलें चुनें; वे एक फ़ोल्डर में जाएँगी। कटी हुई फ़ाइलें वापस जुड़ जाती हैं। हिस्सों वाली ज़िप के सभी हिस्से चुनें।</string>
     <string name="open_pick">ज़िप चुनें</string>
     <string name="opening">ज़िप खुल रही हैं</string>
     <string name="opening_at">%2$s में से फ़ाइल %1$s</string>
@@ -309,7 +309,7 @@
     <string name="lock_weak">लगभग हर जगह खुलता है</string>
     <string name="lock_weak_text">कमज़ोर ताला, जिसे तोड़ना आसान है</string>
     <string name="forget_warning">पासवर्ड भूल गए तो कोई भी फ़ाइलें वापस नहीं ला सकता।</string>
-    <string name="pack_size">आकार</string>
+    <string name="pack_size">कैसे पैक करें</string>
     <string name="pack_small">छोटी ज़िप</string>
     <string name="pack_small_text">फ़ोटो और वीडियो लगभग छोटे नहीं होते</string>
     <string name="pack_fast">तेज़</string>
@@ -342,4 +342,27 @@
     <plurals name="skip_locked"><item quantity="one">ताले वाली %1$s फ़ाइल छोड़ें</item><item quantity="other">ताले वाली %1$s फ़ाइलें छोड़ें</item></plurals>
     <plurals name="still_locked"><item quantity="one">%1$s फ़ाइल पर पासवर्ड लगा है, इसलिए वह ज़िप में ही रही।</item><item quantity="other">%1$s फ़ाइलों पर पासवर्ड लगा है, इसलिए वे ज़िप में ही रहीं।</item></plurals>
     <string name="odd_password">ऐसे अक्षरों वाला पासवर्ड कंप्यूटर पर शायद न खुले। अंग्रेज़ी अक्षर और अंक सबसे सुरक्षित हैं।</string>
+    <string name="why_no_place">चुना हुआ फ़ोल्डर अभी नहीं खुल रहा। सेटिंग में चुनें कि कहाँ सेव करना है।</string>
+    <string name="place_head">कहाँ सेव करें</string>
+    <string name="place_downloads">Downloads</string>
+    <string name="place_other">दूसरा फ़ोल्डर या SD कार्ड</string>
+    <string name="place_gone">चुना हुआ फ़ोल्डर नहीं मिल रहा। फिर से चुनने के लिए टैप करें।</string>
+    <string name="place_bad">फ़ोन या उसके SD कार्ड का कोई फ़ोल्डर चुनें</string>
+    <string name="many_head">कितनी ज़िप</string>
+    <string name="many_one">एक ज़िप</string>
+    <string name="many_several">कई ज़िप, हर एक आपके साइज़ से छोटी</string>
+    <string name="make_several">ज़िप बनाएँ</string>
+    <string name="parts_ready">आपकी फ़ाइलें ज़िप हो गईं</string>
+    <string name="parts_ready_text">ज़िप सेव करने के लिए ऐप खोलें</string>
+    <string name="short_split">ज़िप बाँटें</string>
+    <string name="see_opening">फ़ाइल खुल रही है</string>
+    <string name="see_no">यह फ़ाइल यहाँ नहीं दिख सकती। शायद कोई दूसरा ऐप इसे खोल दे।</string>
+    <string name="see_start">इस लंबी फ़ाइल की सिर्फ़ शुरुआत दिख रही है।</string>
+    <string name="see_app">दूसरे ऐप में खोलें</string>
+    <string name="see_no_app">इस फ़ोन में ऐसी फ़ाइल खोलने वाला ऐप नहीं है</string>
+    <string name="page_of">पेज %1$s, कुल %2$s</string>
+    <string name="old_delete">पुरानी ज़िप मिटाएँ (%1$s)</string>
+    <string name="old_zips">पुरानी ज़िप</string>
+    <string name="old_text">सभी फ़ाइलें अनज़िप होकर सेव हो चुकी हैं। मिटाने से %1$s जगह खाली होगी। यह वापस नहीं आएगी।</string>
+    <string name="old_text_split">इसकी सभी फ़ाइलें नई ज़िप में हैं। पुरानी ज़िप मिटाने से %1$s जगह खाली होगी। वह वापस नहीं आएगी।</string>
 </resources>

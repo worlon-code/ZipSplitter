@@ -604,7 +604,7 @@ def passwords():
     n = find('(?i)allow', 20, optional=True) # this question can take its time
     if n: tap(n)
     find('Folder, 1 file, .*', 30); shot('make')
-    scroll(); tap(find(r'.*:id/password', by='resource-id')); sh('input text open123'); sh('input keyevent 4'); time.sleep(1)
+    tap(seek('No password')); sh('input text open123'); sh('input keyevent 4'); time.sleep(1)
     tap(seek('(?s)Opens almost anywhere.*')); shot('make-locked'); tap(find('Make the zip'))
     said = find(r'.*\.zip is saved', 90)['text']; shot('made'); name = said[:-len(' is saved')]
     subprocess.run(['rm', '-f', 'made.zip']); adb('pull', f'/sdcard/Download/Zip splitter/Made/{name}', 'made.zip')
@@ -617,7 +617,7 @@ def passwords():
     tap(find('Make another zip')); tap(find('Add files')); time.sleep(3)
     if not find('one.txt', 3, optional=True): tap(find('Show roots')); tap([n for n in nodes() if n.get('text') == 'Downloads'][-1])
     tap(seek('one.txt'), long=True); tap(seek('two.bin')); tap(find('(?i)select|open'))
-    find('two.bin', 30); scroll(); tap(find(r'.*:id/password', by='resource-id')); sh('input text strong456'); sh('input keyevent 4'); time.sleep(1); tap(find('Make the zip'))
+    find('two.bin', 30); tap(seek('No password')); sh('input text strong456'); sh('input keyevent 4'); time.sleep(1); tap(find('Make the zip'))
     said = find(r'.*\.zip is saved', 90)['text']; name = said[:-len(' is saved')]; adb('pull', f'/sdcard/Download/Zip splitter/Made/{name}', 'strong.zip')
     seven = shutil.which('7z') or r'C:\Program Files\7-Zip\7z.exe'
     r = subprocess.run([seven, 't', '-pstrong456', 'strong.zip'], capture_output=True, text=True, errors='replace')
@@ -634,8 +634,79 @@ def passwords():
     tap(find('Delete')); tap([n for n in nodes() if n.get('text', '').lower() == 'delete'][-1]); find('No saved passwords yet.'); print('The password showed, and was deleted')
 
 
+def push(name, to='Download/'):
+    adb('push', name, f'/sdcard/{to}{name}'); sh(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file:///sdcard/{to}{name}'")
+
+
+PDF = b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 3 0 R]/Count 2>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]/Contents 4 0 R>>endobj\n4 0 obj<</Length 30>>stream\n1 0 0 rg 50 100 200 200 re f  \nendstream endobj\ntrailer<</Root 1 0 R>>\n'
+
+
+def several():
+    print('13. Files that another app shares become one zip, or several')
+    for n in ('left.bin', 'right.bin'): open(n, 'wb').write(rnd.randbytes(2_000_000)); push(n)
+    time.sleep(3)
+    number = re.search(r'_id=(\d+), _display_name=left\.bin', sh('content query --uri content://media/external/file --projection _id:_display_name'))[1]
+    uri = f'content://media/external/file/{number}'
+    sh('am force-stop app.zipsplitter')
+    share = f'am start -W -a android.intent.action.SEND -d {uri} -t application/octet-stream --eu android.intent.extra.STREAM {uri} --grant-read-uri-permission -n app.zipsplitter/.MakeActivity'
+    sh(share); find('left.bin'); shot('shared-to-make'); tap(find('Make the zip'))
+    find(r'left\.zip is saved', 60); shot('shared-made'); subprocess.run(['rm', '-f', 'left.zip']); adb('pull', '/sdcard/Download/Zip splitter/Made/left.zip', 'left.zip')
+    assert zipfile.ZipFile('left.zip').read('left.bin') == open('left.bin', 'rb').read(); print('MATCH: one zip')
+    sh(share); find('left.bin'); tap(find('Add files')); time.sleep(3); choose('right.bin'); find('right.bin', 30)
+    tap(seek('How many zips')); tap(find('Several, each under your size')); tap(seek('Size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 3; input keyevent 66')
+    shot('several'); tap(find('Make the zips')); find('2 zips saved', 90); shot('several-saved'); got = {}
+    for f in os.listdir(pull('left')): assert os.path.getsize('left/' + f) < 3_000_000; got.update((n, zipfile.ZipFile('left/' + f).read(n)) for n in zipfile.ZipFile('left/' + f).namelist())
+    assert got == {n: open(n, 'rb').read() for n in ('left.bin', 'right.bin')}, list(got); print('MATCH: two zips under 3 MB')
+    home(); tap(seek('Make a zip')); tap(seek('How many zips')); tap(find('One zip')); home()
+
+
+def looks():
+    print('14. Look at files before unzipping, then delete the old zip')
+    picture(3, 'Hill.jpg', 1600, 1200); photo = open('Hill.jpg', 'rb').read()
+    holds = {'Hill.jpg': photo, 'Paper.pdf': PDF, 'words.txt': b'words to read\n' * 20}
+    with zipfile.ZipFile('Looks.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+        for n, b in holds.items(): z.writestr(n, b)
+    push('Looks.zip'); time.sleep(2)
+    together(['Looks.zip'], out=False); find('Unzip 3 files', 40); shot('with-eyes')
+    for f, sees in (('Hill.jpg', 'Hill.jpg'), ('Paper.pdf', 'Page 1 of 2'), ('words.txt', '(?s)words to read.*')):
+        tap(find('Open ' + re.escape(f))); time.sleep(3); assert not on_screen('This file can.t be shown here.*'), f
+        find(sees, by='text' if f == 'words.txt' else 'content-desc'); shot('see-' + f[:4]); print('Shown before unzipping:', f)
+        if f == 'words.txt':
+            tap(find('Open in another app')); time.sleep(3); shot('see-elsewhere')
+            if not ours(nodes()): back()
+        sh('input keyevent 4'); time.sleep(1.5)
+    tap(find('Unzip 3 files')); find(r'3 files are in .*', 60); assert opened('Looks') == holds
+    assert 'Looks.zip' in sh('ls /sdcard/Download'); tap(find(r'Delete the old zip.*')); shot('delete-old')
+    tap([n for n in nodes() if n.get('text', '').lower() == 'delete'][-1]); time.sleep(3)
+    assert 'Looks.zip' not in sh('ls /sdcard/Download'), 'The old zip is still there'; assert not on_screen('Delete the old zip.*'); shot('old-deleted'); print('The old zip is gone, its files stay')
+
+
+def elsewhere():
+    print('15. Another folder to save in, and the ways in from the icon')
+    sh('mkdir -p /sdcard/Zips')
+    home(); tap(seek('Settings')); tap(seek('Where to save')); tap(find('Another folder or SD card')); time.sleep(3); shot('place-picker')
+    tap(seek('Zips')); tap(find('(?i)use this folder|select', 8, optional=True) or find('android:id/button1', by='resource-id'))
+    n = find('(?i)allow', 20, optional=True)
+    if n: tap(n)
+    find('Zips/Zip splitter', 20); shot('place-chosen')
+    push('Office.zip'); together(['Office.zip']); find(r'[\d,]+ files are in Zips/Zip splitter/Opened/Office\..*', 90); shot('place-unzipped')
+    whole = zipfile.ZipFile('Office.zip'); subprocess.run(['rm', '-rf', 'far']); adb('pull', '/sdcard/Zips/Zip splitter/Opened/Office', 'far')
+    got = {os.path.relpath(f'{d}/{f}', 'far'): open(f'{d}/{f}', 'rb').read() for d, _, fs in os.walk('far') for f in fs}
+    want = {n: whole.read(n) for n in whole.namelist() if not n.endswith('/')}
+    assert sorted(got.values()) == sorted(want.values()), (list(got), list(want)); print('MATCH: unzipped into the chosen folder')
+    home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 5; input keyevent 66'); tap(find('Choose a zip')); choose('Office.zip'); save()
+    find('In Zips/Zip splitter/Office', 60); shot('place-split'); files = [f for f in sh('ls "/sdcard/Zips/Zip splitter/Office"').split('\n') if f]
+    assert files and all(f.endswith('.zip') for f in files), files; tap(find('Show the folder')); time.sleep(3); shot('place-folder'); back()
+    home(); tap(seek('Past splits')); find('Office.*', 20); shot('place-past'); tap(find('Office.*')); tap(find('Delete|Delete all')); tap([n for n in nodes() if n.get('text', '').lower() == 'delete'][-1]); time.sleep(3)
+    assert 'Office' not in sh('ls "/sdcard/Zips/Zip splitter"').split('\n'); print('Split there, seen in the past splits, and deleted')
+    sh('mv /sdcard/Zips /sdcard/Zips2'); home(); tap(seek('Settings')); find('The chosen folder can.t be found.*', 20); shot('place-gone'); sh('mv /sdcard/Zips2 /sdcard/Zips')
+    home(); tap(seek('Settings')); find('Zips/Zip splitter', 20); tap(seek('Where to save')); tap(find('Downloads')); find('Download/Zip splitter'); print('A folder that is gone is told, and comes back')
+    ids = set(re.findall(r'ShortcutInfo \{id=(\w+)', sh('dumpsys shortcut | grep -A60 app.zipsplitter'))); print('On the icon:', ids or 'not listed here')
+    home(); sh('am start -W -a app.zipsplitter.SPLIT -f 0x10008000 -n app.zipsplitter/.MainActivity'); time.sleep(3); find('Show roots'); back(); find('Choose a zip'); print('Split, from the icon, opens the file picker')
+
+
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, outside, leave, update, passwords, low):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, outside, leave, update, passwords, several, looks, elsewhere, low):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

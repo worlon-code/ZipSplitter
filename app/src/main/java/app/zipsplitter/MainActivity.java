@@ -11,6 +11,8 @@ import android.widget.TextView;
 
 /** The first screen: the size, the button that picks a zip, and the way to everything else. */
 public final class MainActivity extends Screen {
+    private static final String SPLIT = "app.zipsplitter.SPLIT"; // from the app's icon, as in shortcuts.xml
+
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
         put(R.layout.home, 0);
@@ -19,6 +21,9 @@ public final class MainActivity extends Screen {
         taps(R.id.size_open, R.id.more_sizes, R.id.choose, R.id.go_update, R.id.go_zip, R.id.go_past, R.id.go_open, R.id.go_make, R.id.go_settings);
         row(R.id.go_past, getText(R.string.past_head), getText(R.string.past_text));
         row(R.id.go_settings, getText(R.string.settings), getText(Build.VERSION.SDK_INT >= 33 ? R.string.settings_text : R.string.settings_text_old));
+        if (old == null && SPLIT.equals(getIntent().getAction()) && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            if (work.busy) toast(R.string.still_busy); else pick(ZIP);
+        }
         if (old == null) SizeWidget.refresh(this); // it may still show another language
     }
 

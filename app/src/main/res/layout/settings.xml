@@ -5,6 +5,7 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle|end">
             <include android:id="@+id/go_widget" layout="@layout/row_go" />
             <include android:id="@+id/go_language" layout="@layout/row_go" />
+            <include android:id="@+id/go_where" layout="@layout/row_go" />
             <include android:id="@+id/go_saved" layout="@layout/row_go" />
             <include android:id="@+id/go_update" layout="@layout/row_go" />
             <LinearLayout android:id="@+id/note" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:gravity="center_vertical" android:background="?android:attr/selectableItemBackground" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:paddingTop="9dp" android:paddingBottom="9dp">

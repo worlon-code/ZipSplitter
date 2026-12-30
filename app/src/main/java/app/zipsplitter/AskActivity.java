@@ -2,8 +2,10 @@ package app.zipsplitter;
 
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Process;
 import android.view.View;
 
 /** A zip from another app, or picked from the widget: unzip it, or split it? */
@@ -43,8 +45,9 @@ public final class AskActivity extends Screen {
     @Override public void onClick(View v) {
         if (work.busy) { toast(R.string.still_busy); return; }
         // the other app let only this screen read the zip, so it has to be passed on
+        boolean change = checkUriPermission(zip, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED; // to delete it later, if they want
         startActivity(new Intent(this, v.getId() == R.id.go_open ? OpenActivity.class : SplitActivity.class).setAction(Intent.ACTION_VIEW)
-                .setDataAndType(zip, "application/zip").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                .setDataAndType(zip, "application/zip").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | (change ? Intent.FLAG_GRANT_WRITE_URI_PERMISSION : 0)));
         finish();
     }
 

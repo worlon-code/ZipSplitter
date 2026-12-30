@@ -103,6 +103,14 @@ final class Prefs {
     /** The size, or the number of zips, that a split is worked out for. A change in it needs a new one. */
     static String goal(Context c) { return into(c) > 0 ? into(c) + " zips" : (gmail(c) ? "Gmail " : "") + size(c); }
 
+    /** The folder that the person chose for new files, or null for Downloads. */
+    static String place(Context c) { return of(c).getString("place", null); }
+    static void place(Context c, String tree) { of(c).edit().putString("place", tree).apply(); }
+
+    /** Whether a new zip of the person's own files becomes several when it is over the size. */
+    static boolean several(Context c) { return of(c).getBoolean("several", false); }
+    static void several(Context c, boolean on) { of(c).edit().putBoolean("several", on).apply(); }
+
     /** Whether a note goes along with a shared zip. */
     static boolean note(Context c) { return of(c).getBoolean("note", true); }
     static void note(Context c, boolean on) { of(c).edit().putBoolean("note", on).apply(); }

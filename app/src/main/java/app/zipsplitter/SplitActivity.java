@@ -27,7 +27,7 @@ public final class SplitActivity extends Screen {
         super.onCreate(old);
         put(R.layout.split, R.string.split_head);
         list = findViewById(R.id.list);
-        taps(R.id.main, R.id.share_all, R.id.show, R.id.change, R.id.go_size, R.id.go_files, R.id.go_gmail, R.id.go_photos, R.id.go_place, R.id.go_big, R.id.go_order);
+        taps(R.id.main, R.id.share_all, R.id.show, R.id.old, R.id.change, R.id.go_size, R.id.go_files, R.id.go_gmail, R.id.go_photos, R.id.go_place, R.id.go_big, R.id.go_order);
         if (old == null) take(getIntent()); else changing = old.getBoolean("changing");
     }
 
@@ -50,7 +50,7 @@ public final class SplitActivity extends Screen {
         shown = null;
         drawn = null;
         super.onStart();
-        if (nothing()) { leave(); return; }
+        if (nothing()) return; // draw() has left
         replan();
     }
 
@@ -76,8 +76,9 @@ public final class SplitActivity extends Screen {
         if (id == R.id.main) main();
         else if (id == R.id.share_all) Share.send(this, work.base, work.mail(), -1, work.cut());
         else if (id == R.id.p_share) share((Integer) v.getTag());
-        else if (id == R.id.p_row) InsideActivity.part(this, (Integer) v.getTag());
+        else if (id == R.id.p_row) inside((Integer) v.getTag());
         else if (id == R.id.show) showFolder(work.folder);
+        else if (id == R.id.old) askOld(true);
         else if (id == R.id.change) { changing = true; replan(); draw(); }
         else if (id == R.id.go_size) go(SizeActivity.class);
         else if (id == R.id.go_files) go(FilesActivity.class);
@@ -109,6 +110,11 @@ public final class SplitActivity extends Screen {
         return how >= Plan.TOGETHER && work.folders < 2 ? Plan.ORDER : how == Plan.EACH && Prefs.into(this) > 0 ? Plan.TOGETHER : how;
     }
 
+    private void inside(int i) {
+        if (!work.oldGone) InsideActivity.part(this, i);
+        else if (work.saved.get(i) != null) InsideActivity.zip(this, work.partName(i), work.saved.get(i));
+    }
+
     /** Shares one zip. Those with what Gmail refuses aren't counted with the others. */
     private void share(int i) {
         List<Uri> mail = work.mail();
@@ -128,6 +134,7 @@ public final class SplitActivity extends Screen {
     // ---- What the screen shows
 
     @Override void draw() {
+        if (nothing()) { if (!isFinishing()) leave(); return; }
         boolean busy = work.busy, mine = work.splitting(), ready = work.zip != null && !work.parts.isEmpty();
         int kept = work.saved.size() - Collections.frequency(work.saved, null);
         String now = mine ? work.job + work.busyText + kept + ready : null;
@@ -157,10 +164,13 @@ public final class SplitActivity extends Screen {
         show(R.id.share_all, work.parts.size() > 1);
         text(R.id.share_all, getText(mixed ? R.string.share_all_gmail : R.string.share_all));
 
+        if (work.oldGone) changing = false;
+        show(R.id.old, done && !work.old.isEmpty());
+        if (!work.old.isEmpty()) text(R.id.old, getString(R.string.old_delete, Work.mb(work.oldSize)));
         boolean options = work.zip != null && !busy && !work.planning && (!done || changing);
         show(R.id.options, options);
         if (options) options();
-        show(R.id.change, done && !changing);
+        show(R.id.change, done && !changing && !work.oldGone);
         show(R.id.main, !(work.planning && !ready) && !(busy && !mine));
         findViewById(R.id.main).setEnabled(!(ready || work.zip == null) ? mine : true);
         Set<String> marked = Prefs.shared(this);
@@ -171,7 +181,7 @@ public final class SplitActivity extends Screen {
 
         show(R.id.result, ready);
         if (!ready) { shown = null; return; }
-        text(R.id.where, getString(R.string.tap_inside) + " " + (!done ? getString(R.string.where, work.folder != null ? folder() : Files.HOME.substring(0, Files.HOME.length() - 1)) : work.parts.size() > 1 ? getString(R.string.one_by_one) : ""));
+        text(R.id.where, getString(R.string.tap_inside) + " " + (!done ? getString(R.string.where, work.folder != null ? folder() : Place.words(this, Place.home(this))) : work.parts.size() > 1 ? getString(R.string.one_by_one) : ""));
         if (shown != work.parts) {
             list.removeAllViews();
             for (int i = 0; i < Math.min(ROWS, work.parts.size()); i++) list.addView(row(work.parts.get(i), i));
@@ -259,5 +269,5 @@ public final class SplitActivity extends Screen {
         return most;
     }
 
-    private String folder() { return work.folder.substring(0, work.folder.length() - 1); }
+    private String folder() { return Place.words(this, work.folder); }
 }

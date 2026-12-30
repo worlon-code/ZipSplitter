@@ -34,6 +34,8 @@
                 </RadioGroup>
                 <TextView style="@style/Text.Soft" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/forget_warning" />
             </LinearLayout>
+            <include android:id="@+id/go_many" layout="@layout/row_go" />
+            <include android:id="@+id/go_size" layout="@layout/row_go" />
             <TextView style="@style/Text" android:paddingStart="@dimen/side" android:paddingTop="16dp" android:textStyle="bold" android:text="@string/pack_size" />
             <RadioGroup android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingBottom="12dp">
                 <RadioButton android:id="@+id/smaller" style="@style/Radio" android:buttonTint="@color/ink" />

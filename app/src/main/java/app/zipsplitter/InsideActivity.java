@@ -8,6 +8,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.ListView;
@@ -28,7 +29,7 @@ public final class InsideActivity extends Screen {
         @Override public int getCount() { return shown.size(); }
         @Override public Object getItem(int i) { return shown.get(i); }
         @Override public long getItemId(int i) { return i; }
-        @Override public boolean isEnabled(int i) { return false; }
+        @Override public boolean isEnabled(int i) { return SeeActivity.can(shown.get(i), null); }
         @Override public View getView(int i, View old, ViewGroup p) { return row(shown.get(i), old, p); }
     };
 
@@ -46,7 +47,14 @@ public final class InsideActivity extends Screen {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable e) { draw(); }
         });
-        ((ListView) findViewById(R.id.list)).setAdapter(adapter);
+        ListView list = findViewById(R.id.list);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override public void onItemClick(AdapterView<?> l, View v, int i, long id) {
+                Zip.Entry e = shown.get(i);
+                SeeActivity.open(InsideActivity.this, getIntent().getData() == null ? work.source() : null, getIntent().getData(), e, null, Zip.plainName(e.text));
+            }
+        });
         int i = getIntent().getIntExtra("part", -1);
         if (i < 0) { text(R.id.bar_title, String.valueOf(getIntent().getStringExtra("name"))); read(getIntent().getData()); return; }
         if (i >= work.parts.size()) { finish(); return; } // the phone cleared the app away meanwhile
@@ -103,15 +111,15 @@ public final class InsideActivity extends Screen {
         adapter.notifyDataSetChanged();
     }
 
-    @Override public void onClick(View v) {} // there is nothing to tap but the search
+    @Override public void onClick(View v) {} // the rows have a listener of their own
 
     private View row(Zip.Entry e, View v, ViewGroup p) {
         if (v == null) {
             v = getLayoutInflater().inflate(R.layout.row_file, p, false);
             v.setPaddingRelative(getResources().getDimensionPixelSize(R.dimen.past_in), v.getPaddingTop(), 0, v.getPaddingBottom());
             v.findViewById(R.id.f_box).setVisibility(View.GONE);
-            v.findViewById(R.id.f_open).setVisibility(View.GONE);
         }
+        v.findViewById(R.id.f_open).setVisibility(SeeActivity.can(e, null) ? View.VISIBLE : View.GONE);
         String name = Zip.plainName(e.text), folder = e.text.substring(0, Math.max(0, e.text.length() - name.length())).replaceAll("[/\\\\]+$", "");
         ((TextView) v.findViewById(R.id.f_name)).setText(name);
         ((TextView) v.findViewById(R.id.f_info)).setText(folder.isEmpty() ? Work.mb(e.csize) : getString(R.string.listed, folder, Work.mb(e.csize)));

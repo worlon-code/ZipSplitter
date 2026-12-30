@@ -38,7 +38,7 @@ public final class Zip {
     /** What can go wrong. The app has a sentence for each, in the person's language. */
     public enum Why {
         DAMAGED, DAMAGED_AT, CUT_SHORT, LIST_LONG, LIST_BAD, INCOMPLETE, MULTI, STRONG, TOO_SMALL, TOO_MANY, WENT_AWAY, CHECK_FAILED,
-        ZIP_BAD, NO_SUM, ALL_LOCKED, CANT_OPEN, NO_DOWNLOADS, WRONG_PASSWORD
+        ZIP_BAD, NO_SUM, ALL_LOCKED, CANT_OPEN, NO_DOWNLOADS, NO_PLACE, WRONG_PASSWORD
     }
 
     /** A problem that the person can be told about. what: the names and sizes that its sentence needs. */

@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -18,6 +19,8 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import java.util.List;
 
 /** What the screens have in common: the bar at the top, and being told when a job, a share or an update moves on. */
 abstract class Screen extends Activity implements View.OnClickListener {
@@ -62,6 +65,18 @@ abstract class Screen extends Activity implements View.OnClickListener {
         Saver.seen(this);
         work.watcher = Share.watcher = update.watcher = watcher;
         draw();
+        if (Prefs.place(this) != null) look();
+    }
+
+    /** Sees whether the folder that the person chose is still there. */
+    private void look() {
+        new Thread() {
+            @Override public void run() {
+                boolean was = Place.gone(getApplicationContext());
+                Place.look(getApplicationContext());
+                if (was != Place.gone(getApplicationContext())) runOnUiThread(new Runnable() { @Override public void run() { if (!isDestroyed()) draw(); } });
+            }
+        }.start();
     }
 
     @Override protected void onStop() { // the next screen may have started already
@@ -143,12 +158,21 @@ abstract class Screen extends Activity implements View.OnClickListener {
         }
     }
 
-    /** path: such as "Download/Zip splitter/Trip/". */
+    /** Asks before the zip that was split, or those that were unzipped, are deleted. */
+    void askOld(final boolean split) {
+        List<Uri> all = split ? work.old : work.joinedOld;
+        if (all.isEmpty()) return;
+        ask(new AlertDialog.Builder(this).setTitle(all.size() == 1 ? Files.name(this, all.get(0)) : getText(R.string.old_zips))
+                .setMessage(getString(split ? R.string.old_text_split : R.string.old_text, Work.mb(split ? work.oldSize : work.joinedOldSize)))
+                .setNegativeButton(R.string.delete_keep, null)
+                .setPositiveButton(R.string.delete, new DialogInterface.OnClickListener() { @Override public void onClick(DialogInterface d, int which) { work.dropOld(split); } }));
+    }
+
+    /** path: a folder as Place names it. */
     void showFolder(String path) {
-        String folder = path.substring(0, path.length() - 1);
-        Uri dir = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:" + folder);
+        String folder = Place.words(this, path);
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(dir, DocumentsContract.Document.MIME_TYPE_DIR));
+            startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Place.view(path), DocumentsContract.Document.MIME_TYPE_DIR));
         } catch (RuntimeException e) {
             try {
                 startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS));

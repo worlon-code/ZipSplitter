@@ -1,0 +1,14 @@
+<!-- Shown when the app's icon is held. Back leads to the first screen. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="unzip" android:enabled="true" android:icon="@drawable/short_unzip" android:shortcutShortLabel="@string/unzip_now">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="app.zipsplitter" android:targetClass="app.zipsplitter.MainActivity" />
+        <intent android:action="app.zipsplitter.PICK" android:targetPackage="app.zipsplitter" android:targetClass="app.zipsplitter.OpenActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="split" android:enabled="true" android:icon="@drawable/short_split" android:shortcutShortLabel="@string/short_split">
+        <intent android:action="app.zipsplitter.SPLIT" android:targetPackage="app.zipsplitter" android:targetClass="app.zipsplitter.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="make" android:enabled="true" android:icon="@drawable/short_make" android:shortcutShortLabel="@string/make_head">
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="app.zipsplitter" android:targetClass="app.zipsplitter.MainActivity" />
+        <intent android:action="android.intent.action.MAIN" android:targetPackage="app.zipsplitter" android:targetClass="app.zipsplitter.MakeActivity" />
+    </shortcut>
+</shortcuts>

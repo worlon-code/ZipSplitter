@@ -16,10 +16,8 @@ import java.util.Set;
 
 /** One zip: what it becomes, the choices for it, and saving and sharing the smaller zips. */
 public final class SplitActivity extends Screen {
-    static final String PICK = "app.zipsplitter.PICK";
     private static final int ROWS = 100;
 
-    private boolean picking;        // the file picker is open for a tap on the widget
     private boolean changing;       // the choices show again after saving
     private LinearLayout list;
     private List<Zip.Part> shown;   // the parts that the list shows
@@ -30,21 +28,16 @@ public final class SplitActivity extends Screen {
         put(R.layout.split, R.string.split_head);
         list = findViewById(R.id.list);
         taps(R.id.main, R.id.share_all, R.id.show, R.id.change, R.id.go_size, R.id.go_files, R.id.go_gmail, R.id.go_photos, R.id.go_place, R.id.go_big, R.id.go_order);
-        if (old == null) take(getIntent()); else { picking = old.getBoolean("picking"); changing = old.getBoolean("changing"); }
+        if (old == null) take(getIntent()); else changing = old.getBoolean("changing");
     }
 
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putBoolean("picking", picking); b.putBoolean("changing", changing); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putBoolean("changing", changing); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); }
 
-    /** What the widget, or an app that shares a zip, asks for. */
+    /** The zip that AskActivity was given. */
     private void take(Intent i) {
-        if (i == null || i.getAction() == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
-        Uri uri = null;
-        if (Intent.ACTION_VIEW.equals(i.getAction())) uri = i.getData();
-        if (Intent.ACTION_SEND.equals(i.getAction()) && i.getClipData() != null && i.getClipData().getItemCount() > 0) uri = i.getClipData().getItemAt(0).getUri();
-        if (uri == null && !PICK.equals(i.getAction())) return;
-        if (work.busy) { toast(R.string.still_busy); return; }
-        if (uri == null) picking = pick(ZIP); else if ("content".equals(uri.getScheme())) open(uri);
+        if (i == null || !Intent.ACTION_VIEW.equals(i.getAction()) || i.getData() == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (work.busy) toast(R.string.still_busy); else open(i.getData());
     }
 
     private void open(Uri uri) {
@@ -57,7 +50,7 @@ public final class SplitActivity extends Screen {
         shown = null;
         drawn = null;
         super.onStart();
-        if (!picking && nothing()) { leave(); return; }
+        if (nothing()) { leave(); return; }
         replan();
     }
 
@@ -75,7 +68,6 @@ public final class SplitActivity extends Screen {
 
     @Override protected void onActivityResult(int what, int result, Intent data) {
         super.onActivityResult(what, result, data);
-        picking = false;
         if (what == ZIP && result == RESULT_OK && data != null && data.getData() != null && !work.busy) open(data.getData());
     }
 
@@ -151,7 +143,7 @@ public final class SplitActivity extends Screen {
         if (mine) { head = work.busyText; sub = work.job == Work.Job.READ ? null : getString(work.away ? R.string.may_leave : R.string.keep_open); }
         else if (done) { head = Ui.many(this, R.plurals.zips_saved, work.parts.size()); sub = getString(R.string.saved_in, folder()); }
         else if (ready) { head = fits() ? getString(R.string.fits) : Ui.many(this, R.plurals.becomes, work.parts.size()); sub = about(); }
-        else head = getString(work.planning || picking || nothing() ? R.string.planning : R.string.cant);
+        else head = getString(work.planning || nothing() ? R.string.planning : R.string.cant);
         text(R.id.head, head);
         show(R.id.sub, sub != null);
         if (sub != null) text(R.id.sub, sub);
@@ -169,7 +161,7 @@ public final class SplitActivity extends Screen {
         show(R.id.options, options);
         if (options) options();
         show(R.id.change, done && !changing);
-        show(R.id.main, !(work.planning && !ready) && !(busy && !mine) && !picking);
+        show(R.id.main, !(work.planning && !ready) && !(busy && !mine));
         findViewById(R.id.main).setEnabled(!(ready || work.zip == null) ? mine : true);
         Set<String> marked = Prefs.shared(this);
         int left = Collections.frequency(work.saved, null);

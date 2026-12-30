@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/screen" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="vertical">
+    <include layout="@layout/bar" />
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@color/field" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:paddingTop="8dp" android:paddingBottom="@dimen/side">
+            <TextView android:id="@+id/name" style="@style/Text" android:textColor="@color/on_field" android:textSize="20sp" android:textStyle="bold" android:maxLines="3" android:ellipsize="middle" />
+            <TextView style="@style/Text" android:layout_marginTop="6dp" android:text="@string/ask_what" android:textColor="@color/on_field" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle|end" android:paddingTop="6dp">
+            <include android:id="@+id/go_open" layout="@layout/row_go" />
+            <include android:id="@+id/go_split" layout="@layout/row_go" />
+        </LinearLayout>
+    </LinearLayout>
+    </ScrollView>
+</LinearLayout>

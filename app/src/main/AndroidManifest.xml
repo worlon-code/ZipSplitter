@@ -24,21 +24,27 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- singleTask: another app that opens a zip here gets this app's own window, and there is only one split at a time -->
-        <activity android:name=".SplitActivity" android:exported="true" android:launchMode="singleTask" android:label="@string/split_head">
-            <intent-filter android:label="@string/split_zip">
+        <!-- One zip from another app: it asks whether to unzip or split it. Several zips can only be opened together, by OpenActivity. -->
+        <activity android:name=".AskActivity" android:exported="true" android:label="@string/unzip_or_split">
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="application/zip" />
                 <data android:scheme="content" android:mimeType="application/x-zip-compressed" />
+                <data android:scheme="content" android:mimeType="application/x-zip" />
+                <data android:scheme="content" android:mimeType="multipart/x-zip" />
             </intent-filter>
-            <intent-filter android:label="@string/split_zip">
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-zip" />
+                <data android:mimeType="multipart/x-zip" />
             </intent-filter>
         </activity>
+        <!-- singleTask: one that another app's zip opens gets this app's own window, and there is only one split at a time -->
+        <activity android:name=".SplitActivity" android:exported="false" android:launchMode="singleTask" android:label="@string/split_head" />
         <activity android:name=".SizeActivity" android:exported="false" android:label="@string/size_head" android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity android:name=".OwnActivity" android:exported="false" android:label="@string/own_head" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".OpenActivity" android:exported="true" android:launchMode="singleTask" android:label="@string/open_head">

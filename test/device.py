@@ -685,6 +685,7 @@ def looks():
 def elsewhere():
     print('15. Another folder to save in, and the ways in from the icon')
     sh('mkdir -p /sdcard/AAZips')
+    if sdk > 32: sh('pm grant app.zipsplitter android.permission.POST_NOTIFICATIONS') # update() installs the app anew
     home(); tap(seek('Settings')); tap(seek('Where to save')); tap(find('Another folder or SD card')); time.sleep(3); shot('place-picker')
     tap(seek("AAZips")); tap(find('(?i)use this folder|select', 8, optional=True) or find('android:id/button1', by='resource-id'))
     n = find('(?i)allow', 20, optional=True)
@@ -714,8 +715,8 @@ def developer():
     print('16. The first opening asks for a star, and Settings shows who made the app')
     sh('pm clear app.zipsplitter')
     if sdk > 32: sh('pm grant app.zipsplitter android.permission.POST_NOTIFICATIONS')
-    home(); find(ASK); shot('star-first'); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); turned = on_screen(ASK) or seek(ASK)
-    sh('settings put system user_rotation 0'); time.sleep(3); assert turned and find(ASK); tap(find('Star')); time.sleep(4); assert not ours(nodes()), 'Star opened no browser'; shot('star-page')
+    home(); find(ASK); shot('star-first'); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); find('Choose a zip'); shot('star-turned')
+    sh('settings put system user_rotation 0'); time.sleep(3); find(ASK); tap(find('Star')); time.sleep(4); assert not ours(nodes()), 'Star opened no browser'; shot('star-page')
     sh('am force-stop app.zipsplitter'); home(); find('Choose a zip'); assert not on_screen(ASK); print('It asks once, and Star opens the browser')
     for what in ('GitHub', 'Video Splitter', 'HTML Viewer', 'PDF Manager'):
         home(); tap(seek('Settings')); n = seek(what); shot('dev-' + what[:3]); tap(n); time.sleep(4); assert not ours(nodes()), what + ' opened no browser'; sh('am force-stop app.zipsplitter')

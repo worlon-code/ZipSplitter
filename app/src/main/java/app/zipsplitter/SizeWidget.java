@@ -101,12 +101,12 @@ public final class SizeWidget extends AppWidgetProvider {
         return v;
     }
 
-    /** The large button starts a split, shows how far a save is, or shares the next zip. While it shares, the small one next to it starts a split. */
+    /** The large button picks a zip, shows how far a save is, or shares the next zip. While it shares, the small one next to it picks a zip. */
     private static void button(Context c, RemoteViews v, boolean roomy) {
-        PendingIntent pick = MainActivity.with(c, new Intent(c, SplitActivity.class).setAction(SplitActivity.PICK), 0);
+        PendingIntent pick = MainActivity.with(c, new Intent(c, AskActivity.class).setAction(AskActivity.PICK).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), 0);
         Work w = Work.get(c);
         List<Uri> next = w.saving() ? null : Share.waiting(c);
-        v.setViewVisibility(R.id.w_other, next == null || !roomy ? View.GONE : View.VISIBLE); // a small widget has room for one button, and the app starts a split too
+        v.setViewVisibility(R.id.w_other, next == null || !roomy ? View.GONE : View.VISIBLE); // a small widget has room for one button, and the app picks a zip too
         if (w.saving()) {
             v.setTextViewText(R.id.w_choose, c.getString(R.string.widget_saving, w.share / 10 + "%"));
             v.setOnClickPendingIntent(R.id.w_choose, MainActivity.with(c, new Intent(c, SplitActivity.class), 1));

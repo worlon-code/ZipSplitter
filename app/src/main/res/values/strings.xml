@@ -43,7 +43,11 @@
     <string name="still_busy">Still busy with the last zip</string>
 
     <!-- Split -->
-    <string name="split_zip">Split this zip</string>
+    <string name="unzip_or_split">Unzip or split</string>
+    <string name="ask_what">What do you want to do with this zip?</string>
+    <string name="ask_unzip">Take its files out, also with a password.</string>
+    <string name="ask_split_head">Split</string>
+    <string name="ask_split">Make smaller zips from it.</string>
     <string name="split_head">Split a zip</string>
     <string name="reading">Reading the zip</string>
     <string name="planning">Working it out</string>

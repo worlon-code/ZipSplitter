@@ -338,7 +338,7 @@ def names():
     home(); tap(seek('Past splits')); find('They take up .* MB.'); shot('past')
     tap(find('Trip')); n = find(r'Share zip 1 of \d+'); shot('past-open'); tap(n); time.sleep(3); shot('share-one')
     apps = [n for n in nodes() if n.get('text') and n.get('package') != 'app.zipsplitter']
-    print('To share with:', [n['text'] for n in apps]); assert not any(n['text'] == 'Split this zip' for n in apps), 'it offers itself'
+    print('To share with:', [n['text'] for n in apps]); assert not any(n['text'] in ('Unzip or split', 'Zip splitter') for n in apps), 'it offers itself'
     tap(next(n for n in apps if re.fullmatch(r'Bluetooth|Messages|Messaging|Gmail|Drive|Save to Drive|Quick Share|Nearby Share|Chrome|Print', n['text']))); time.sleep(3); shot('app-picked')
     if not find(r'Share zip 2 of \d+', 3, optional=True): back()
     find(r'Share zip 2 of \d+'); find('Shared'); shot('one-shared'); print('The first zip is marked as shared, and the button goes on to the second')
@@ -402,17 +402,17 @@ def widget():
             time.sleep(3); sh('input keyevent 3'); time.sleep(2); find(r'Share zip 2 of \d+', 20); shot('widget-share-next'); print('The widget shared zip 1, and offers zip 2')
         else: print('NOT TESTED: nothing to share on the widget')
         tap(find('Choose a zip|Choose another zip')); time.sleep(3); shot('widget-picker')
-        choose('Backup.zip')
-        print('The widget set 50 MB and opened the picker')
+        choose('Backup.zip'); find('What do you want to do with this zip.'); find(r'Backup\.zip'); shot('widget-asks'); tap(find('Split'))
+        print('The widget set 50 MB, opened the picker, and then asked: unzip or split')
     else:
         print('NOT TESTED: this launcher did not place the widget by itself')
-        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.SplitActivity'); choose('Backup.zip')
+        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.AskActivity'); choose('Backup.zip'); tap(find('Split'))
 
 
 def big():
     print('7. A 1.2 GB zip at 30 MB')
     if not find(r'Backup\.zip', 5, optional=True) or not on_screen(r'\d+ zips'): # the widget part didn't get this far
-        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.SplitActivity'); time.sleep(2); choose('Backup.zip')
+        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.AskActivity'); time.sleep(2); choose('Backup.zip'); tap(find('Split'))
     find(r'\d+ zips', 60); shot('backup')
     tap(find('Size')); shot('size-again'); tap(seek('Gmail')); find('Gmail, under 18 MB'); find('120 zips'); shot('gmail')
     tap(find('Size')); key(30); find('Under 30 MB'); find('40 zips'); t = time.time()
@@ -462,11 +462,29 @@ def trouble():
     sh('cmd locale set-app-locales app.zipsplitter --user 0 --locales en'); home(); find('Choose a zip'); print('Telugu, and back to English')
 
 
+def outside():
+    """Another app opens or shares one zip, and lets only the screen that asks read it."""
+    print('9. A zip from another app: unzip or split')
+    sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Office.zip'); time.sleep(3)
+    number = re.search(r'_id=(\d+), _display_name=Office\.zip', sh('content query --uri content://media/external/file --projection _id:_display_name'))[1]
+    zip = f'content://media/external/file/{number}'
+    ways = {'opened': f'-a android.intent.action.VIEW -d {zip} -t application/zip', 'shared': f'-a android.intent.action.SEND -t application/zip --eu android.intent.extra.STREAM {zip}'}
+    for way, intent in ways.items():
+        for answer in ('Unzip', 'Split'):
+            sh('am force-stop app.zipsplitter')
+            sh(f'am start -W {intent} --grant-read-uri-permission -n app.zipsplitter/.AskActivity')
+            find('What do you want to do with this zip.'); find(r'Office\.zip'); shot(f'{way}-asks'); tap(find(answer))
+            if answer == 'Split': find(r'\d+ zips|Fits in one zip', 60)
+            else: tap(find(r'Unzip [\d,]+ files?', 60)); find(r'[\d,]+ files are in .*', 90)
+            shot(f'{way}-{answer}'); print(f'A zip that another app {way}: {answer}')
+    home()
+
+
 def leave():
-    print('9. Leaving the file picker')
+    print('10. Leaving the file picker')
     for k in range(3): # the widget's way in, left again without a zip
-        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.SplitActivity'); time.sleep(3); find('Show roots'); back(); home()
-        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.SplitActivity'); time.sleep(3)
+        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.AskActivity'); time.sleep(3); find('Show roots'); back(); home()
+        sh('am start -W -a app.zipsplitter.PICK -n app.zipsplitter/.AskActivity'); time.sleep(3)
         for _ in range(6): sh('input keyevent 4')
         time.sleep(1); home(); find('Choose a zip')
         if k == 0: sh('cmd uimode night yes'); time.sleep(2); home()
@@ -474,7 +492,7 @@ def leave():
 
 
 def update():
-    print('10. An update from version 0.9, offered by a release')
+    print('11. An update from version 0.9, offered by a release')
     import functools, http.server, json, threading
     new = re.search(r"versionName '(.*)'", open('app/build.gradle').read())[1]
     data = open(APK, 'rb').read()
@@ -511,7 +529,7 @@ def update():
 
 def low():
     if sdk > 29: return
-    print('11. A phone with little memory')
+    print('13. A phone with little memory')
     adb('root'); time.sleep(3); wait()
     sh('setprop dalvik.vm.heapgrowthlimit 16m; setprop dalvik.vm.heapsize 16m; setprop sys.boot_completed 0; stop; start'); end = time.time() + 180 # the emulator does this by itself now and then
     while sh('getprop sys.boot_completed', check=False).strip() != '1': assert time.time() < end, 'Android did not start again'; time.sleep(3)
@@ -617,7 +635,7 @@ def passwords():
 
 
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, leave, update, passwords, low):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, outside, leave, update, passwords, low):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

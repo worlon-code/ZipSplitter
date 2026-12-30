@@ -47,9 +47,9 @@ public final class OpenActivity extends Screen implements AdapterView.OnItemClic
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); }
 
-    /** Another app shares some zips with this screen. */
+    /** Another app shares some zips with this screen, or AskActivity passes one on. */
     private void take(Intent i) {
-        if (i == null || !Intent.ACTION_SEND_MULTIPLE.equals(i.getAction()) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (i == null || !Intent.ACTION_SEND_MULTIPLE.equals(i.getAction()) && !Intent.ACTION_VIEW.equals(i.getAction()) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (work.busy) toast(R.string.still_busy); else open(i);
     }
 

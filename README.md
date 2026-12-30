@@ -16,6 +16,7 @@ Splits a big zip into smaller, ordinary zips that each stay under a size you set
 - Lists your past splits, to share them again or delete them.
 - Goes on saving while you use other apps or turn the screen off, and shows how far it is in a notification. When it's done, share the next zip from the notification or the widget.
 - Cuts a single file that is over your size into pieces.
+- Asks whether to unzip or split when another app opens or shares a zip with it, or when you pick one from the widget.
 - Unzips one zip or several into one folder, with a tick for each file, puts cut files back together, and opens zips in parts (`.z01`, `.zip.001`).
 - Unzips files that have a password, locked with AES or with the old ZipCrypto. PKWARE's strong encryption isn't supported.
 - Keeps passwords, if you ask it to, and tries them on a locked zip by itself. They are encrypted with a key that stays in the phone, and you can see or delete them under Settings.
@@ -58,7 +59,7 @@ Each push runs the tests and builds the app in GitHub Actions. That build is sig
 - `Saver.java`: keeps a save going in the background, with its notification.
 - `Update.java`: finds, downloads and installs a new release.
 - `Screen.java`: what every screen shares. `Ui.java` and `Keys.java` hold its small parts.
-- `MainActivity.java` (the first screen), `SplitActivity.java`, `SizeActivity.java`, `OwnActivity.java`, `FilesActivity.java`, `PastActivity.java`, `OpenActivity.java`, `PasswordActivity.java`, `MakeActivity.java`, `SavedActivity.java`, `InsideActivity.java`, `NextActivity.java`, `UpdateActivity.java` and `SettingsActivity.java`: the screens.
+- `MainActivity.java` (the first screen), `AskActivity.java` (unzip or split?), `SplitActivity.java`, `SizeActivity.java`, `OwnActivity.java`, `FilesActivity.java`, `PastActivity.java`, `OpenActivity.java`, `PasswordActivity.java`, `MakeActivity.java`, `SavedActivity.java`, `InsideActivity.java`, `NextActivity.java`, `UpdateActivity.java` and `SettingsActivity.java`: the screens.
 - `SizeWidget.java`: the widget.
 - `res/values`, `res/values-te` and `res/values-hi`: the words in English, Telugu and Hindi. A new text goes into all three.
 - `test/device.py`: uses the app on an emulator and compares what it saved with the original.

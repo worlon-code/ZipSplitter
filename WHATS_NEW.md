@@ -2,6 +2,10 @@
 
 The app shows the part for a new version before it updates, and the release page shows it too. Write one short line for each change, for the people who use the app. Newest first.
 
+## 1.7
+
+- Open or share a zip with Zip splitter, or pick one from the widget, and it asks: unzip or split?
+
 ## 1.6
 
 - Unzip files that have a password.

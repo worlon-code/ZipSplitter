@@ -143,7 +143,7 @@ public final class Share extends BroadcastReceiver {
         PendingIntent picked = PendingIntent.getBroadcast(a, 0, new Intent(a, Share.class).putExtra("ids", ids), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
         try {
             a.startActivity(Intent.createChooser(i, null, picked.getIntentSender())
-                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {new ComponentName(a, SplitActivity.class), new ComponentName(a, OpenActivity.class)})); // no use to share with itself
+                    .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] {new ComponentName(a, AskActivity.class), new ComponentName(a, OpenActivity.class)})); // no use to share with itself
         } catch (RuntimeException e) { // too many files for one message between apps
             Toast.makeText(a, R.string.share_too_many, Toast.LENGTH_LONG).show();
         }

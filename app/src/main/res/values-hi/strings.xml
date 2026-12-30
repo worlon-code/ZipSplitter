@@ -37,7 +37,11 @@
     <string name="still_busy">पिछली ज़िप पर काम अभी चल रहा है</string>
 
     <!-- Split -->
-    <string name="split_zip">इस ज़िप को बाँटें</string>
+    <string name="unzip_or_split">अनज़िप करें या बाँटें</string>
+    <string name="ask_what">इस ज़िप का क्या करना है?</string>
+    <string name="ask_unzip">इसकी फ़ाइलें बाहर निकालें, पासवर्ड हो तब भी।</string>
+    <string name="ask_split_head">बाँटें</string>
+    <string name="ask_split">इससे छोटी ज़िप बनाएँ।</string>
     <string name="split_head">ज़िप बाँटें</string>
     <string name="reading">ज़िप पढ़ी जा रही है</string>
     <string name="planning">हिसाब लगाया जा रहा है</string>

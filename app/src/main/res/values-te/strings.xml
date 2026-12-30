@@ -37,7 +37,11 @@
     <string name="still_busy">ముందు ఇచ్చిన జిప్ పని ఇంకా జరుగుతోంది</string>
 
     <!-- Split -->
-    <string name="split_zip">ఈ జిప్‌ను విడగొట్టండి</string>
+    <string name="unzip_or_split">అన్‌జిప్ లేదా విడగొట్టండి</string>
+    <string name="ask_what">ఈ జిప్‌తో ఏం చేయాలి?</string>
+    <string name="ask_unzip">దీనిలోని ఫైళ్లను బయటకు తీయండి, పాస్‌వర్డ్ ఉన్నా సరే.</string>
+    <string name="ask_split_head">విడగొట్టండి</string>
+    <string name="ask_split">దీని నుండి చిన్న జిప్‌లు చేయండి.</string>
     <string name="split_head">జిప్‌ను విడగొట్టండి</string>
     <string name="reading">జిప్‌ను చదువుతోంది</string>
     <string name="planning">లెక్కిస్తోంది</string>

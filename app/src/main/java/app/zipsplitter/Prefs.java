@@ -129,6 +129,10 @@ final class Prefs {
     static boolean asked(Context c) { return of(c).getBoolean("asked", false); }
     static void asked(Context c, boolean on) { of(c).edit().putBoolean("asked", on).apply(); }
 
+    /** The version that last asked for a star, or null. */
+    static String starred(Context c) { return of(c).getString("starred", null); }
+    static void starred(Context c, String version) { of(c).edit().putString("starred", version).apply(); }
+
     /** When the app last heard from GitHub about updates. */
     static long checked(Context c) { return of(c).getLong("checked", 0); }
     static void checked(Context c, long at) { of(c).edit().putLong("checked", at).apply(); }

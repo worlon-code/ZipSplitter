@@ -365,4 +365,13 @@
     <string name="old_zips">పాత జిప్‌లు</string>
     <string name="old_text">ఫైళ్లన్నీ అన్‌జిప్ అయి సేవ్ అయ్యాయి. తొలగిస్తే %1$s ఖాళీ అవుతుంది. తిరిగి తేలేరు.</string>
     <string name="old_text_split">దీని ఫైళ్లన్నీ కొత్త జిప్‌లలో ఉన్నాయి. పాత జిప్ తొలగిస్తే %1$s ఖాళీ అవుతుంది. తిరిగి తేలేరు.</string>
+    <string name="dev_head">డెవలపర్</string>
+    <string name="apps_head">ఇతర యాప్‌లు</string>
+    <string name="app_video_text">పెద్ద వీడియోలను మళ్లీ ఎన్‌కోడ్ చేయకుండా ఫోన్‌లోనే విడగొట్టండి, కలపండి.</string>
+    <string name="app_html_text">HTML, Markdown, CSV, ఇతర టెక్స్ట్ ఫైళ్లను తెరవండి, చూడండి, మార్చండి.</string>
+    <string name="app_pdf_text">PDFలను తెరవండి, మార్చండి, భద్రపరచండి, సంతకం చేయండి.</string>
+    <string name="star_text">యాప్ నచ్చితే GitHubలో దీనికి స్టార్ ఇవ్వండి</string>
+    <string name="star_go">స్టార్ ఇవ్వండి</string>
+    <string name="star_no">ఇప్పుడు కాదు</string>
+    <string name="no_browser">వెబ్ పేజీలు తెరిచే యాప్ ఈ ఫోన్‌లో లేదు</string>
 </resources>

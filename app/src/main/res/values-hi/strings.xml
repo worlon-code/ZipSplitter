@@ -365,4 +365,13 @@
     <string name="old_zips">पुरानी ज़िप</string>
     <string name="old_text">सभी फ़ाइलें अनज़िप होकर सेव हो चुकी हैं। मिटाने से %1$s जगह खाली होगी। यह वापस नहीं आएगी।</string>
     <string name="old_text_split">इसकी सभी फ़ाइलें नई ज़िप में हैं। पुरानी ज़िप मिटाने से %1$s जगह खाली होगी। वह वापस नहीं आएगी।</string>
+    <string name="dev_head">डेवलपर</string>
+    <string name="apps_head">दूसरे ऐप</string>
+    <string name="app_video_text">फ़ोन पर ही बड़े वीडियो बाँटें और जोड़ें, दोबारा एन्कोड किए बिना।</string>
+    <string name="app_html_text">HTML, Markdown, CSV और दूसरी टेक्स्ट फ़ाइलें खोलें, देखें और बदलें।</string>
+    <string name="app_pdf_text">PDF खोलें, बदलें, सुरक्षित करें और साइन करें।</string>
+    <string name="star_text">ऐप पसंद आया हो तो GitHub पर इसे स्टार दें</string>
+    <string name="star_go">स्टार दें</string>
+    <string name="star_no">अभी नहीं</string>
+    <string name="no_browser">इस फ़ोन में वेब पेज खोलने वाला ऐप नहीं है</string>
 </resources>

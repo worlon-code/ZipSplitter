@@ -15,14 +15,14 @@ import android.widget.Switch;
 
 import java.util.Locale;
 
-/** The widget, the language, where to save, updates, and the note that goes along with a zip. */
+/** The widget, the language, where to save, updates, the note that goes along with a zip, and who made the app. */
 public final class SettingsActivity extends Screen {
     private static final int FOLDER = 3;
 
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
         put(R.layout.settings, R.string.settings);
-        taps(R.id.go_widget, R.id.go_saved, R.id.go_where, R.id.go_language, R.id.go_update, R.id.note, R.id.inside);
+        taps(R.id.go_widget, R.id.go_saved, R.id.go_where, R.id.go_language, R.id.go_update, R.id.note, R.id.inside, R.id.dev, R.id.dev_go, R.id.app_video, R.id.app_html, R.id.app_pdf);
         AppWidgetManager m = getSystemService(AppWidgetManager.class);
         show(R.id.go_widget, m != null && m.isRequestPinAppWidgetSupported());
         show(R.id.go_language, Build.VERSION.SDK_INT >= 33); // older phones have one language for all apps
@@ -30,6 +30,11 @@ public final class SettingsActivity extends Screen {
         row(R.id.go_saved, getText(R.string.saved_head), getText(R.string.saved_text));
         Locale l = getResources().getConfiguration().getLocales().get(0);
         row(R.id.go_language, getText(R.string.language), new Locale(getString(R.string.language_code)).getDisplayLanguage(l));
+        text(R.id.dev_name, About.NAME);
+        text(R.id.dev_link, About.SHORT);
+        row(R.id.app_video, getText(R.string.app_video), getText(R.string.app_video_text));
+        row(R.id.app_html, getText(R.string.app_html), getText(R.string.app_html_text));
+        row(R.id.app_pdf, getText(R.string.app_pdf), getText(R.string.app_pdf_text));
         findViewById(R.id.note).setAccessibilityDelegate(new Toggle(R.id.note_on));
         findViewById(R.id.inside).setAccessibilityDelegate(new Toggle(R.id.inside_on));
     }
@@ -63,6 +68,10 @@ public final class SettingsActivity extends Screen {
         else if (id == R.id.go_where) choose(getText(R.string.place_head), new int[] {R.string.place_downloads, R.string.place_other}, Prefs.place(this) == null ? 0 : 1, new Choice() {
             @Override public void take(int answer) { if (answer == 0) { Prefs.place(SettingsActivity.this, null); draw(); } else folder(); }
         });
+        else if (id == R.id.dev || id == R.id.dev_go) web(About.HOME);
+        else if (id == R.id.app_video) web(About.VIDEO);
+        else if (id == R.id.app_html) web(About.HTML);
+        else if (id == R.id.app_pdf) web(About.PDF);
         else if (id == R.id.go_language) language();
         else if (id == R.id.go_widget) {
             AppWidgetManager m = getSystemService(AppWidgetManager.class);

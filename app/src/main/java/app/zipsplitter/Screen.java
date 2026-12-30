@@ -110,6 +110,10 @@ abstract class Screen extends Activity implements View.OnClickListener {
     }
 
     void go(Class<? extends Activity> to) { startActivity(new Intent(this, to)); }
+    /** Opens a page in the browser. */
+    void web(String page) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page))); } catch (ActivityNotFoundException e) { toast(R.string.no_browser); }
+    }
     void toast(int text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
 
     void ask(AlertDialog.Builder b) { if (question != null) question.dismiss(); question = b.show(); }

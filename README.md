@@ -62,7 +62,7 @@ Each push runs the tests and builds the app in GitHub Actions. That build is sig
 - `Work.java`: the job in hand, on its own thread.
 - `Saver.java`: keeps a save going in the background, with its notification.
 - `Update.java`: finds, downloads and installs a new release.
-- `Screen.java`: what every screen shares. `Ui.java` and `Keys.java` hold its small parts.
+- `Screen.java`: what every screen shares. `About.java`: the developer, their other apps and the star ask. `Ui.java` and `Keys.java` hold its small parts.
 - `MainActivity.java` (the first screen), `AskActivity.java` (unzip or split?), `SplitActivity.java`, `SizeActivity.java`, `OwnActivity.java`, `FilesActivity.java`, `PastActivity.java`, `OpenActivity.java`, `PasswordActivity.java`, `MakeActivity.java`, `SavedActivity.java`, `InsideActivity.java`, `SeeActivity.java` (one file of a zip, which `SeeFiles.java` lets another app open), `NextActivity.java`, `UpdateActivity.java` and `SettingsActivity.java`: the screens.
 - `SizeWidget.java`: the widget.
 - `res/values`, `res/values-te` and `res/values-hi`: the words in English, Telugu and Hindi. A new text goes into all three.

@@ -524,7 +524,8 @@ def update():
     tap(find('(?i)update|install', 60)); end = time.time() + 90
     while version() != new and time.time() < end: time.sleep(2)
     shot('updated'); assert version() == new, version()
-    print('UPDATED from 0.9 to', version()); home(); tap(seek('Settings')); find(f'You have version {new}.'); shot('new-version')
+    print('UPDATED from 0.9 to', version()); home(); find(ASK); shot('star-after-update'); tap(find('Not now')); time.sleep(1); assert not on_screen(ASK)
+    sh('am force-stop app.zipsplitter'); home(); assert not on_screen(ASK); print('It asks for a star once after the update'); tap(seek('Settings')); find(f'You have version {new}.'); shot('new-version')
 
 
 def low():
@@ -683,30 +684,46 @@ def looks():
 
 def elsewhere():
     print('15. Another folder to save in, and the ways in from the icon')
-    sh('mkdir -p /sdcard/Zips')
+    sh('mkdir -p /sdcard/AAZips')
     home(); tap(seek('Settings')); tap(seek('Where to save')); tap(find('Another folder or SD card')); time.sleep(3); shot('place-picker')
-    tap(seek('Zips')); tap(find('(?i)use this folder|select', 8, optional=True) or find('android:id/button1', by='resource-id'))
+    tap(seek("AAZips")); tap(find('(?i)use this folder|select', 8, optional=True) or find('android:id/button1', by='resource-id'))
     n = find('(?i)allow', 20, optional=True)
     if n: tap(n)
-    find('Zips/Zip splitter', 20); shot('place-chosen')
-    push('Office.zip'); together(['Office.zip']); find(r'[\d,]+ files are in Zips/Zip splitter/Opened/Office\..*', 90); shot('place-unzipped')
-    whole = zipfile.ZipFile('Office.zip'); subprocess.run(['rm', '-rf', 'far']); adb('pull', '/sdcard/Zips/Zip splitter/Opened/Office', 'far')
+    find('AAZips/Zip splitter', 20); shot('place-chosen')
+    push('Office.zip'); together(['Office.zip']); find(r'[\d,]+ files are in AAZips/Zip splitter/Opened/Office\..*', 90); shot('place-unzipped')
+    whole = zipfile.ZipFile('Office.zip'); subprocess.run(['rm', '-rf', 'far']); adb('pull', '/sdcard/AAZips/Zip splitter/Opened/Office', 'far')
     got = {os.path.relpath(f'{d}/{f}', 'far'): open(f'{d}/{f}', 'rb').read() for d, _, fs in os.walk('far') for f in fs}
     want = {n: whole.read(n) for n in whole.namelist() if not n.endswith('/')}
     assert sorted(got.values()) == sorted(want.values()), (list(got), list(want)); print('MATCH: unzipped into the chosen folder')
     home(); tap(find('.* MB, change the size')); tap(find(r'.*:id/size', by='resource-id')); sh('input text 5; input keyevent 66'); tap(find('Choose a zip')); choose('Office.zip'); save()
-    find('In Zips/Zip splitter/Office', 60); shot('place-split'); files = [f for f in sh('ls "/sdcard/Zips/Zip splitter/Office"').split('\n') if f]
+    find('In AAZips/Zip splitter/Office', 60); shot('place-split'); files = [f for f in sh('ls "/sdcard/AAZips/Zip splitter/Office"').split('\n') if f]
     assert files and all(f.endswith('.zip') for f in files), files; tap(find('Show the folder')); time.sleep(3); shot('place-folder'); back()
     home(); tap(seek('Past splits')); find('Office.*', 20); shot('place-past'); tap(find('Office.*')); tap(find('Delete|Delete all')); tap([n for n in nodes() if n.get('text', '').lower() == 'delete'][-1]); time.sleep(3)
-    assert 'Office' not in sh('ls "/sdcard/Zips/Zip splitter"').split('\n'); print('Split there, seen in the past splits, and deleted')
-    sh('mv /sdcard/Zips /sdcard/Zips2'); home(); tap(seek('Settings')); find('The chosen folder can.t be found.*', 20); shot('place-gone'); sh('mv /sdcard/Zips2 /sdcard/Zips')
-    home(); tap(seek('Settings')); find('Zips/Zip splitter', 20); tap(seek('Where to save')); tap(find('Downloads')); find('Download/Zip splitter'); print('A folder that is gone is told, and comes back')
+    assert 'Office' not in sh('ls "/sdcard/AAZips/Zip splitter"').split('\n'); print('Split there, seen in the past splits, and deleted')
+    sh('mv /sdcard/AAZips /sdcard/AAZips2'); home(); tap(seek('Settings')); find('The chosen folder can.t be found.*', 20); shot('place-gone'); sh('mv /sdcard/AAZips2 /sdcard/AAZips')
+    home(); tap(seek('Settings')); find('AAZips/Zip splitter', 20); tap(seek('Where to save')); tap(find('Downloads')); find('Download/Zip splitter'); print('A folder that is gone is told, and comes back')
     ids = set(re.findall(r'ShortcutInfo \{id=(\w+)', sh('dumpsys shortcut | grep -A60 app.zipsplitter'))); print('On the icon:', ids or 'not listed here')
     home(); sh('am start -W -a app.zipsplitter.SPLIT -f 0x10008000 -n app.zipsplitter/.MainActivity'); time.sleep(3); find('Show roots'); back(); find('Choose a zip'); print('Split, from the icon, opens the file picker')
 
 
+
+ASK = 'If you like the app, please star it on GitHub'
+
+
+def developer():
+    print('16. The first opening asks for a star, and Settings shows who made the app')
+    sh('pm clear app.zipsplitter')
+    if sdk > 32: sh('pm grant app.zipsplitter android.permission.POST_NOTIFICATIONS')
+    home(); find(ASK); shot('star-first'); sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); time.sleep(3); turned = on_screen(ASK) or seek(ASK)
+    sh('settings put system user_rotation 0'); time.sleep(3); assert turned and find(ASK); tap(find('Star')); time.sleep(4); assert not ours(nodes()), 'Star opened no browser'; shot('star-page')
+    sh('am force-stop app.zipsplitter'); home(); find('Choose a zip'); assert not on_screen(ASK); print('It asks once, and Star opens the browser')
+    for what in ('GitHub', 'Video Splitter', 'HTML Viewer', 'PDF Manager'):
+        home(); tap(seek('Settings')); n = seek(what); shot('dev-' + what[:3]); tap(n); time.sleep(4); assert not ours(nodes()), what + ' opened no browser'; sh('am force-stop app.zipsplitter')
+    print('The developer card and the three other apps open the browser')
+
+
 failed = []
-for part in (split, rejoin, names, ways, light, widget, big, trouble, outside, leave, update, passwords, several, looks, elsewhere, low):
+for part in (split, rejoin, names, ways, light, widget, big, trouble, outside, leave, update, passwords, several, looks, elsewhere, developer, low):
     if sys.argv[4:] and part.__name__ not in sys.argv[4:]: continue
     try: part()
     except (SystemExit, Exception) as e:

@@ -371,4 +371,18 @@
     <string name="old_zips">The old zips</string>
     <string name="old_text">All the files are unzipped and saved. Deleting this frees %1$s and can’t be undone.</string>
     <string name="old_text_split">All its files are in the new zips. Deleting the old one frees %1$s and can’t be undone.</string>
+    <string name="dev_letter" translatable="false">W</string>
+    <string name="dev_go" translatable="false">GitHub</string>
+    <string name="app_video" translatable="false">Video Splitter</string>
+    <string name="app_html" translatable="false">HTML Viewer</string>
+    <string name="app_pdf" translatable="false">PDF Manager</string>
+    <string name="dev_head">Developer</string>
+    <string name="apps_head">Other apps</string>
+    <string name="app_video_text">Split and merge large videos on your phone without re-encoding them.</string>
+    <string name="app_html_text">Open, preview and edit HTML, Markdown, CSV and other text files.</string>
+    <string name="app_pdf_text">Open, edit, protect and sign PDFs.</string>
+    <string name="star_text">If you like the app, please star it on GitHub</string>
+    <string name="star_go">Star</string>
+    <string name="star_no">Not now</string>
+    <string name="no_browser">No app on this phone opens web pages</string>
 </resources>

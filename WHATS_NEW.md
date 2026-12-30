@@ -2,6 +2,15 @@
 
 The app shows the part for a new version before it updates, and the release page shows it too. Write one short line for each change, for the people who use the app. Newest first.
 
+## 1.8
+
+- Share photos or files to Zip splitter to make one zip, or several under your size.
+- Look at a photo, PDF or other file before you unzip.
+- Delete the old zip once its files are saved.
+- Hold the app's icon to go straight to Unzip, Split or Make a zip.
+- Save to an SD card or any folder.
+- Settings shows who made the app and their other apps.
+
 ## 1.7
 
 - Open or share a zip with Zip splitter, or pick one from the widget, and it asks: unzip or split?

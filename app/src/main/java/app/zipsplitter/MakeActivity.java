@@ -39,7 +39,33 @@ public final class MakeActivity extends Screen {
         choice(R.id.weak, R.string.lock_weak, R.string.lock_weak_text);
         choice(R.id.smaller, R.string.pack_small, R.string.pack_small_text);
         choice(R.id.faster, R.string.pack_fast, R.string.pack_fast_text);
-        taps(R.id.main, R.id.add_files, R.id.add_folder, R.id.eye, R.id.remember, R.id.strong, R.id.weak, R.id.smaller, R.id.faster, R.id.split, R.id.show, R.id.another);
+        taps(R.id.main, R.id.add_files, R.id.add_folder, R.id.eye, R.id.remember, R.id.strong, R.id.weak, R.id.smaller, R.id.faster, R.id.split, R.id.show, R.id.another, R.id.go_many, R.id.go_size);
+        if (old == null) take(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); take(i); }
+
+    /** Files that another app shares. */
+    private void take(Intent i) {
+        String what = i == null ? null : i.getAction();
+        if (!Intent.ACTION_SEND.equals(what) && !Intent.ACTION_SEND_MULTIPLE.equals(what) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        List<Uri> all = new ArrayList<>();
+        ClipData c = i.getClipData();
+        if (c != null) for (int k = 0; k < c.getItemCount(); k++) all.add(c.getItemAt(k).getUri());
+        else if (Intent.ACTION_SEND.equals(what)) all.add((Uri) i.getParcelableExtra(Intent.EXTRA_STREAM));
+        else { List<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (l != null) all.addAll(l); }
+        for (int k = all.size() - 1; k >= 0; k--) if (all.get(k) == null || !"content".equals(all.get(k).getScheme())) all.remove(k);
+        if (work.busy) { toast(R.string.still_busy); return; }
+        if (all.isEmpty()) { toast(R.string.why_cant_open); return; }
+        work.shared(all);
+        name.setText("");
+        password.setText("");
+    }
+
+    /** Back to the first screen, also when another app opened this one. */
+    @Override public void onBackPressed() {
+        if (isTaskRoot()) startActivity(new Intent(this, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER));
+        finish();
     }
 
     private abstract static class Typed implements TextWatcher {
@@ -65,6 +91,12 @@ public final class MakeActivity extends Screen {
     }
 
     @Override void draw() {
+        if (work.apart) { // the new zip is over the size, so it is a split from here on
+            work.apart = false;
+            go(SplitActivity.class);
+            finish();
+            return;
+        }
         boolean busy = work.busy && work.job == Work.Job.MAKE;
         Work.Made made = busy ? null : work.made;
         awake(busy && !work.away);
@@ -87,7 +119,7 @@ public final class MakeActivity extends Screen {
         }
         if (made != null) {
             text(R.id.head, getString(R.string.zip_is_saved, made.name));
-            text(R.id.sub, getString(R.string.made_sizes, Work.mb(made.was), Work.mb(made.now)) + "\n" + getString(R.string.saved_in, Files.NEW_ZIPS.substring(0, Files.NEW_ZIPS.length() - 1)));
+            text(R.id.sub, getString(R.string.made_sizes, Work.mb(made.was), Work.mb(made.now)) + "\n" + getString(R.string.saved_in, Place.words(this, work.madeFolder)));
             long limit = Prefs.limit(Prefs.size(this));
             show(R.id.split, limit > 0 && made.now > limit);
             text(R.id.split, getString(R.string.split_it, Prefs.size(this)));
@@ -104,7 +136,13 @@ public final class MakeActivity extends Screen {
         ((android.widget.CheckBox) findViewById(R.id.remember)).setChecked(work.remember);
         ((RadioButton) findViewById(work.weak ? R.id.weak : R.id.strong)).setChecked(true);
         ((RadioButton) findViewById(work.faster ? R.id.faster : R.id.smaller)).setChecked(true);
-        text(R.id.main, getText(R.string.make_now));
+        int into = Prefs.into(this), app = Prefs.app(this);
+        String size = Prefs.size(this);
+        boolean several = Prefs.several(this);
+        row(R.id.go_many, getText(R.string.many_head), getText(several ? R.string.many_several : R.string.many_one));
+        show(R.id.go_size, several);
+        row(R.id.go_size, getText(R.string.opt_size), into > 0 ? Ui.many(this, R.plurals.zips, into) : app < 0 ? getString(R.string.opt_size_mb, size) : getString(R.string.opt_size_app, Prefs.named(this, app)[0], size));
+        text(R.id.main, getText(several ? R.string.make_several : R.string.make_now));
         can(R.id.main, !work.picks.isEmpty() && !work.busy);
         can(R.id.add_files, !work.busy);
         can(R.id.add_folder, !work.busy);
@@ -131,11 +169,15 @@ public final class MakeActivity extends Screen {
         if (id == R.id.remove) work.remove((Integer) v.getTag());
         else if (id == R.id.add_files) ask(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), FILES);
         else if (id == R.id.add_folder) ask(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE);
+        else if (id == R.id.go_size) go(SizeActivity.class);
+        else if (id == R.id.go_many) choose(getText(R.string.many_head), new int[] {R.string.many_one, R.string.many_several}, Prefs.several(this) ? 1 : 0, new Choice() {
+            @Override public void take(int answer) { Prefs.several(MakeActivity.this, answer == 1); draw(); }
+        });
         else if (id == R.id.eye) PasswordActivity.reveal(password, (TextView) v);
         else if (id == R.id.remember) work.remember = ((android.widget.CheckBox) v).isChecked();
         else if (id == R.id.strong || id == R.id.weak) work.weak = id == R.id.weak;
         else if (id == R.id.smaller || id == R.id.faster) work.faster = id == R.id.faster;
-        else if (id == R.id.show) showFolder(Files.NEW_ZIPS);
+        else if (id == R.id.show) { if (work.made != null) showFolder(work.madeFolder); }
         else if (id == R.id.another) { work.made = null; work.madeSaid = null; name.setText(""); password.setText(""); draw(); }
         else if (id == R.id.split) {
             if (work.busy || work.made == null) return;

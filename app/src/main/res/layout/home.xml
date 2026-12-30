@@ -14,10 +14,17 @@
             <Button android:id="@+id/choose" style="@style/Btn.Main" android:layout_marginTop="10dp" android:minHeight="60dp" android:textSize="18sp" android:text="@string/choose" />
             <TextView style="@style/Text" android:layout_marginTop="12dp" android:text="@string/stays" android:textColor="@color/on_field" android:textSize="14sp" />
         </LinearLayout>
+        <LinearLayout android:id="@+id/star" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="@dimen/side" android:layout_marginEnd="@dimen/side" android:layout_marginTop="16dp" android:orientation="vertical" android:background="@drawable/card" android:padding="16dp" android:visibility="gone">
+            <TextView style="@style/Text" android:text="@string/star_text" android:textColor="@color/on_field" android:textStyle="bold" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:baselineAligned="false">
+                <Button android:id="@+id/star_no" style="@style/Btn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:text="@string/star_no" />
+                <Button android:id="@+id/star_go" style="@style/Btn.Main" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="10dp" android:text="@string/star_go" />
+            </LinearLayout>
+        </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle" android:paddingTop="6dp" android:paddingBottom="6dp">
             <include android:id="@+id/go_update" layout="@layout/row_go" />
             <include android:id="@+id/go_zip" layout="@layout/row_go" />
-                        <include android:id="@+id/go_open" layout="@layout/row_go" />
+            <include android:id="@+id/go_open" layout="@layout/row_go" />
             <include android:id="@+id/go_make" layout="@layout/row_go" />
             <include android:id="@+id/go_past" layout="@layout/row_go" />
             <include android:id="@+id/go_settings" layout="@layout/row_go" />

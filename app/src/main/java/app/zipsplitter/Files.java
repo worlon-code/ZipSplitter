@@ -3,10 +3,13 @@ package app.zipsplitter;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import android.os.StatFs;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
@@ -38,12 +41,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** Reading a picked file from any place in it, and saving new ones to Downloads. */
+/** Reading a picked file from any place in it, and saving new ones to Downloads or to the Place that the person chose. */
 final class Files {
     static final String HOME = Environment.DIRECTORY_DOWNLOADS + "/Zip splitter/";
-    private static final String MADE = "Made";
-    /** Where the zips that the person makes go. */
-    static final String NEW_ZIPS = HOME + MADE + "/";
+    static final String MADE = "Made";
     private Files() {}
 
     static final class Picked implements Zip.Source, Closeable {
@@ -87,6 +88,9 @@ final class Files {
             throw new Zip.Problem(Zip.Why.CANT_OPEN);
         }
     }
+
+    /** A zip in the app's cache. It is deleted when this closes. */
+    static Picked own(File f) throws IOException { return new Picked(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY), f); }
 
     /** Holds the changed photos of the open zip. Its file has no name any more, so the phone frees it when this closes or the app ends. */
     static final class Store implements Zip.Source, Closeable {
@@ -209,10 +213,17 @@ final class Files {
         return new StatFs(Environment.getExternalStorageDirectory().getPath()).getAvailableBytes();
     }
 
-    /** A folder in Downloads that this app hasn't used yet, so a second go never mixes with the first. */
+    /** Where the zips that the person makes go. */
+    static String newZips(Context c) { return Place.home(c) + MADE + "/"; }
+
+    /** A folder that this app hasn't used yet, so a second go never mixes with the first. */
     static String folder(Context c, String base) {
         for (int k = base.equalsIgnoreCase(MADE) ? 2 : 1; ; k++) { // that folder is for new zips
-            String path = HOME + base + (k == 1 ? "" : " (" + k + ")") + "/";
+            String path = Place.home(c) + base + (k == 1 ? "" : " (" + k + ")") + "/";
+            if (Place.far(path)) {
+                if (Place.there(c, path)) continue;
+                return path;
+            }
             try (Cursor q = c.getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[] {MediaStore.Downloads._ID},
                     MediaStore.Downloads.RELATIVE_PATH + " LIKE ? ESCAPE '\\'", new String[] {path.replaceAll("[\\\\%_]", "\\\\$0") + "%"}, null)) {
                 if (q == null || q.getCount() == 0) return path;
@@ -242,7 +253,7 @@ final class Files {
                 String path = q.getString(4), name = q.getString(1);
                 if (path == null || name == null) continue;
                 if (path.indexOf('/', HOME.length()) != path.length() - 1 && path.length() > HOME.length()) continue; // files that came out of zips
-                if (path.equalsIgnoreCase(NEW_ZIPS)) continue; // zips that the person made are no split
+                if (path.equalsIgnoreCase(HOME + MADE + "/")) continue; // zips that the person made are no split
                 boolean alone = path.length() <= HOME.length();
                 String key = alone ? path + name : path;
                 Split s = all.get(key);
@@ -263,7 +274,9 @@ final class Files {
             Log.w("ZipSplitter", e);
             return l;
         }
+        boolean whole = Place.past(c, l, there);
         Set<String> marked = Prefs.shared(c);
+        if (!whole) for (String id : marked) if (id.indexOf(':') >= 0) there.add(id); // an SD card may be out for now
         if (marked.retainAll(there)) Prefs.shared(c, marked); // some were deleted in another app
         java.util.Collections.sort(l, new java.util.Comparator<Split>() {
             @Override public int compare(Split a, Split b) { return Long.compare(b.at, a.at); }
@@ -275,31 +288,80 @@ final class Files {
     static List<Uri> delete(Context c, Split s) {
         List<Uri> gone = new ArrayList<>();
         for (Uri u : s.uris) {
-            try {
-                c.getContentResolver().delete(u, null, null);
-                gone.add(u);
-            } catch (RuntimeException e) { // the phone doesn't let this app delete it
-                Log.w("ZipSplitter", e);
-            }
+            if (remove(c, u)) gone.add(u);
         }
-        if (gone.size() == s.uris.size() && s.path.length() > HOME.length()) {
+        if (Place.far(s.path)) Place.tidy(c, s.path);
+        else if (gone.size() == s.uris.size() && s.path.length() > HOME.length()) {
             @SuppressWarnings("deprecation") File dir = new File(Environment.getExternalStorageDirectory(), s.path);
             if (!dir.delete()) Log.i("ZipSplitter", "The empty folder stays"); // Android 10 keeps it
         }
         return gone;
     }
 
+    /** Deletes one file for good. False when the phone doesn't let this app do it. */
+    static boolean remove(Context c, Uri u) {
+        try {
+            if (DocumentsContract.isDocumentUri(c, u)) return DocumentsContract.deleteDocument(c.getContentResolver(), u);
+            c.getContentResolver().delete(u, null, null);
+            return true;
+        } catch (FileNotFoundException already) {
+            return true;
+        } catch (RuntimeException e) {
+            Log.w("ZipSplitter", e);
+            return false;
+        }
+    }
+
+    /** Whether this app may delete a zip that the person opened: one on the phone or an SD card that came with leave to change it, or one that the app made. */
+    static boolean mayRemove(Context c, Uri u) {
+        try {
+            if (!DocumentsContract.isDocumentUri(c, u)) {
+                if (!MediaStore.AUTHORITY.equals(u.getAuthority())) return false;
+                try (Cursor q = c.getContentResolver().query(u, new String[] {MediaStore.MediaColumns.OWNER_PACKAGE_NAME}, null, null, null)) {
+                    return q != null && q.moveToFirst() && c.getPackageName().equals(q.getString(0));
+                }
+            }
+            String a = u.getAuthority();
+            if (!Place.STORAGE.equals(a) && !"com.android.providers.downloads.documents".equals(a) && !"com.android.providers.media.documents".equals(a)) return false; // a cloud app's zip takes no space here
+            if (c.checkUriPermission(u, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != PackageManager.PERMISSION_GRANTED) return false;
+            try (Cursor q = c.getContentResolver().query(u, new String[] {DocumentsContract.Document.COLUMN_FLAGS}, null, null, null)) {
+                return q != null && q.moveToFirst() && (q.getInt(0) & DocumentsContract.Document.FLAG_SUPPORTS_DELETE) != 0;
+            }
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     interface Writer { void write(OutputStream out) throws IOException; }
     /** Reads a saved file back, and throws when it isn't right. */
     interface Check { void check(Picked back) throws IOException; }
 
+    /** The kind of file that a name's ending tells. */
+    static String kind(String name) {
+        String k = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT));
+        return k == null ? "application/octet-stream" : k;
+    }
+
+    /** Writes a new file, and reads it back for its check. */
+    static void fill(Context c, Uri uri, Writer writer, Check check) throws IOException {
+        try (ParcelFileDescriptor fd = c.getContentResolver().openFileDescriptor(uri, "rw")) {
+            if (fd == null) throw new Zip.Problem(Zip.Why.NO_DOWNLOADS);
+            OutputStream out = new BufferedOutputStream(new FileOutputStream(fd.getFileDescriptor()), 1 << 17);
+            writer.write(out);
+            out.flush();
+            if (check != null) fd.getFileDescriptor().sync();
+        }
+        if (check != null) try (Picked back = open(c, uri, null)) { check.check(back); }
+    }
+
     /** Saves one file. It shows up in Downloads only once it is whole and has passed its check. kind: null to go by the name's ending. */
     static Uri save(Context c, String folder, String name, String kind, Writer writer, Check check) throws IOException {
+        if (kind == null) kind = kind(name);
+        if (Place.far(folder)) return Place.save(c, folder, name, kind, writer, check);
         ContentResolver r = c.getContentResolver();
         ContentValues v = new ContentValues();
         v.put(MediaStore.Downloads.DISPLAY_NAME, name);
-        if (kind == null) kind = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT));
-        v.put(MediaStore.Downloads.MIME_TYPE, kind == null ? "application/octet-stream" : kind);
+        v.put(MediaStore.Downloads.MIME_TYPE, kind);
         v.put(MediaStore.Downloads.RELATIVE_PATH, folder);
         v.put(MediaStore.Downloads.IS_PENDING, 1);
         Uri uri = null;
@@ -307,14 +369,7 @@ final class Files {
         try {
             uri = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
             if (uri == null) throw new Zip.Problem(Zip.Why.NO_DOWNLOADS);
-            try (ParcelFileDescriptor fd = r.openFileDescriptor(uri, "rw")) {
-                if (fd == null) throw new Zip.Problem(Zip.Why.NO_DOWNLOADS);
-                OutputStream out = new BufferedOutputStream(new FileOutputStream(fd.getFileDescriptor()), 1 << 17);
-                writer.write(out);
-                out.flush();
-                if (check != null) fd.getFileDescriptor().sync();
-            }
-            if (check != null) try (Picked back = open(c, uri, null)) { check.check(back); }
+            fill(c, uri, writer, check);
             v.clear();
             v.put(MediaStore.Downloads.IS_PENDING, 0);
             r.update(uri, v, null, null);

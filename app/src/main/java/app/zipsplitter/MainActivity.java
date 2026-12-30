@@ -11,14 +11,22 @@ import android.widget.TextView;
 
 /** The first screen: the size, the button that picks a zip, and the way to everything else. */
 public final class MainActivity extends Screen {
+    private static final String SPLIT = "app.zipsplitter.SPLIT"; // from the app's icon, as in shortcuts.xml
+    private static final String STAR = "star";
+    private boolean star; // it asks for one now
+
     @Override protected void onCreate(Bundle old) {
         super.onCreate(old);
         put(R.layout.home, 0);
         show(R.id.back, false);
         findViewById(R.id.bar).setPaddingRelative(getResources().getDimensionPixelSize(R.dimen.side) - getResources().getDimensionPixelSize(R.dimen.nudge), findViewById(R.id.bar).getPaddingTop(), 0, findViewById(R.id.bar).getPaddingBottom());
-        taps(R.id.size_open, R.id.more_sizes, R.id.choose, R.id.go_update, R.id.go_zip, R.id.go_past, R.id.go_open, R.id.go_make, R.id.go_settings);
+        taps(R.id.size_open, R.id.more_sizes, R.id.choose, R.id.go_update, R.id.go_zip, R.id.go_past, R.id.go_open, R.id.go_make, R.id.go_settings, R.id.star_go, R.id.star_no);
+        star = old != null && old.getBoolean(STAR);
         row(R.id.go_past, getText(R.string.past_head), getText(R.string.past_text));
         row(R.id.go_settings, getText(R.string.settings), getText(Build.VERSION.SDK_INT >= 33 ? R.string.settings_text : R.string.settings_text_old));
+        if (old == null && SPLIT.equals(getIntent().getAction()) && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            if (work.busy) toast(R.string.still_busy); else pick(ZIP);
+        }
         if (old == null) SizeWidget.refresh(this); // it may still show another language
     }
 
@@ -29,11 +37,26 @@ public final class MainActivity extends Screen {
     }
 
     @Override protected void onStart() {
+        if (!SPLIT.equals(getIntent().getAction()) && About.ask(Prefs.starred(this), update.installed(), work.busy)) { // from the icon it goes straight to a zip
+            star = true;
+            Prefs.starred(this, update.installed());
+        }
         super.onStart();
         update.checkQuietly();
     }
 
+    @Override protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) star = false; // it was there to see, and does not come back
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(STAR, star);
+    }
+
     @Override void draw() {
+        show(R.id.star, star && !work.busy);
         int into = Prefs.into(this);
         String size = into > 0 ? Ui.count(into) : Prefs.size(this);
         int app = Prefs.app(this);
@@ -66,6 +89,11 @@ public final class MainActivity extends Screen {
             Prefs.size(this, String.valueOf(v.getTag()));
             SizeWidget.refresh(this);
             draw();
+        }
+        else if (id == R.id.star_no || id == R.id.star_go) {
+            star = false;
+            draw();
+            if (id == R.id.star_go) web(About.STAR);
         }
         else if (id == R.id.choose) pick(ZIP);
         else if (id == R.id.size_open || id == R.id.more_sizes) go(SizeActivity.class);

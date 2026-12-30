@@ -29,8 +29,8 @@
     <string name="open_head">అన్‌జిప్</string>
     <string name="open_short">జిప్‌లు తెరవండి, పాస్‌వర్డ్ ఉన్నవి కూడా.</string>
     <string name="settings">సెట్టింగ్‌లు</string>
-    <string name="settings_text">విడ్జెట్, భాష, నోట్, అప్‌డేట్‌లు.</string>
-    <string name="settings_text_old">విడ్జెట్, నోట్, అప్‌డేట్‌లు.</string>
+    <string name="settings_text">విడ్జెట్, భాష, సేవ్ చేసే చోటు, నోట్, అప్‌డేట్‌లు.</string>
+    <string name="settings_text_old">విడ్జెట్, సేవ్ చేసే చోటు, నోట్, అప్‌డేట్‌లు.</string>
     <string name="version_ready">వెర్షన్ %1$s సిద్ధంగా ఉంది</string>
     <string name="see_new">కొత్తగా ఏముందో చూడండి</string>
     <string name="no_picker">ఈ ఫోన్‌లో ఫైల్ ఎంచుకునే యాప్ లేదు</string>
@@ -182,7 +182,7 @@
     <!-- Open zips together -->
     <plurals name="pieces_missing"><item quantity="one">“%1$s” కు %2$s ముక్కలు ఉన్నాయి, కానీ ముక్క %3$s లేదు. అన్నీ కలిపి ఎంచుకోండి.</item><item quantity="other">“%1$s” కు %2$s ముక్కలు ఉన్నాయి, కానీ ముక్కలు %3$s లేవు. అన్నీ కలిపి ఎంచుకోండి.</item></plurals>
     <string name="open_these">ఈ జిప్‌లను కలిపి తెరవండి</string>
-    <string name="open_text">ఒక జిప్ లేదా ఒకేసారి అనేకం ఎంచుకోండి. తర్వాత బయటికి తీయాల్సిన ఫైళ్లు ఎంచుకోండి; అవి Downloads లో ఒక ఫోల్డర్‌లోకి వెళ్తాయి. ముక్కలైన ఫైళ్లు మళ్లీ కలుస్తాయి. భాగాలుగా ఉన్న జిప్ అయితే దాని భాగాలన్నీ ఎంచుకోండి.</string>
+    <string name="open_text">ఒక జిప్ లేదా ఒకేసారి అనేకం ఎంచుకోండి. తర్వాత బయటికి తీయాల్సిన ఫైళ్లు ఎంచుకోండి; అవి ఒక ఫోల్డర్‌లోకి వెళ్తాయి. ముక్కలైన ఫైళ్లు మళ్లీ కలుస్తాయి. భాగాలుగా ఉన్న జిప్ అయితే దాని భాగాలన్నీ ఎంచుకోండి.</string>
     <string name="open_pick">జిప్‌లు ఎంచుకోండి</string>
     <string name="opening">జిప్‌లను తెరుస్తోంది</string>
     <string name="opening_at">%2$s లో ఫైల్ %1$s</string>
@@ -309,7 +309,7 @@
     <string name="lock_weak">దాదాపు ఎక్కడైనా తెరుచుకుంటుంది</string>
     <string name="lock_weak_text">సులభంగా పగలగొట్టగల బలహీనమైన తాళం</string>
     <string name="forget_warning">పాస్‌వర్డ్ మర్చిపోతే ఫైళ్లను ఎవరూ తిరిగి తీయలేరు.</string>
-    <string name="pack_size">పరిమాణం</string>
+    <string name="pack_size">ఎలా ప్యాక్ చేయాలి</string>
     <string name="pack_small">చిన్న జిప్</string>
     <string name="pack_small_text">ఫోటోలు, వీడియోలు పెద్దగా తగ్గవు</string>
     <string name="pack_fast">వేగంగా</string>
@@ -342,4 +342,36 @@
     <plurals name="skip_locked"><item quantity="one">తాళం ఉన్న ఫైల్‌ను వదిలేయండి</item><item quantity="other">తాళం ఉన్న %1$s ఫైళ్లను వదిలేయండి</item></plurals>
     <plurals name="still_locked"><item quantity="one">%1$s ఫైల్‌కు పాస్‌వర్డ్ అలాగే ఉంది, అందుకే అది జిప్‌లోనే ఉండిపోయింది.</item><item quantity="other">%1$s ఫైళ్లకు పాస్‌వర్డ్ అలాగే ఉంది, అందుకే అవి జిప్‌లోనే ఉండిపోయాయి.</item></plurals>
     <string name="odd_password">ఇలాంటి అక్షరాలున్న పాస్‌వర్డ్ కంప్యూటర్‌లో తెరుచుకోకపోవచ్చు. ఇంగ్లీష్ అక్షరాలు, అంకెలు వాడటం మంచిది.</string>
+    <string name="why_no_place">ఎంచుకున్న ఫోల్డర్ ఇప్పుడు తెరవడం లేదు. ఎక్కడ సేవ్ చేయాలో సెట్టింగ్‌లలో ఎంచుకోండి.</string>
+    <string name="place_head">ఎక్కడ సేవ్ చేయాలి</string>
+    <string name="place_downloads">Downloads</string>
+    <string name="place_other">మరో ఫోల్డర్ లేదా SD కార్డ్</string>
+    <string name="place_gone">ఎంచుకున్న ఫోల్డర్ కనిపించడం లేదు. మళ్లీ ఎంచుకోవడానికి ట్యాప్ చేయండి.</string>
+    <string name="place_bad">ఫోన్‌లో లేదా SD కార్డ్‌లో ఉన్న ఫోల్డర్ ఎంచుకోండి</string>
+    <string name="many_head">ఎన్ని జిప్‌లు</string>
+    <string name="many_one">ఒక జిప్</string>
+    <string name="many_several">అనేకం, ఒక్కోటి మీ సైజు లోపు</string>
+    <string name="make_several">జిప్‌లు తయారు చేయండి</string>
+    <string name="parts_ready">మీ ఫైళ్లు జిప్ అయ్యాయి</string>
+    <string name="parts_ready_text">జిప్‌లు సేవ్ చేయడానికి యాప్ తెరవండి</string>
+    <string name="short_split">జిప్ విడగొట్టండి</string>
+    <string name="see_opening">ఫైల్ తెరుచుకుంటోంది</string>
+    <string name="see_no">ఈ ఫైల్ ఇక్కడ కనిపించదు. మరో యాప్‌లో తెరుచుకోవచ్చు.</string>
+    <string name="see_start">ఈ పెద్ద ఫైల్ మొదటి భాగం మాత్రమే కనిపిస్తోంది.</string>
+    <string name="see_app">మరో యాప్‌లో తెరవండి</string>
+    <string name="see_no_app">ఇలాంటి ఫైళ్లు తెరిచే యాప్ ఈ ఫోన్‌లో లేదు</string>
+    <string name="page_of">పేజీ %1$s, మొత్తం %2$s</string>
+    <string name="old_delete">పాత జిప్ తొలగించండి (%1$s)</string>
+    <string name="old_zips">పాత జిప్‌లు</string>
+    <string name="old_text">ఫైళ్లన్నీ అన్‌జిప్ అయి సేవ్ అయ్యాయి. తొలగిస్తే %1$s ఖాళీ అవుతుంది. తిరిగి తేలేరు.</string>
+    <string name="old_text_split">దీని ఫైళ్లన్నీ కొత్త జిప్‌లలో ఉన్నాయి. పాత జిప్ తొలగిస్తే %1$s ఖాళీ అవుతుంది. తిరిగి తేలేరు.</string>
+    <string name="dev_head">డెవలపర్</string>
+    <string name="apps_head">ఇతర యాప్‌లు</string>
+    <string name="app_video_text">పెద్ద వీడియోలను మళ్లీ ఎన్‌కోడ్ చేయకుండా ఫోన్‌లోనే విడగొట్టండి, కలపండి.</string>
+    <string name="app_html_text">HTML, Markdown, CSV, ఇతర టెక్స్ట్ ఫైళ్లను తెరవండి, చూడండి, మార్చండి.</string>
+    <string name="app_pdf_text">PDFలను తెరవండి, మార్చండి, భద్రపరచండి, సంతకం చేయండి.</string>
+    <string name="star_text">యాప్ నచ్చితే GitHubలో దీనికి స్టార్ ఇవ్వండి</string>
+    <string name="star_go">స్టార్ ఇవ్వండి</string>
+    <string name="star_no">ఇప్పుడు కాదు</string>
+    <string name="no_browser">వెబ్ పేజీలు తెరిచే యాప్ ఈ ఫోన్‌లో లేదు</string>
 </resources>

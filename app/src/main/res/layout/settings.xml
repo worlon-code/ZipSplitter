@@ -5,6 +5,7 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle|end">
             <include android:id="@+id/go_widget" layout="@layout/row_go" />
             <include android:id="@+id/go_language" layout="@layout/row_go" />
+            <include android:id="@+id/go_where" layout="@layout/row_go" />
             <include android:id="@+id/go_saved" layout="@layout/row_go" />
             <include android:id="@+id/go_update" layout="@layout/row_go" />
             <LinearLayout android:id="@+id/note" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:gravity="center_vertical" android:background="?android:attr/selectableItemBackground" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:paddingTop="9dp" android:paddingBottom="9dp">
@@ -23,6 +24,23 @@
             </LinearLayout>
         </LinearLayout>
         <TextView style="@style/Text.Soft" android:padding="@dimen/side" android:text="@string/stays" />
+        <TextView style="@style/Text" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:textStyle="bold" android:accessibilityHeading="true" android:text="@string/dev_head" />
+        <LinearLayout android:id="@+id/dev" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="@dimen/side" android:layout_marginEnd="@dimen/side" android:layout_marginTop="8dp" android:layout_marginBottom="@dimen/side" android:orientation="vertical" android:background="@drawable/card" android:padding="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                <TextView android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:background="@drawable/disc" android:text="@string/dev_letter" android:textColor="@color/on_fill" android:textSize="24dp" android:textStyle="bold" android:importantForAccessibility="no" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+                    <TextView android:id="@+id/dev_name" style="@style/Text" android:textColor="@color/on_field" android:textSize="18sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/dev_link" style="@style/Text" android:textColor="@color/on_field" android:textSize="15sp" />
+                </LinearLayout>
+            </LinearLayout>
+            <Button android:id="@+id/dev_go" style="@style/Btn.Main" android:layout_marginTop="12dp" android:text="@string/dev_go" />
+        </LinearLayout>
+        <TextView style="@style/Text" android:paddingStart="@dimen/side" android:paddingEnd="@dimen/side" android:textStyle="bold" android:accessibilityHeading="true" android:text="@string/apps_head" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:orientation="vertical" android:divider="@drawable/divider" android:showDividers="middle">
+            <include android:id="@+id/app_video" layout="@layout/row_go" />
+            <include android:id="@+id/app_html" layout="@layout/row_go" />
+            <include android:id="@+id/app_pdf" layout="@layout/row_go" />
+        </LinearLayout>
     </LinearLayout>
     </ScrollView>
 </LinearLayout>

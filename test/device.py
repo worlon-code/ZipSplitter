@@ -18,14 +18,21 @@ def frozen():
     sys.stdout.flush(); os._exit(75)
 
 
-def adb(*a, check=True, binary=False, again=True):
+LOOKS = 'dumpsys|uiautomator|screencap|getprop|ls |am stack list|-d' # these only look, so they can look again
+
+
+def adb(*a, check=True, binary=False, again=4):
+    look = again and len(a) > 1 and re.match(LOOKS, a[1])
     try: r = subprocess.run(['adb', *a], capture_output=True, timeout=120 if a[0] in ('shell', 'exec-out', 'logcat') else 400)
     except subprocess.TimeoutExpired:
         print('No answer to', a[:3]); on = answers()
         if not on: subprocess.run(['pkill', '-9', 'adb']); time.sleep(2); on = answers() # the connection, or the phone?
         if not on: frozen()
-        if not again or not re.match('dumpsys|uiautomator|screencap|getprop|ls |am stack list|-d', a[1]): raise SystemExit(f'adb {a} took too long, and the phone does answer')
-        return adb(*a, check=check, binary=binary, again=False) # it only looks, so it can look again
+        if not look: raise SystemExit(f'adb {a} took too long, and the phone does answer')
+        return adb(*a, check=check, binary=binary, again=0)
+    if check and r.returncode and look and not r.stderr: # it stopped without an error: the connection was cut
+        print('The emulator went away, once more:', a[1][:90]); wait(); time.sleep(4)
+        return adb(*a, check=check, binary=binary, again=again - 1)
     if check and r.returncode: raise SystemExit(f'adb {a} failed: {r.stdout[-500:]!r} {r.stderr[-500:]!r}')
     return r.stdout if binary else r.stdout.decode(errors='replace')
 
@@ -243,12 +250,7 @@ def save():
     return button
 
 
-def notes():
-    for tries in range(5):
-        try: return sh('dumpsys notification --noredact')
-        except SystemExit as e:
-            if tries == 4: raise
-            print('The emulator went away, once more:', str(e)[-90:]); wait(); time.sleep(4)
+def notes(): return sh('dumpsys notification --noredact')
 
 
 def split():

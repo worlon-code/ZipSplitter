@@ -45,6 +45,7 @@ No release is made until both emulators pass. If one fails for a reason outside 
 The key alias is `zipsplitter`. On the owner's computer `signing-key.jks` and `keystore.properties` are in the repository folder. Git ignores both.
 
 - **Never make a new key or replace these secrets.** Phones refuse an update signed with another key.
+- Keep `signing-key.jks` and `keystore.properties` backed up somewhere private.
 - Never commit the keystore or write its password into a tracked file, a log or a commit message.
 - Only the `release` job uses the secrets. Other builds are signed with a key that is made for each run and thrown away, because anyone with a GitHub account can download the artifacts of a public repository. Such a build can't be installed over the released app: uninstall that first.
 
